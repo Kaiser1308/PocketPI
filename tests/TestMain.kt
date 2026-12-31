@@ -439,6 +439,8 @@ class TestMain{
    Assert.assertEquals(w to h,o.outWidth to o.outHeight);while(trace.size>n+1)trace.removeAt(trace.size-1);note("ẢNH $f ${o.outWidth}x${o.outHeight}")
   }
   for((v,c) in listOf("1234567.891" to "#,##0.00","0.5" to "0%","46387" to "yyyy-mm-dd","46387.75" to "dd/mm/yyyy hh:mm","0.25" to "h:mm AM/PM","1500" to "[\$₫-42A]#,##0","-5" to "#,##0;[Red]-#,##0","12" to "General","x" to "0","0.1" to null,"1E+3" to "0.00E+00","46387" to "\"Ngày\" d"))note("SỐ $v | $c | "+Office.number(v,c))
+  // Tệp mẫu ghi giờ tạo bên trong nên kích thước mỗi lần một khác.
+  for(i in trace.indices)trace[i]=trace[i].replace(Regex("(\"path\":\"[^\"]+\\.(?:xlsx|docx|pptx|zip)\",\"size\":)[0-9]+"),"$1<N>")
   note("— HTML mở ở màn hình riêng")
   File(app.work,"web/con").mkdirs();File(app.work,"web/a b.html").writeText("<h1>chào</h1>");File(app.work,"web/con/x.js").writeText("1");File(app.work,"bi-mat.txt").writeText("x")
   Files.createSymbolicLink(File(app.work,"web/noi.txt").toPath(),File(app.work,"bi-mat.txt").toPath())
