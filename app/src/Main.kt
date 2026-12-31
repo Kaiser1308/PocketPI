@@ -1,35 +1,23 @@
 package vn.pocketpi.lab
 import android.app.*
-import android.os.Bundle
-import android.widget.*
-import android.view.*
 import android.content.*
 import android.net.*
-import android.system.Os
-import java.io.*
-import java.util.zip.GZIPInputStream
-import kotlin.concurrent.thread
-import org.json.*
-import android.webkit.*
+import android.os.Bundle
 import android.security.keystore.*
-import javax.crypto.*
-import javax.crypto.spec.GCMParameterSpec
-import java.security.KeyStore
+import android.system.Os
 import android.util.Base64
+import android.webkit.*
+import java.io.*
+import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
+import javax.crypto.*
+import javax.crypto.spec.GCMParameterSpec
+import kotlin.concurrent.thread
+import org.json.*
 
 fun obj(vararg a:Pair<String,Any?>)=JSONObject().apply{a.forEach{put(it.first,it.second)}}
-class Runner:Service(){
- override fun onBind(i:Intent?)=null
- override fun onCreate(){
-  super.onCreate()
-  getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("task","Tác vụ Pi",2))
-  val open=PendingIntent.getActivity(this,1,Intent(this,Main::class.java),PendingIntent.FLAG_IMMUTABLE)
-  startForeground(21,Notification.Builder(this,"task").setSmallIcon(applicationInfo.icon).setContentTitle("PocketPi đang làm việc").setContentText("Chạm để xem hoặc dừng tác vụ").setContentIntent(open).setOngoing(true).build())
- }
- override fun onStartCommand(i:Intent?,flags:Int,id:Int)=START_NOT_STICKY
-}
 class Main:Activity(){
  lateinit var web:WebView
  val prefs by lazy{getSharedPreferences("pocket2",0)}
@@ -66,75 +54,6 @@ class Main:Activity(){
  fun newSession(){select("p"+System.currentTimeMillis())}
  fun select(id:String){
   retire();require(good(id));sid=id;prefs.edit().putString("sid",sid).apply();config();history()
- }
- fun recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
- fun scan():Map<String,Pair<Long,Long>>{
-  val results=linkedMapOf<String,Pair<Long,Long>>()
-  if(!work.isDirectory||work.canonicalFile!=work.absoluteFile)return results
-  work.walkTopDown().maxDepth(6).onEnter{
-   !cancel&&!it.name.startsWith(".")&&it.name !in listOf("node_modules","__pycache__","venv")&&it.canonicalFile==it.absoluteFile
-  }.take(3000).forEach{f->
-   if(!cancel&&!f.name.startsWith(".")&&f.isFile&&f.canonicalFile==f.absoluteFile)
-    results[f.relativeTo(work).path]=Pair(f.length(),f.lastModified())
-  }
-  return results
- }
- fun thinking(a:JSONArray)=buildString{
-  for(i in 0 until a.length()){
-   val c=a.optJSONObject(i)?:continue
-   if(c.optString("type")=="thinking"&&!c.optBoolean("redacted"))append(c.optString("thinking","").take(12000))
-  }
- }.take(12000)
- fun history(){
-  val current=sid
-  val f=session
-  val ticket=++seq
-  emit("history",JSONArray())
-  thread{
-   val items=java.util.ArrayDeque<JSONObject>()
-   var n=0
-   runCatching{
-    if(f.isFile&&f.canonicalFile==f.absoluteFile)newestLines(f){line->
-     if(line.length<4000000&&line.contains("\"message\"")&&!line.contains("\"message\":{\"role\":\"system\"")){
-      val m=runCatching{JSONObject(line).optJSONObject("message")}.getOrNull()
-      if(m!=null&&m.optString("role") in listOf("user","assistant","toolResult")){
-       val content=m.optJSONArray("content")
-       if(m.optString("role")=="assistant"){
-        val record=recordFile(current,m.optLong("timestamp"))
-        if(record.isFile)runCatching{
-         val data=JSONObject(record.readText())
-         val outputs=data.optJSONArray("files")?:JSONArray()
-         for(j in outputs.length()-1 downTo 0){
-          val path=outputs.getJSONObject(j).getString("path")
-          if(!runCatching{local(path).isFile}.getOrDefault(false))outputs.remove(j)
-         }
-         m.put("run",data)
-        }
-        if(content!=null)m.put("thought",thinking(content))
-       }
-       if(content!=null)for(i in content.length()-1 downTo 0){
-        val c=content.optJSONObject(i)?:continue
-        when(c.optString("type")){
-         "text"->c.put("text",c.optString("text").take(if(m.optString("role")=="toolResult")6000 else 60000))
-         "toolCall"->c.put("arguments",(c.opt("arguments")?.toString()?:"").take(4000))
-         else->content.remove(i)
-        }
-       }
-       m.remove("response");m.remove("details")
-       val length=m.toString().length
-       if(length+n>700000)return@newestLines false
-       items.addFirst(m);n+=length
-      }
-     }
-     ticket==seq&&items.size<160&&n<700000
-    }
-   }.onFailure{say("Không đọc được lịch sử")}
-   runOnUiThread{if(ticket==seq&&current==sid&&!busy)emit("history",JSONArray(items))}
-  }
- }
- fun sessions(){
-  val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.sortedByDescending{it.lastModified()}.map{it.nameWithoutExtension}
-  emit("sessions",JSONArray((listOf(sid)+ids).distinct().map{obj("id" to it,"title" to prefs.getString(it,if(it=="pocket")"Hội thoại v0.1" else "Cuộc trò chuyện mới")!!)}))
  }
  fun secure(raw:String,save:Boolean):String{
   val name="pi-v2"
@@ -363,20 +282,6 @@ class Main:Activity(){
    }catch(e:Exception){emit(if(pending)"rejected" else "toast",e.message?:"Có lỗi xảy ra")}
   }}
  }
- fun copyChecked(input:InputStream,out:OutputStream){
-  val buffer=ByteArray(65536)
-  while(true){check(!cancel);val n=input.read(buffer);if(n<0)return;out.write(buffer,0,n)}
- }
- fun local(path:String):File{
-  val f=if(path.isEmpty())work else File(work,path)
-  require(f.canonicalFile==f.absoluteFile&&(f==work||f.path.startsWith(work.path+"/"))){"Đường dẫn không hợp lệ"}
-  return f
- }
- fun files(path:String){
-  val dir=local(path)
-  val rows=dir.listFiles().orEmpty().filter{!java.nio.file.Files.isSymbolicLink(it.toPath())&&(it.isFile||it.isDirectory)}.sortedWith(compareBy<File>{!it.isDirectory}.thenBy{it.name}).take(500)
-  emit("files",obj("path" to path,"items" to JSONArray(rows.map{obj("name" to it.name,"dir" to it.isDirectory,"size" to it.length())})))
- }
  override fun onActivityResult(r:Int,c:Int,data:Intent?){
   super.onActivityResult(r,c,data);if(data==null||c!=RESULT_OK||busy)return
   val u=data.data
@@ -387,22 +292,7 @@ class Main:Activity(){
   if(r==4&&u!=null){emit("saved");archive(u,false);return}
   if(r==5&&u!=null){confirm("Phục hồi toàn bộ môi trường?","Chỉ dùng bản sao chính anh đã tạo. Mã trong bản sao có thể chạy và đọc key. Debian, file và phiên hiện tại sẽ được thay bằng bản sao."){emit("saved");archive(u,true)};return}
   job{
-   if(r==1){
-    install();val clips=data.clipData
-    val uris=if(clips==null)listOfNotNull(data.data) else (0 until clips.itemCount).mapNotNull{clips.getItemAt(it).uri}
-    for(uri in uris){
-     check(!cancel);require(uri.scheme=="content")
-     val n=contentResolver.query(uri,arrayOf("_display_name"),null,null,null)?.use{if(it.moveToFirst())it.getString(0) else null}?:"input"
-     val name=n.replace(Regex("[^a-zA-Z0-9_.-]"),"_").takeLast(100).trimStart('.').ifBlank{"input"}
-     var f=local(name);if(f.exists())f=local(UUID.randomUUID().toString().take(8)+"-"+name)
-     require(f.createNewFile())
-     try{contentResolver.openInputStream(uri)!!.use{a->f.outputStream().use{copyChecked(a,it)}}}catch(e:Exception){f.delete();throw e}
-     emit("attach",f.name)
-    }
-   }else{
-    val f=export?:error("Hãy chọn lại tệp");export=null;require(f.isFile&&f.canonicalFile==f.absoluteFile)
-    f.inputStream().use{a->contentResolver.openOutputStream(data.data!!,"wt")!!.use{copyChecked(a,it)}};emit("toast","Đã xuất "+f.name)
-   }
+   if(r==1)importFiles(data) else exportFile(data)
   }
  }
  override fun onCreate(b:Bundle?){
@@ -605,37 +495,5 @@ class Main:Activity(){
    check(!failed){"Kiểm tra mạng, key và hạn mức API"}
    if(test){check(File(work,"PocketPi-demo.xlsx").length()>0);say("✓ Pi RPC · DeepSeek Flash\n✓ Excel sẵn sàng. Mở /work để tải xuống.\n")}
   }finally{deadline.interrupt();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
- }
-}
-
-// Read backwards by block, joining split UTF-8 lines before decoding.
-fun newestLines(f:File, accept:(String)->Boolean){
- RandomAccessFile(f,"r").use{r->
-  var pos=r.length()
-  val buf=ByteArray(32768)
-  val parts=java.util.ArrayDeque<ByteArray>()
-  var size=0L
-  fun segment(from:Int,to:Int){
-   size+=to-from
-   if(size<=4000000L&&to>from)parts.addFirst(buf.copyOfRange(from,to))
-  }
-  fun finish():Boolean{
-   val ok=if(size in 1..4000000L){
-    val line=if(parts.size==1)parts.first else ByteArray(size.toInt()).also{b->
-     var i=0;for(p in parts){p.copyInto(b,i);i+=p.size}
-    }
-    accept(String(line,Charsets.UTF_8))
-   }else true
-   parts.clear();size=0;return ok
-  }
-  while(pos>0){
-   var end=minOf(buf.size.toLong(),pos).toInt()
-   pos-=end;r.seek(pos);r.readFully(buf,0,end)
-   for(i in end-1 downTo 0)if(buf[i]==10.toByte()){
-    segment(i+1,end);if(!finish())return;end=i
-   }
-   segment(0,end)
-  }
-  finish()
  }
 }
