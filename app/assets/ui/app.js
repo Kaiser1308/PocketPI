@@ -119,6 +119,22 @@ function serverForm(s){
  if(s)actions.append(btn('Thử đăng nhập','activity',()=>{closePanel();post('serverTest',{n:s.n})},'outline'),btn('Xóa mẫu','trash-2',()=>post('serverDelete',{n:s.n}),'danger'))
  actions.append(btn('Quay lại danh sách','corner-left-up',()=>post('servers'),'ghost'))
 }
+function notesView(v){
+ sheet('Kho ghi chú')
+ panel.append(el('p','callout',v.on?'Nói với Pi, ví dụ: “tìm hiểu giúp anh cái này rồi lưu vào kho”. App tự đưa lên GitHub khi xong lượt.':'Pi lưu tài liệu và kết quả tìm hiểu vào /work/kho, app tự đồng bộ với một repo GitHub riêng tư.'))
+ if(v.on){
+  panel.append(el('p',v.error?'callout warn':'',(v.at?'Đồng bộ lần cuối '+new Date(v.at).toLocaleString('vi-VN'):'Chưa đồng bộ lần nào')+(v.error?'\nLần gần nhất lỗi: '+v.error:'')))
+  const now=el('div','form-actions')
+  now.append(btn('Đồng bộ ngay','arrow-up',()=>{closePanel();post('notesSync')},'primary'),btn('Xem ghi chú','folder-open',()=>post('files',{path:'kho'}),'outline'))
+  panel.append(now)
+ }
+ const field=(key,title,value,type,hint)=>{const l=el('label','',title),i=el('input');i.id=key;i.type=type;i.value=value;i.placeholder=hint;i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;l.append(i);panel.append(l);return i}
+ const repo=field('nt-repo','Repo riêng tư',v.repo,'text','tên/repo'),token=field('nt-token','Token GitHub','','password',v.on?'Đã lưu · bỏ trống để giữ':'github_pat_…')
+ const actions=el('div','form-actions');panel.append(actions)
+ actions.append(btn(v.on?'Lưu thay đổi':'Lưu và đồng bộ','check',()=>{closePanel();post('notesSave',{repo:repo.value,token:token.value})},v.on?'outline':'primary'))
+ if(v.on)actions.append(btn('Ngắt kho','unlink',()=>post('notesForget'),'danger'))
+ panel.append(el('p','callout','Tạo token ở GitHub → Settings → Developer settings → Fine-grained tokens: chọn Only select repositories với đúng repo này, mục Contents đặt Read and write. Token mã hóa trên máy, Pi không thấy. Ghi chú Pi đọc vẫn được gửi tới nhà cung cấp AI.'))
+}
 function networkView(v){
  sheet('Thông tin mạng Android')
  const lines=[['Trạng thái',v.status],['Kết nối',v.connected?'Có':'Không'],['Loại mạng',(v.transport||[]).join(', ')||'Không rõ'],
@@ -340,7 +356,7 @@ function settings(){
  provider.onchange=()=>{id('secret').value='';toggle()};id('url').oninput=toggle;toggle()
  panel.append(btn('Lưu cấu hình','check',()=>post('save',{url:provider.selectedIndex===2?id('url').value:ds,model:ids[provider.selectedIndex]||id('mid').value,key:id('secret').value,save:id('save').checked}),'primary'))
  if(cfg.has)panel.append(btn('Xóa key','key-round',()=>post('save',{url:cfg.url,model:cfg.model,clear:true}),'danger'))
- panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Thông tin mạng Android','activity',()=>post('network')))
+ panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
  panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
@@ -514,6 +530,7 @@ function receive({type,v}){
  case 'network':networkView(v);break
  case 'tree':folderView(v);break
  case 'servers':serversView(v);break
+  case 'notes':notesView(v);break
  case 'keyFile':if(id('sv-key'))id('sv-key').value=v;break
  case 'editor':editView(v);break
  case 'sessions':sessions(v);break

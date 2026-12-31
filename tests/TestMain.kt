@@ -249,6 +249,104 @@ class TestMain{
    safe()
   }
  }
+ // GitHub giả: một nhánh, giữ tệp trong RAM. Hình dạng trả lời chép từ API thật.
+ class FakeGitHub(val token:String){
+  val files=java.util.TreeMap<String,ByteArray>();val log=Collections.synchronizedList(mutableListOf<String>())
+  @Volatile var head=1;@Volatile var public=false;@Volatile var truncated=false;@Volatile var slow=false;@Volatile var code=0
+  @Volatile var before:(()->Unit)?=null;@Volatile var lose=false;var odd=listOf<JSONObject>()
+  fun sha(b:ByteArray)=java.security.MessageDigest.getInstance("SHA-1").run{update("blob ${b.size}\u0000".toByteArray());digest(b)}.joinToString(""){"%02x".format(it)}
+  fun put(p:String,s:String?){if(s==null)files.remove(p) else files[p]=s.toByteArray();head++}
+  fun text()=files.map{it.key+"="+String(it.value)}
+  val web=com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1",0),0).apply{
+   executor=java.util.concurrent.Executors.newCachedThreadPool{Thread(it).apply{isDaemon=true}}
+   createContext("/"){x->
+    val path=x.requestURI.path;val body=String(x.requestBody.readBytes());var status=200
+    if(slow)Thread.sleep(20000)
+    val out:ByteArray=synchronized(this@FakeGitHub){when{
+     x.requestHeaders.getFirst("Authorization")!="Bearer $token"->{status=401;ByteArray(0)}
+     code!=0->{status=code;ByteArray(0)}
+     path=="/repos/u/kho"->obj("private" to !public,"default_branch" to "main").toString().toByteArray()
+     path=="/repos/u/kho/git/ref/heads/main"->obj("object" to obj("sha" to "h$head")).toString().toByteArray()
+     path=="/repos/u/kho/git/trees/h$head"->obj("truncated" to truncated,"tree" to JSONArray(files.map{obj("path" to it.key,"mode" to "100644","type" to "blob","sha" to sha(it.value),"size" to it.value.size)}+odd)).toString().toByteArray()
+     path.startsWith("/repos/u/kho/git/blobs/")->files.values.first{sha(it)==path.substringAfterLast('/')}
+     path=="/graphql"->{
+      before?.let{before=null;it()}
+      val i=JSONObject(body).getJSONObject("variables").getJSONObject("i")
+      if(i.getString("expectedHeadOid")!="h$head")obj("data" to obj("createCommitOnBranch" to JSONObject.NULL),"errors" to JSONArray().put(obj("type" to "STALE_DATA","message" to "Expected branch…"))).toString().toByteArray()
+      else{
+       val c=i.getJSONObject("fileChanges");val a=c.getJSONArray("additions");val d=c.getJSONArray("deletions")
+       for(n in 0 until a.length())a.getJSONObject(n).let{files[it.getString("path")]=java.util.Base64.getDecoder().decode(it.getString("contents"))}
+       for(n in 0 until d.length())files.remove(d.getJSONObject(n).getString("path"))
+       head++;log.add("COMMIT "+i.getJSONObject("message").getString("headline"));if(lose){lose=false;status=502}
+       obj("data" to obj("createCommitOnBranch" to obj("commit" to obj("oid" to "h$head")))).toString().toByteArray()
+      }}
+     else->{status=404;ByteArray(0)}
+    }}
+    log.add("$status "+x.requestMethod+" "+path.replace(Regex("h[0-9]+$"),"<HEAD>"))
+    runCatching{x.sendResponseHeaders(status,if(out.isEmpty())-1L else out.size.toLong());x.responseBody.use{it.write(out)}}
+   };start()}
+ }
+ @Test fun notes(){
+  FakeKeys.install()
+  val token="github_pat_"+"T0kenBiMat".repeat(3);val hub=FakeGitHub(token)
+  boot();debian();app.notesApi="http://127.0.0.1:${hub.web.address.port}";post("ready");key()
+  val dir=File(app.work,"kho");val base=File(app.home,".pocket-v2/kho.json")
+  fun disk()=dir.walkTopDown().filter{Files.isRegularFile(it.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS)}.map{it.relativeTo(dir).path+"="+it.readText()}.sorted().toList()
+  fun both(why:String){note("— $why");note("MÁY    "+disk());note("GITHUB "+hub.text());synchronized(hub.log){note("GỌI "+hub.log.filter{"GET" !in it});hub.log.clear()}}
+  fun sync(why:String){post("notesSync");both(why)}
+  fun same(){Assert.assertEquals(hub.text(),disk())}
+  fun pi(vararg p:Pair<String,Any?>)=post("send","msg" to "kho "+obj(*p))
+  hub.put("AGENTS.md","quy tắc");hub.put("INDEX.md","mục lục");hub.put("research/.gitkeep","")
+  try{
+   post("notes");post("notesSync")
+   for((r,t) in listOf("xấu" to token,"u/kho" to "","u/kho" to "ghp_"+"a".repeat(36),"u/khac" to token,"u/kho" to "github_pat_"+"x".repeat(30)))post("notesSave","repo" to r,"token" to t)
+   hub.public=true;post("notesSave","repo" to "u/kho","token" to token);hub.public=false
+   Assert.assertFalse(app.notesOn);both("cấu hình sai thì không lưu")
+   post("notesSave","repo" to "https://github.com/u/kho.git","token" to token);both("lần đầu tải về");same();post("notes")
+   sync("không có gì mới")
+   pi("research/a.md" to "ghi chú a","INDEX.md" to "mục lục, a");both("Pi ghi, cuối lượt tự đẩy");same()
+   post("send","msg" to "chào");both("lượt không đụng kho thì không gọi mạng");Assert.assertFalse(trace.last{it.startsWith("GỌI")}!="GỌI []")
+   hub.put("research/b.md","từ máy tính");app.prefs.edit().remove("notesTry").commit();post("send","msg" to "chào");both("đầu lượt lấy bản mới");same()
+   hub.put("research/a.md","a sửa trên máy tính");pi("research/a.md" to "a sửa trên điện thoại");both("sửa hai nơi, giữ cả hai");same()
+   Assert.assertEquals(2,hub.text().count{"a sửa trên" in it})
+   hub.before={hub.put("docs/c.md","chen ngang")};pi("research/d.md" to "d");both("repo đổi đúng lúc ghi");same()
+   hub.lose=true;pi("research/e.md" to "e");both("GitHub ghi xong nhưng mất phản hồi");sync("lần sau không ghi trùng");same()
+   pi("research/e.md" to JSONObject.NULL);both("Pi xóa một tệp");same();Assert.assertFalse(hub.text().any{"e.md" in it})
+   note("— xóa cả kho thì lấy lại, không xóa trên GitHub");val all=hub.text();dir.deleteRecursively();sync("lấy lại");Assert.assertEquals(all,hub.text());same()
+   for(i in 1..6)hub.put("inbox/$i.md","$i");sync("thêm 6 tệp");for(i in 1..6)File(dir,"inbox/$i.md").delete();sync("mất 6 tệp cùng lúc");same()
+   for(i in 1..6)hub.put("inbox/$i.md",null);sync("xóa trên GitHub thì máy xóa theo");same()
+   note("— phục hồi bản cũ: ghi chú và mốc cùng quay lại, bản mới trên GitHub thắng")
+   val old=createTempDir();dir.copyRecursively(File(old,"kho"));base.copyTo(File(old,"base"))
+   pi("research/d.md" to "d mới");dir.deleteRecursively();File(old,"kho").copyRecursively(dir);File(old,"base").copyTo(base,true);sync("sau phục hồi");same()
+   Assert.assertTrue("research/d.md=d mới" in hub.text())
+   note("— mất mốc: giữ cả hai");base.delete();File(dir,"research/d.md").writeText("d riêng");sync("mất mốc");same()
+   val secret=File(app.filesDir,"bi-mat").apply{writeText("RIENG-CUA-APP")};val out=File(app.filesDir,"ngoai").apply{mkdirs()};File(out,"x.md").writeText("RIENG-CUA-APP")
+   Files.createSymbolicLink(File(dir,"link.md").toPath(),secret.toPath());Files.createSymbolicLink(File(dir,"noi").toPath(),out.toPath())
+   File(dir,"research/b.md").delete();Files.createSymbolicLink(File(dir,"research/b.md").toPath(),secret.toPath())
+   hub.put("noi/y.md","ghi ra ngoài");hub.odd=listOf(obj("path" to "../thoat.md","mode" to "100644","type" to "blob","sha" to "0","size" to 1),obj("path" to ".git/config","mode" to "100644","type" to "blob","sha" to "0","size" to 1),obj("path" to "lien-ket","mode" to "120000","type" to "blob","sha" to "0","size" to 1),obj("path" to "to.bin","mode" to "100644","type" to "blob","sha" to "0","size" to 9000000))
+   sync("liên kết và đường dẫn lạ bị bỏ qua");Assert.assertEquals(listOf("x.md"),out.list()!!.toList());Assert.assertFalse(File(app.work,"thoat.md").exists())
+   Assert.assertFalse(hub.text().any{"RIENG" in it});Assert.assertTrue("research/b.md=từ máy tính" in hub.text())
+   dir.listFiles()!!.filter{Files.isSymbolicLink(it.toPath())}.forEach{it.delete()};File(dir,"research/b.md").delete();hub.put("noi/y.md",null);hub.odd=listOf();base.delete();sync("dọn")
+   pi("inbox/key.md" to "key là KEY-1234","inbox/ssh.md" to "-----BEGIN OPENSSH PRIVATE KEY-----","inbox/tot.md" to "ổn");both("không gửi key")
+   Assert.assertFalse(hub.text().any{"KEY-1234" in it||"PRIVATE" in it});Assert.assertTrue(hub.text().any{"tot.md" in it})
+   for(n in listOf("key","ssh"))File(dir,"inbox/$n.md").delete()
+   val kept=hub.text()
+   hub.truncated=true;sync("cây bị cắt");hub.truncated=false
+   for(c in listOf(401,403,404,500)){hub.code=c;post("notesSync")};hub.code=0;both("GitHub báo lỗi")
+   note("— mất mạng: câu trả lời vẫn xong");val api=app.notesApi;app.notesApi="http://127.0.0.1:1";pi("inbox/sau.md" to "để sau");post("notes");app.notesApi=api
+   Assert.assertEquals(kept,hub.text());post("send","msg" to "chào");both("có mạng lại thì đẩy nốt");same()
+   note("— bấm Dừng giữa lúc đồng bộ");hub.slow=true;val t=System.currentTimeMillis();post("notesSync",wait=false);Thread.sleep(300);post("stop");Assert.assertTrue("Dừng quá lâu",System.currentTimeMillis()-t<4000)
+   app.prefs.edit().remove("notesTry").commit();note("— GitHub chậm không giữ chân Pi quá lâu");val u=System.currentTimeMillis();post("send","msg" to "chào");Assert.assertTrue("Chờ quá lâu",System.currentTimeMillis()-u<10000);hub.slow=false
+   Assert.assertFalse("prefs lộ token","T0ken" in app.prefs.all.toString())
+   post("notesForget",wait=false);dialog(true);settle();Assert.assertFalse(app.prefs.contains("notesToken"));Assert.assertTrue(File(dir,"INDEX.md").isFile)
+   Assert.assertFalse("token vào Debian",app.root.walkTopDown().filter{it.isFile&&it.length()<100000}.any{"T0ken" in it.readText()})
+  }finally{
+   hub.web.stop(0)
+   File(app.filesDir,"proot.log").let{val t=it.readText();Assert.assertFalse("Pi thấy token","T0ken" in t);Assert.assertTrue("NOTES=1" in t);it.delete()}
+   for(i in trace.indices)trace[i]=trace[i].replace(Regex("phone-[0-9]{8}-[0-9]{6}"),"phone-<GIỜ>").replace(Regex("\"at\":[1-9][0-9]*"),"\"at\":<N>")
+   Assert.assertFalse("Lộ token",trace.any{!it.startsWith(">> notesSave")&&"T0ken" in it})
+  }
+ }
  @Test fun warmProcess(){
   boot();debian();post("ready");key()
   post("prefs","profile" to "","keep" to true,"skills" to false,"guide" to false)

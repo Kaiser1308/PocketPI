@@ -51,7 +51,7 @@ fun Main.job(chat:Boolean=false,fn:()->Unit){
   }
  }
 }
-fun Main.stopRun(){cancel=true;grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
+fun Main.stopRun(){cancel=true;stopNotes();grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
 // Phải dùng SIGABRT (6) để PRoot dọn hết tiến trình con. PRoot bỏ qua SIGTERM, SIGQUIT bị máy ảo Java chặn
 // và tiến trình con thừa hưởng, còn SIGKILL thì bỏ lại Node chạy ngầm.
 fun Main.kill(p:Process){
@@ -143,7 +143,9 @@ fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  val tmp=File(cacheDir,"proot");tmp.mkdirs()
  val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
  for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
- args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","SERVERS="+(if(action=="chat")serversForPi().let{if(it.length()==0)"" else it.toString()} else ""),"PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
+ args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","SERVERS="+(if(action=="chat")serversForPi().let{if(it.length()==0)"" else it.toString()} else ""),"PROVIDER=$provider","MODEL=$selected"))
+ if(notesOn&&action=="chat")args.add("NOTES=1")
+ args.addAll(listOf("/bin/bash","/opt/pocket/start2",action,sid))
  val pb=ProcessBuilder(args).directory(filesDir)
  pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
@@ -167,6 +169,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  if(test&&!update)say("Kiểm tra offline · Debian ARM64")
  val selected=if(test)"deepseek-flash" else model
  val provider=if(test||url==endpoint&&selected in listOf("deepseek-flash","deepseek-v4-pro"))"deepseek" else "pocketcustom"
+ val notes=if(test)null else pullNotes()
  copyBootFiles()
  writeModels(provider,selected)
  state(if(update)"Chuẩn bị cập nhật…" else "Đang khởi động Pi…")
@@ -235,6 +238,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
      if(o.optString("id")=="check"){
       require(o.optJSONObject("data")?.optJSONObject("model")?.optString("id")==selected){"Pi chưa nhận đúng model"};if(test){done=true;break}
       check(gate.await(3,TimeUnit.SECONDS)){"Không tải được bước xác nhận. Hãy quay về Pi gốc."}
+      awaitNotes(notes);if(cancel)break
       startup=android.os.SystemClock.elapsedRealtime()-started
       state("Pi đang làm việc…")
       command(JSONObject().put("id","run").put("type","prompt").put("message",msg))
@@ -275,8 +279,9 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
    val run=obj("startup" to startup,"warm" to (warm!=null),"files" to files,"ms" to (android.os.SystemClock.elapsedRealtime()-started),"ctx" to context,"custom" to (provider=="pocketcustom"))
    if(lastAt>0)runCatching{recordFile(sid,lastAt).writeText(run.toString())}
    emit("run",run)
+   if(!failed)pushNotes()
   }
   check(!failed){"Kiểm tra mạng, key và hạn mức API"}
   if(test){check(File(work,"PocketPi-demo.xlsx").length()>0);say("✓ Pi RPC · DeepSeek Flash\n✓ Excel sẵn sàng. Mở /work để tải xuống.\n")}
- }finally{deadline.interrupt();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
+ }finally{deadline.interrupt();if(notes?.isAlive==true)stopNotes();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
 }

@@ -47,6 +47,11 @@ while True:
    out(type='tool_execution_end',toolCallId='c1',isError=not r['confirmed'],result=dict(content=[dict(type='text',text='y'*7000)]))
    out(type='extension_ui_request',id='u2',method='input',title='?')
    read()
+  if t.startswith('kho '):
+   for n,c in json.loads(t[4:]).items():
+    f=home+'/work/kho/'+n
+    if c is None:os.remove(f)
+    else:os.makedirs(os.path.dirname(f),exist_ok=True);open(f,'w').write(c)
   if t.startswith('ssh '):
    for i,c in enumerate(json.loads(t[4:])):
     if 'server' in c:out(type='extension_ui_request',id=f's{i}',method='input',title='pocket-ssh',placeholder=json.dumps(c))

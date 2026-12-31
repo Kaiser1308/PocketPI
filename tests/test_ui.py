@@ -111,6 +111,13 @@ with sync_playwright() as w:
  assert 'SSH mẫu 2 · tail log' in p.locator('.steps>summary').inner_text()
  print('Servers and permissions UI OK')
 
+ # Kho ghi chú
+ emit('notes',dict(repo='',on=False,at=0,error=''));assert p.get_by_text('Đồng bộ ngay').count()==0
+ p.fill('#nt-repo','u/kho');p.fill('#nt-token','github_pat_x');p.screenshot(path='/tmp/notes.png');p.get_by_text('Lưu và đồng bộ',exact=True).click();assert last()==dict(a='notesSave',repo='u/kho',token='github_pat_x')
+ emit('notes',dict(repo='u/kho',on=True,at=1700000000000,error='<b>x</b>'));assert p.input_value('#nt-token')=='' and p.locator('#panel b').count()==0;p.wait_for_timeout(300);p.screenshot(path='/tmp/notes-on.png')
+ p.get_by_text('Đồng bộ ngay',exact=True).click();assert last()=={'a':'notesSync'}
+ print('Notes UI OK')
+
  # Gọi nhanh từ widget và lối tắt
  calls=lambda:p.evaluate('calls.splice(0)')
  focus=lambda:p.evaluate('document.activeElement.id')

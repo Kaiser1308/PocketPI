@@ -241,6 +241,7 @@ PocketPI/
 │   │   ├── Runtime.kt            # Giải nén & cài tiếp Debian theo khối 64 KiB
 │   │   ├── Servers.kt            # Mẫu server SSH, lưu mật khẩu (Keystore), chạy lệnh cho Pi
 │   │   ├── Ssh.kt                # Kết nối SSH bằng JSch
+│   │   ├── Notes.kt              # Kho ghi chú: đồng bộ /work/kho với repo GitHub riêng tư
 │   │   ├── Settings.kt           # Cấu hình, API key (Keystore), hồ sơ, AGENTS.md & Skills
 │   │   ├── History.kt            # Quản lý phiên & đọc lịch sử JSONL
 │   │   ├── Workspace.kt          # Quản lý tệp trong /work, nhập & xuất
@@ -266,7 +267,7 @@ PocketPI/
 |---|---|---|
 | **0.8.0** | Vá rò rỉ API key (`/proc`), sửa key máy chủ riêng, thông tin mạng Android, tự cài gói qua `pocket-install`, dừng bằng `SIGABRT`, tách `Main.kt`, thêm test Android &amp; build `--preview` | Đã chạy được trên điện thoại |
 | **0.9.0** | Lưu server SSH trong app, công cụ `ssh` cho Pi, ba mức quyền | Bản preview đã thử ổn trên điện thoại; đang thử nốt checklist nghiệm thu |
-| **0.10.0** | Gọi nhanh từ màn hình chính (widget, lối tắt), làm lại giao diện và chuyển động, app chạy nhẹ hơn | Bản preview, chưa thử trên điện thoại |
+| **0.10.0** | Kho ghi chú đồng bộ GitHub, gọi nhanh từ màn hình chính (widget, lối tắt), làm lại giao diện và chuyển động, app chạy nhẹ hơn | Bản preview, chưa thử trên điện thoại |
 | **Tiếp theo** | Đo đạc thực tế trên máy thật: RAM (gồm cả tiến trình con), CPU, pin, nhiệt, thời gian khởi động rồi mới tối ưu | Kế tiếp |
 | **1.0** | Đạt toàn bộ danh sách [nghiệm thu trên điện thoại](docs/nghiem-thu-android.md) | Mục tiêu ổn định |
 | **Tương lai** | Lưu tài khoản web, API, database cùng chỗ với server, nhận chia sẻ từ app khác | Đang lên kế hoạch |

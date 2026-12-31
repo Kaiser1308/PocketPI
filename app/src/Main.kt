@@ -32,6 +32,10 @@ class Main:Activity(){
  @Volatile var seq=0
  var asked:String?=null
  var optionsSeq=0
+ var notesApi="https://api.github.com"
+ @Volatile var notesTicket=0
+ @Volatile var notesLink:java.net.HttpURLConnection?=null
+ val notesLock=Any()
  // Đóng gói JSON ở luồng gọi, luồng giao diện chỉ còn việc gửi.
  fun emit(type:String,value:Any="")=show(obj("type" to type,"v" to value).toString())
  fun show(json:String){
@@ -92,6 +96,10 @@ class Main:Activity(){
      "serverSave"->saveServer(o)
      "serverTest"->testServer(o.getInt("n"))
      "serverDelete"->{val s=server(o.getInt("n"))?:error("Mẫu này không còn");confirm("Xóa mẫu "+s.getInt("n")+"?",s.getString("label")+"\nMật khẩu hoặc khóa đã lưu cũng bị xóa."){deleteServer(s.getInt("n"))}}
+     "notes"->showNotes()
+     "notesSave"->saveNotes(o)
+     "notesSync"->{require(notesOn){"Chưa nối kho ghi chú"};job{notesNow()}}
+     "notesForget"->confirm("Ngắt kho ghi chú?","Xóa token khỏi máy. Ghi chú trong /work/kho và trên GitHub vẫn còn."){forgetNotes()}
      "keyFile"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),6)
      "editGuide"->editGuide(o)
      "folder"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(65 or if(o.optBoolean("write"))2 else 0).putExtra("readOnly",!o.optBoolean("write")).also{prefs.edit().putBoolean("writeTree",o.optBoolean("write")).apply()},3)

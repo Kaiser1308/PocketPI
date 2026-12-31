@@ -31,6 +31,7 @@ Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, 
 | WebView cục bộ | Bản đầu định dùng Jetpack Compose, thực tế làm WebView |
 | Không có máy chủ localhost | App nói chuyện với Pi qua stdin/stdout |
 | App tự kết nối SSH bằng JSch | Mật khẩu và khóa không vào Debian, Pi không đọc được |
+| Kho ghi chú là repo GitHub riêng tư, app đồng bộ qua API | Xem được trên mọi máy, có lịch sử sửa. Token không vào Debian, không cần `git` |
 | TinyASR trên máy | Giọng nói không rời điện thoại |
 | Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
 

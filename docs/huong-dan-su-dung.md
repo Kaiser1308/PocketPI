@@ -32,6 +32,15 @@ Bấm nút khiên ở ô chat:
 
 Số mẫu không đổi khi xóa mẫu khác. Pi không thấy mật khẩu hay khóa, nhưng tên, địa chỉ, tài khoản, ghi chú, lệnh và **kết quả lệnh** được gửi tới nhà cung cấp AI. Lệnh cần gõ mật khẩu `sudo` thì không chạy được. Nên dùng tài khoản ít quyền. Bản sao `.pp4` không gồm các mẫu này.
 
+## Kho ghi chú
+1. Có một repo GitHub **riêng tư**, đã có ít nhất một tệp. Nên có `AGENTS.md` ghi cách sắp xếp ghi chú, Pi sẽ làm theo.
+2. Trên GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate. Chọn **Only select repositories** với đúng repo đó, mục **Contents** đặt **Read and write**.
+3. Trong app: **Cài đặt → Kho ghi chú**, điền `tên/repo`, dán token, bấm **Lưu và đồng bộ**.
+
+Sau đó nhắn Pi: "tìm hiểu giúp anh cái này rồi lưu vào kho", "trong kho có gì về nginx không". Xong lượt app tự đưa lên GitHub. Mất mạng thì ghi chú vẫn ở trên máy, lượt sau đưa lên tiếp. Token hết hạn thì tạo token mới rồi dán vào chỗ cũ.
+
+Tệp có API key hoặc mật khẩu đã lưu thì app không gửi lên. Pi lỡ xóa một ghi chú thì tìm lại trong lịch sử commit trên GitHub.
+
 ## Thông tin mạng
 **Cài đặt → Thông tin mạng Android** cho xem IP, DNS, gateway và loại mạng. Đây không phải danh sách thiết bị trong nhà. Bấm **Cho Pi đọc mạng** nếu muốn Pi dùng thông tin này; khi đó nó có thể được gửi tới máy chủ AI.
 
@@ -46,7 +55,7 @@ Số mẫu không đổi khi xóa mẫu khác. Pi không thấy mật khẩu hay
 Hồ sơ cá nhân được gửi kèm mỗi yêu cầu AI. Không ghi mật khẩu vào đó.
 
 ## Sao lưu
-**Tạo bản sao .pp4** lưu Debian, tệp và hội thoại, **không mã hóa**. Bản sao không gồm API key đã lưu trong Keystore, hồ sơ, tùy chọn và tên phiên. Phục hồi sẽ thay toàn bộ môi trường, nên chỉ dùng bản sao do chính mình tạo.
+**Tạo bản sao .pp4** lưu Debian, tệp và hội thoại, **không mã hóa**. Bản sao không gồm API key và token GitHub đã lưu trong Keystore, hồ sơ, tùy chọn và tên phiên. Phục hồi sẽ thay toàn bộ môi trường, nên chỉ dùng bản sao do chính mình tạo.
 
 ## Riêng tư
 Tin nhắn, kết quả lệnh và nội dung tệp Pi đọc đều được gửi tới máy chủ AI đang chọn. Giọng nói không rời điện thoại.

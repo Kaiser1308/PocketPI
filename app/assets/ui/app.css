@@ -855,6 +855,7 @@ input[type=checkbox]{accent-color:var(--green)}
  line-height:1.48;
  color:var(--dim);
 }
+#panel .callout.warn{color:var(--warn);background:var(--warn-bg)}
 .row-host{
  display:grid;
  grid-template-columns:1fr 84px;

@@ -1,0 +1,371 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"saved","v":""}
+>> notes {}
+{"type":"notes","v":{"repo":"","on":false,"at":0,"error":""}}
+>> notesSync {}
+{"type":"toast","v":"Chưa nối kho ghi chú"}
+>> notesSave {"repo":"xấu","token":"github_pat_T0kenBiMatT0kenBiMatT0kenBiMat"}
+{"type":"toast","v":"Ghi repo dạng tên\/repo"}
+>> notesSave {"repo":"u\/kho","token":""}
+{"type":"toast","v":"Dán token GitHub"}
+>> notesSave {"repo":"u\/kho","token":"ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"type":"toast","v":"Cần Fine-grained token, bắt đầu bằng github_pat_"}
+>> notesSave {"repo":"u\/khac","token":"github_pat_T0kenBiMatT0kenBiMatT0kenBiMat"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kiểm tra repo…"}
+{"type":"notice","v":"Lỗi · Không thấy repo u\/khac. Kiểm tra tên và xem token đã chọn đúng repo này chưa"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSave {"repo":"u\/kho","token":"github_pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kiểm tra repo…"}
+{"type":"notice","v":"Lỗi · Token GitHub sai hoặc đã hết hạn"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSave {"repo":"u\/kho","token":"github_pat_T0kenBiMatT0kenBiMatT0kenBiMat"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kiểm tra repo…"}
+{"type":"notice","v":"Lỗi · Repo này công khai. Kho ghi chú chỉ dùng repo riêng tư"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— cấu hình sai thì không lưu
+MÁY    []
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, research/.gitkeep=]
+GỌI []
+>> notesSave {"repo":"https:\/\/github.com\/u\/kho.git","token":"github_pat_T0kenBiMatT0kenBiMatT0kenBiMat"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kiểm tra repo…"}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 3 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— lần đầu tải về
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, research/.gitkeep=]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, research/.gitkeep=]
+GỌI []
+>> notes {}
+{"type":"notes","v":{"repo":"u\/kho","on":true,"at":<N>,"error":""}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: không có gì mới."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— không có gì mới
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, research/.gitkeep=]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, research/.gitkeep=]
+GỌI []
+>> send {"msg":"kho {\"research\\\/a.md\":\"ghi chú a\",\"INDEX.md\":\"mục lục, a\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 2 thay đổi lên GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— Pi ghi, cuối lượt tự đẩy
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a]
+GỌI [COMMIT Điện thoại: INDEX.md, research/a.md, 200 POST /graphql]
+>> send {"msg":"chào"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— lượt không đụng kho thì không gọi mạng
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a]
+GỌI []
+>> send {"msg":"chào"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— đầu lượt lấy bản mới
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a, research/b.md=từ máy tính]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=ghi chú a, research/b.md=từ máy tính]
+GỌI []
+>> send {"msg":"kho {\"research\\\/a.md\":\"a sửa trên điện thoại\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub, đã lấy 1 thay đổi về. research\/a.md bị sửa ở cả hai nơi, bản trên máy lưu thành research\/a.phone-<GIỜ>.md."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— sửa hai nơi, giữ cả hai
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính]
+GỌI [COMMIT Điện thoại: research/a.phone-<GIỜ>.md, 200 POST /graphql]
+>> send {"msg":"kho {\"research\\\/d.md\":\"d\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub, đã lấy 1 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— repo đổi đúng lúc ghi
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI [200 POST /graphql, COMMIT Điện thoại: research/d.md, 200 POST /graphql]
+>> send {"msg":"kho {\"research\\\/e.md\":\"e\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú chưa đồng bộ: GitHub báo lỗi 502. Ghi chú vẫn còn trên máy."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— GitHub ghi xong nhưng mất phản hồi
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d, research/e.md=e]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d, research/e.md=e]
+GỌI [COMMIT Điện thoại: research/e.md, 502 POST /graphql]
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: không có gì mới."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— lần sau không ghi trùng
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d, research/e.md=e]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d, research/e.md=e]
+GỌI []
+>> send {"msg":"kho {\"research\\\/e.md\":null}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— Pi xóa một tệp
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI [COMMIT Điện thoại: research/e.md, 200 POST /graphql]
+— xóa cả kho thì lấy lại, không xóa trên GitHub
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 8 thay đổi về. Thấy mất 8 tệp cùng lúc nên lấy lại từ GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— lấy lại
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI []
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 6 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— thêm 6 tệp
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/1.md=1, inbox/2.md=2, inbox/3.md=3, inbox/4.md=4, inbox/5.md=5, inbox/6.md=6, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/1.md=1, inbox/2.md=2, inbox/3.md=3, inbox/4.md=4, inbox/5.md=5, inbox/6.md=6, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI []
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 6 thay đổi về. Thấy mất 6 tệp cùng lúc nên lấy lại từ GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— mất 6 tệp cùng lúc
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/1.md=1, inbox/2.md=2, inbox/3.md=3, inbox/4.md=4, inbox/5.md=5, inbox/6.md=6, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/1.md=1, inbox/2.md=2, inbox/3.md=3, inbox/4.md=4, inbox/5.md=5, inbox/6.md=6, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI []
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 6 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— xóa trên GitHub thì máy xóa theo
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d]
+GỌI []
+— phục hồi bản cũ: ghi chú và mốc cùng quay lại, bản mới trên GitHub thắng
+>> send {"msg":"kho {\"research\\\/d.md\":\"d mới\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 1 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— sau phục hồi
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới]
+GỌI [COMMIT Điện thoại: research/d.md, 200 POST /graphql]
+— mất mốc: giữ cả hai
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lưu 1 thay đổi lên GitHub, đã lấy 1 thay đổi về. research\/d.md bị sửa ở cả hai nơi, bản trên máy lưu thành research\/d.phone-<GIỜ>.md."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— mất mốc
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI [COMMIT Điện thoại: research/d.phone-<GIỜ>.md, 200 POST /graphql]
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: không có gì mới."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— liên kết và đường dẫn lạ bị bỏ qua
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, noi/x.md=RIENG-CUA-APP, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, noi/y.md=ghi ra ngoài, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI []
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: đã lấy 1 thay đổi về."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— dọn
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI []
+>> send {"msg":"kho {\"inbox\\\/key.md\":\"key là KEY-1234\",\"inbox\\\/ssh.md\":\"-----BEGIN OPENSSH PRIVATE KEY-----\",\"inbox\\\/tot.md\":\"ổn\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub. Không gửi inbox\/key.md vì có key hoặc mật khẩu. Không gửi inbox\/ssh.md vì có key hoặc mật khẩu."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— không gửi key
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/key.md=key là KEY-1234, inbox/ssh.md=-----BEGIN OPENSSH PRIVATE KEY-----, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI [COMMIT Điện thoại: inbox/tot.md, 200 POST /graphql]
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Lỗi · Repo quá lớn để đồng bộ"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— cây bị cắt
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI []
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Lỗi · Token GitHub sai hoặc đã hết hạn"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Lỗi · GitHub từ chối: token thiếu quyền Contents đọc và ghi, hoặc gọi quá nhiều"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Lỗi · Không thấy repo u\/kho. Kiểm tra tên và xem token đã chọn đúng repo này chưa"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Lỗi · GitHub báo lỗi 500"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— GitHub báo lỗi
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI []
+— mất mạng: câu trả lời vẫn xong
+>> send {"msg":"kho {\"inbox\\\/sau.md\":\"để sau\"}"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú chưa đồng bộ: Không kết nối được GitHub. Ghi chú vẫn còn trên máy."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notes {}
+{"type":"notes","v":{"repo":"u\/kho","on":true,"at":<N>,"error":"Không kết nối được GitHub"}}
+>> send {"msg":"chào"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"status","v":"Đang lưu kho ghi chú…"}
+{"type":"notice","v":"Kho ghi chú: đã lưu 1 thay đổi lên GitHub."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— có mạng lại thì đẩy nốt
+MÁY    [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/sau.md=để sau, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GITHUB [AGENTS.md=quy tắc, INDEX.md=mục lục, a, docs/c.md=chen ngang, inbox/sau.md=để sau, inbox/tot.md=ổn, research/.gitkeep=, research/a.md=a sửa trên máy tính, research/a.phone-<GIỜ>.md=a sửa trên điện thoại, research/b.md=từ máy tính, research/d.md=d mới, research/d.phone-<GIỜ>.md=d riêng]
+GỌI [COMMIT Điện thoại: inbox/sau.md, 200 POST /graphql]
+— bấm Dừng giữa lúc đồng bộ
+>> notesSync {}
+{"type":"busy","v":true}
+>> stop {}
+{"type":"status","v":"Đang dừng…"}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"Đã dừng"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— GitHub chậm không giữ chân Pi quá lâu
+>> send {"msg":"chào"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesForget {}
+DIALOG Ngắt kho ghi chú? | 67 | Xóa token khỏi máy. Ghi chú trong /work/kho và trên GitHub vẫn còn. | trên GitHub vẫn còn.
+{"type":"notes","v":{"repo":"u\/kho","on":false,"at":0,"error":""}}

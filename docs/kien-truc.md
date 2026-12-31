@@ -24,6 +24,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Thông tin mạng Android, chia sẻ cho Pi | `app/src/Network.kt` |
 | Cài gói Debian giúp Pi | `app/assets/ui/pocket-install` |
 | Sao lưu, phục hồi | `app/src/Backup.kt` |
+| Kho ghi chú, đồng bộ GitHub | `app/src/Notes.kt`, `notesView()` trong `app.js` |
 | Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
 | Thông báo khi đang chạy | `app/src/Runner.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
@@ -105,6 +106,16 @@ API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Andro
 4. Server lạ thì hỏi vân tay **trước khi** gửi mật khẩu, ở mọi mức quyền. Khóa server đổi thì chặn.
 
 Mật khẩu và khóa mã hóa bằng Android Keystore như API key, không gửi về WebView và không vào Debian. `ssh.jar` do `scripts/setup-ssh.sh` tạo: JSch cộng phần Bouncy Castle nó dùng, đã bỏ `META-INF/versions` để test trên máy tính chạy đúng những lớp Android chạy.
+
+## Kho ghi chú
+`/work/kho` khớp với nhánh chính của một repo riêng tư. App gọi API GitHub, Pi chỉ đọc ghi tệp; `start` nhận `NOTES=1` để biết có kho.
+
+- **Khi nào:** đầu lượt lấy bản mới trong lúc Pi khởi động, nhiều nhất mỗi giờ một lần và không giữ Pi quá 6 giây. Cuối lượt chỉ gọi mạng khi ghi chú có thay đổi. Lỗi thì lượt sau tự làm lại.
+- **So ba bản:** lần đồng bộ trước, trên máy, trên GitHub, bằng mã blob của git. Một bên đổi thì lấy bên đó. Cả hai đổi thì bản trên máy lưu thành `ten.phone-<giờ>.md`.
+- **Mốc** nằm ở `/root/.pocket-v2/kho.json`, trong Debian, để `.pp4` phục hồi nó cùng ghi chú. Đưa ra ngoài thì ghi chú cũ vừa phục hồi sẽ đè lên bản mới.
+- **Ghi** bằng `createCommitOnBranch` kèm `expectedHeadOid`: repo vừa có ai sửa thì GitHub từ chối, app lấy lại rồi thử thêm một lần.
+- **Xóa:** mất hơn 5 tệp cùng lúc hoặc mất cả kho thì lấy lại từ GitHub, không xóa trên đó.
+- **Không gửi:** liên kết, tệp trên 5 MB, tệp chứa API key, token, mật khẩu SSH đã lưu hoặc khóa riêng. App chạy ngoài PRoot nên đi theo liên kết là đọc được dữ liệu riêng của app.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.
