@@ -1,19 +1,32 @@
 package vn.pocketpi.lab
 import android.content.*
 import java.io.*
+import java.nio.file.*
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import org.json.*
 
 // Tệp trong /work: duyệt, tìm tệp thay đổi, nhập và xuất bản sao.
+// Mỗi mục chỉ hỏi hệ thống một lần. Thư mục cha đã là đường dẫn thật nên chỉ cần loại liên kết.
 fun Main.scan():Map<String,Pair<Long,Long>>{
  val results=linkedMapOf<String,Pair<Long,Long>>()
  if(!work.isDirectory||work.canonicalFile!=work.absoluteFile)return results
- work.walkTopDown().maxDepth(6).onEnter{
-  !cancel&&!it.name.startsWith(".")&&it.name !in listOf("node_modules","__pycache__","venv")&&it.canonicalFile==it.absoluteFile
- }.take(3000).forEach{f->
-  if(!cancel&&!f.name.startsWith(".")&&f.isFile&&f.canonicalFile==f.absoluteFile)
-   results[f.relativeTo(work).path]=Pair(f.length(),f.lastModified())
+ var left=2999
+ fun walk(dir:File,prefix:String,level:Int){
+  for(f in dir.listFiles().orEmpty()){
+   if(cancel||left<1)return
+   val name=f.name
+   val a=runCatching{Files.readAttributes(f.toPath(),BasicFileAttributes::class.java,LinkOption.NOFOLLOW_LINKS)}.getOrNull()
+   val folder=a!=null&&(a.isDirectory||a.isSymbolicLink&&f.isDirectory)
+   if(folder&&level<6){
+    if(a!!.isDirectory&&!name.startsWith(".")&&name !in listOf("node_modules","__pycache__","venv")){left--;walk(f,"$prefix$name/",level+1)}
+    continue
+   }
+   left--
+   if(a!=null&&a.isRegularFile&&!name.startsWith("."))results[prefix+name]=Pair(a.size(),a.lastModifiedTime().toMillis())
+  }
  }
+ walk(work,"",1)
  return results
 }
 fun Main.copyChecked(input:InputStream,out:OutputStream){

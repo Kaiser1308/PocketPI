@@ -277,8 +277,30 @@ class TestMain{
   newestLines(big){got.add(it.length);true};note("LINES $got")
   got.clear();newestLines(big){got.add(it.length);false};note("LINES $got")
  }
+ // Cách quét cũ, chậm nhưng dễ hiểu. scan() phải cho đúng kết quả và thứ tự này.
+ fun slowScan():List<String>{
+  val r=mutableListOf<String>()
+  app.work.walkTopDown().maxDepth(6).onEnter{!it.name.startsWith(".")&&it.name !in listOf("node_modules","__pycache__","venv")&&it.canonicalFile==it.absoluteFile}.take(3000).forEach{f->
+   if(!f.name.startsWith(".")&&f.isFile&&f.canonicalFile==f.absoluteFile)r.add(f.relativeTo(app.work).path+":"+f.length())}
+  return r
+ }
+ fun sameScan(){
+  val made=File(app.work,"quet");val r=java.util.Random(7)
+  for(round in 1..6){
+   val dirs=mutableListOf(made.apply{mkdirs()})
+   repeat(if(round<4)60 else 400){
+    val d=File(dirs[r.nextInt(dirs.size)],listOf("d$it","d$it","d$it",".an$it","venv","node_modules")[r.nextInt(6)]);d.mkdirs();dirs.add(d)
+   }
+   repeat(if(round<4)300 else 5000){
+    val d=dirs[r.nextInt(dirs.size)];val f=File(d,(if(r.nextInt(9)==0)"." else "")+"t$it")
+    if(r.nextInt(12)>0)f.writeText("x".repeat(r.nextInt(5))) else Files.createSymbolicLink(f.toPath(),listOf(d,File(app.work,"mất"),File("/etc/passwd"),dirs[0])[r.nextInt(4)].toPath())
+   }
+   Assert.assertEquals(slowScan(),app.scan().map{it.key+":"+it.value.first})
+   ProcessBuilder("rm","-rf",made.path).start().waitFor()
+  }
+ }
  @Test fun workspace(){
-  boot();debian();post("ready")
+  boot();debian();sameScan();post("ready")
   File(app.work,"b/c").mkdirs();File(app.work,"a.xlsx").writeText("dữ liệu");File(app.work,"b/x.py").writeText("1");File(app.work,".an").writeText("")
   Files.createSymbolicLink(File(app.work,"link").toPath(),File("/etc").toPath())
   for(p in listOf("","b","../root","link","không"))post("files","path" to p)
