@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="PocketPi — Trợ lý AI bỏ túi trên Android">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111618"/>
+      <stop offset="58%" stop-color="#141a1c"/>
+      <stop offset="100%" stop-color="#0f2621"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="84%" cy="22%" r="50%">
+      <stop offset="0%" stop-color="#7bddc2" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#7bddc2" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#7bddc2" fill-opacity="0.11"/>
+    </pattern>
+    <filter id="cardShadow" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="iconShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="frameClip">
+      <rect x="1" y="1" width="1198" height="318" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frameClip)">
+    <!-- Background -->
+    <rect x="0" y="0" width="1200" height="320" fill="url(#bg)"/>
+    <rect x="0" y="0" width="1200" height="320" fill="url(#dots)"/>
+    <rect x="0" y="0" width="1200" height="320" fill="url(#glow)"/>
+
+    <!-- Left: Brand Identity -->
+    <g transform="translate(64, 58)">
+      <!-- PocketPi Official App Icon (scaled from app/res/drawable/icon.xml) -->
+      <g filter="url(#iconShadow)" transform="scale(1.25)">
+        <path fill="#07594F" d="M14,2 H50 Q62,2 62,14 V50 Q62,62 50,62 H14 Q2,62 2,50 V14 Q2,2 14,2"/>
+        <path fill="#DAFADB" d="M14,18 H51 V25 H45 V40 Q45,44 51,43 V50 Q37,52 37,41 V25 H27 L24,50 H16 L19,25 H14 Z"/>
+      </g>
+
+      <!-- Title & Version Pill -->
+      <text x="102" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.3" fill="#f3f7f6">PocketPi</text>
+      <g transform="translate(312, 20)">
+        <rect x="0" y="0" width="76" height="28" rx="14" fill="#153d34" stroke="#2d6e5e" stroke-width="1"/>
+        <text x="38" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#7bddc2">v0.8.0</text>
+      </g>
+
+      <!-- Subtitle -->
+      <text x="104" y="77" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" fill="#7bddc2">Trợ lý AI bỏ túi · Rút máy ra, giao việc, xong thì cất</text>
+
+      <!-- Description -->
+      <text x="4" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#c0cccf">Mang sức mạnh agent máy tính gọn trong túi quần — không cần laptop, root hay VPS.</text>
+      <text x="4" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#c0cccf">Chạy Debian, Python, Node &amp; Git ngay trên Android để làm việc thật mọi lúc.</text>
+
+      <!-- Capability Chips -->
+      <g transform="translate(4, 178)">
+        <rect x="0" y="0" width="178" height="32" rx="10" fill="#1b2326" stroke="#2c3a3e" stroke-width="1"/>
+        <circle cx="16" cy="16" r="4" fill="#7bddc2"/>
+        <text x="29" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#e1ece9">Làm việc thật tại chỗ</text>
+
+        <rect x="190" y="0" width="194" height="32" rx="10" fill="#1b2326" stroke="#2c3a3e" stroke-width="1"/>
+        <circle cx="206" cy="16" r="4" fill="#7bddc2"/>
+        <text x="219" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#e1ece9">Giọng nói offline VI/EN</text>
+
+        <rect x="396" y="0" width="222" height="32" rx="10" fill="#1b2326" stroke="#2c3a3e" stroke-width="1"/>
+        <circle cx="412" cy="16" r="4" fill="#7bddc2"/>
+        <text x="425" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#e1ece9">Xong lượt tự đóng · Nhẹ pin</text>
+      </g>
+    </g>
+
+    <!-- Right: PocketPi UI Preview Card -->
+    <g transform="translate(744, 34)" filter="url(#cardShadow)">
+      <rect x="0" y="0" width="396" height="252" rx="20" fill="#181d1f" stroke="#2c373a" stroke-width="1.2"/>
+
+      <!-- Card Header -->
+      <rect x="1" y="1" width="394" height="46" rx="19" fill="#1e2528"/>
+      <rect x="1" y="26" width="394" height="21" fill="#1e2528"/>
+      <line x1="0" y1="47" x2="396" y2="47" stroke="#2b3538" stroke-width="1"/>
+      <circle cx="22" cy="24" r="5" fill="#7bddc2"/>
+      <text x="36" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700" fill="#f3f6f5">PocketPi</text>
+      <text x="36" y="37" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#92a0a5">Trợ lý bỏ túi · /work</text>
+      <rect x="314" y="13" width="66" height="22" rx="11" fill="#153d34"/>
+      <text x="347" y="28" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#7bddc2">ARM64</text>
+
+      <!-- User Prompt Bubble -->
+      <rect x="96" y="61" width="282" height="36" rx="16" fill="#252e31"/>
+      <text x="113" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5" fill="#eef3f2">Tổng hợp file CSV rồi xuất Excel vào /work</text>
+
+      <!-- Tool Execution Card -->
+      <rect x="18" y="109" width="360" height="58" rx="12" fill="#0f1417" stroke="#263136" stroke-width="1"/>
+      <circle cx="34" cy="127" r="4" fill="#7bddc2"/>
+      <text x="46" y="131" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7bddc2">bash · đã xác nhận</text>
+      <text x="30" y="153" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#d7e7e2">$ python3 /work/build_report.py --xlsx</text>
+
+      <!-- Result File Pill -->
+      <rect x="18" y="179" width="360" height="38" rx="11" fill="#132e28" stroke="#265b4f" stroke-width="1"/>
+      <rect x="29" y="189" width="18" height="18" rx="5" fill="#07594f"/>
+      <text x="38" y="202" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="700" fill="#dafadb">✓</text>
+      <text x="56" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#9de8d4">/work/bao-cao-thang.xlsx</text>
+      <text x="364" y="202" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#78b8a6">Xuất tệp →</text>
+
+      <!-- Footer Stats -->
+      <text x="20" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#89979c">agent_settled · 1.8s · 1,120 tok · Pi đã đóng</text>
+    </g>
+  </g>
+
+  <!-- Outer Border -->
+  <rect x="1" y="1" width="1198" height="318" rx="24" fill="none" stroke="#263438" stroke-width="1.5"/>
+</svg>
