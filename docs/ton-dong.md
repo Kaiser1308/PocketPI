@@ -1,6 +1,6 @@
 # Tồn đọng
 
-Lỗi và giới hạn còn lại tính tới 0.9.0.
+Lỗi và giới hạn còn lại tính tới 0.10.0.
 
 | Mã | Mức | Vấn đề | Vị trí | Cách kiểm tra |
 |---|---|---|---|---|

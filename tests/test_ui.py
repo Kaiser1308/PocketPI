@@ -115,12 +115,138 @@ with sync_playwright() as w:
  calls=lambda:p.evaluate('calls.splice(0)')
  focus=lambda:p.evaluate('document.activeElement.id')
  emit('config',dict(cfg,sid='p1111111111111'));emit('history',[]);p.click('#profile');p.evaluate('document.activeElement.blur()');p.evaluate('box.value="nháp"');calls()
- emit('quick','new');assert focus()=='prompt' and not p.locator('aside').is_visible() and calls()==[{'a':'keyboard'}]
+ emit('quick','new');assert focus()=='prompt' and not p.evaluate('panelOpen') and calls()==[{'a':'keyboard'}]
  assert p.input_value('#prompt')=='nháp' and p.evaluate('box.selectionStart')==4
- emit('quick','files');assert calls()==[{'a':'files'}];emit('files',dict(path='',items=[]));assert p.locator('aside').is_visible()
- emit('quick','mic');assert calls()==[{'a':'listen'}] and not p.locator('aside').is_visible() and p.locator('#voiceBar').is_visible() and focus()!='prompt'
+ emit('quick','files');assert calls()==[{'a':'files'}];emit('files',dict(path='',items=[]));assert p.evaluate('panelOpen')
+ emit('quick','mic');assert calls()==[{'a':'listen'}] and not p.evaluate('panelOpen') and p.locator('#voiceBar').is_visible() and focus()!='prompt'
  for v in ('mic','new','files','settings'):emit('quick',v)
  assert calls()==[] and p.locator('#voiceBar').is_visible()
  emit('voice',dict(event='denied'));assert not p.locator('#voiceBar').is_visible() and calls()==[{'a':'cancelVoice'}]
  emit('config',dict(cfg,has=False));calls();emit('quick','settings');assert p.locator('#secret').is_visible() and calls()==[]
  print('Quick UI OK')
+
+ # Mở/đóng/mở lại nhanh, không chặn thao tác khi đang đóng
+ p.set_viewport_size(dict(width=375,height=750))
+ p.wait_for_timeout(300)
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.click('#profile')
+ assert p.evaluate("panelOpen && side.classList.contains('open') && id('title').textContent==='Cài đặt'")
+ p.click('#close')
+ assert p.evaluate("!panelOpen && getComputedStyle(side).pointerEvents==='none' && getComputedStyle(id('shade')).pointerEvents==='none'")
+ # Mở lại ngay lập tức khi bảng cũ đang đóng dở
+ p.click('#perm')
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('title').textContent==='Quyền của Pi'")
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('panel').querySelectorAll('.perm-card').length===3")
+ # Chuỗi đóng/mở nhanh nhiều lần liên tiếp
+ for _ in range(3):
+  p.evaluate('closePanel()')
+  p.wait_for_timeout(20)
+  p.evaluate('permView()')
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('title').textContent==='Quyền của Pi'")
+ p.click('#close')
+ p.wait_for_timeout(320)
+ assert p.evaluate("side.hidden && id('shade').hidden && id('panel').childElementCount===0")
+ # Nút Back của Android
+ assert p.evaluate('back()') is False
+ emit('sessions',[dict(id='pocket',title='Phiên 1')])
+ assert p.evaluate("panelOpen && side.classList.contains('drawer')")
+ assert p.evaluate('back()') is True
+ assert p.evaluate('back()') is False
+ p.wait_for_timeout(320)
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.evaluate("setVoice('listen','Đang nghe · VI · 1/45 s')")
+ assert p.evaluate("document.body.classList.contains('voice-listen')")
+ assert p.evaluate('back()') is True
+ assert last()=={'a':'cancelVoice'}
+ assert p.evaluate("!document.body.classList.contains('listening') && id('voiceBar').hidden")
+ assert p.evaluate('back()') is False
+ # Reduced motion
+ p.emulate_media(reduced_motion='reduce')
+ assert p.evaluate("getComputedStyle(side).transitionDuration") in ('0s','0s, 0s')
+ p.click('#profile')
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open')")
+ assert p.evaluate('back()') is True
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.emulate_media(reduced_motion='no-preference')
+ # Lịch sử 200 tin không chạy animation từng tin và không có animation khi rảnh
+ rows=[]
+ for i in range(100):
+  rows.append(dict(role='user',content='Tin '+str(i)))
+  rows.append(dict(role='assistant',content=[dict(type='text',text='Đáp '+str(i))]))
+ emit('history',rows)
+ assert p.locator('#feed .enter').count()==0
+ assert p.evaluate("document.getAnimations().length")==0
+ # Vùng chạm tối thiểu 44 px ở 320 và 375 px
+ for w in (320,375):
+  p.set_viewport_size(dict(width=w,height=700))
+  assert p.evaluate('document.body.scrollWidth')<=w
+  small=p.evaluate("""() => {
+   const ids=['menu','profile','folder','fresh','add','place','perm','language','mic','send'];
+   return ids.map(k => { const r = id(k).getBoundingClientRect(); return [k, Math.round(r.width), Math.round(r.height)]; })
+    .filter(([,w,h]) => w < 44 || h < 44);
+  }""")
+  assert small==[], f'Touch target < 44px at {w}px: {small}'
+ # Tự cuộn khi stream nhanh không đều, ngừng bám khi cuộn lên, bám lại khi cuộn về cuối
+ p.set_viewport_size(dict(width=375,height=750))
+ emit('history',[]);emit('busy',True)
+ gap=p.evaluate("""async () => {
+  const s=('dòng mã nguồn ví dụ\\n').repeat(40).slice(0,250);
+  for(let i=0;i<35;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,3+i%23))}
+  await new Promise(r=>setTimeout(r,150));
+  const m=id('scroll');return m.scrollHeight-m.scrollTop-m.clientHeight;
+ }""")
+ assert gap<=40, f'Lost auto-scroll during fast irregular deltas: gap={gap}'
+ # Người dùng cuộn lên giữa stream thì không bị kéo xuống (cả wheel và cuộn quán tính)
+ p.mouse.move(180,350)
+ p.mouse.wheel(0,-400)
+ p.wait_for_timeout(80)
+ pos_up=p.evaluate("id('scroll').scrollTop")
+ assert pos_up<p.evaluate("id('scroll').scrollHeight-id('scroll').clientHeight-200")
+ p.evaluate("""async () => {
+  const s=('dòng mới sau khi cuộn lên\\n').repeat(12);
+  for(let i=0;i<10;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,12))}
+  await new Promise(r=>setTimeout(r,120));
+ }""")
+ pos_after=p.evaluate("id('scroll').scrollTop")
+ assert abs(pos_after-pos_up)<=2, f'Pulled back down after user scrolled up: {pos_up} -> {pos_after}'
+ # Cuộn về cuối thì tự bám lại
+ p.evaluate("""async () => {
+  const m=id('scroll');
+  m.scrollTop=m.scrollHeight;
+  await new Promise(r=>setTimeout(r,80));
+  const s=('dòng bám lại cuối trang\\n').repeat(15);
+  for(let i=0;i<10;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,10))}
+  await new Promise(r=>setTimeout(r,120));
+ }""")
+ gap_reattach=p.evaluate("id('scroll').scrollHeight-id('scroll').scrollTop-id('scroll').clientHeight")
+ assert gap_reattach<=40, f'Did not re-attach auto-scroll at bottom: gap={gap_reattach}'
+ emit('answer',dict(text='xong'));emit('busy',False)
+ # Kéo thanh nắm đầu bảng trượt để đóng (không cản cuộn nội dung, không áp dụng cho ngăn kéo)
+ p.click('#profile');p.wait_for_timeout(280)
+ body_box=p.locator('#panel').bounding_box()
+ p.mouse.move(body_box['x']+body_box['width']/2,body_box['y']+40)
+ p.mouse.down()
+ p.mouse.move(body_box['x']+body_box['width']/2,body_box['y']+190,steps=6)
+ p.mouse.up()
+ p.wait_for_timeout(260)
+ assert p.evaluate("panelOpen && !side.hidden"), 'Dragging inside panel content should not dismiss sheet'
+ bar=p.locator('aside>.bar').bounding_box()
+ p.mouse.move(bar['x']+bar['width']/2,bar['y']+10)
+ p.mouse.down()
+ p.mouse.move(bar['x']+bar['width']/2,bar['y']+150,steps=8)
+ p.mouse.up()
+ p.wait_for_timeout(320)
+ assert p.evaluate("!panelOpen && side.hidden"), 'Sheet did not close after dragging header down'
+ # Kéo trên ngăn kéo không đóng ngăn kéo
+ emit('sessions',[dict(id='pocket',title='Phiên 1')]);p.wait_for_timeout(280)
+ dbar=p.locator('aside>.bar').bounding_box()
+ p.mouse.move(dbar['x']+dbar['width']/2,dbar['y']+10)
+ p.mouse.down()
+ p.mouse.move(dbar['x']+dbar['width']/2,dbar['y']+150,steps=8)
+ p.mouse.up()
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden"), 'Drawer should not dismiss on vertical drag'
+ p.click('#close');p.wait_for_timeout(300)
+ print('Animation, Back, Reduced-motion, Auto-scroll, Drag-sheet and Touch targets OK')

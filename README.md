@@ -9,7 +9,7 @@
 <br/>
 
 [![Trợ lý bỏ túi](https://img.shields.io/badge/tr%E1%BB%A3%20l%C3%BD-b%E1%BB%8F%20t%C3%BAi%20%C2%B7%20Android%20ARM64-07594F?style=flat-square&logo=android&logoColor=dafadb)](docs/quyet-dinh.md)
-[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.9.0-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
+[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.10.0-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
 [![Runtime](https://img.shields.io/badge/m%C3%B4i%20tr%C6%B0%E1%BB%9Dng-Debian%2012%20%C2%B7%20Node%2022%20%C2%B7%20Python%203.12-00705c?style=flat-square)](docs/kien-truc.md)
 [![Agent](https://img.shields.io/badge/agent-Pi%20RPC-191d20?style=flat-square)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Voice](https://img.shields.io/badge/gi%E1%BB%8Dng%20n%C3%B3i-TinyASR%20Offline%20VI%2FEN-07594F?style=flat-square)](docs/huong-dan-su-dung.md)
@@ -233,9 +233,10 @@ Các hạng mục phụ thuộc phần cứng (PRoot thật, Android Keystore, m
 PocketPI/
 ├── app/
 │   ├── AndroidManifest.xml       # Quyền Android, thông tin phiên bản (minSdk/targetSdk 28)
-│   ├── res/drawable/             # Icon ứng dụng PocketPi
+│   ├── res/                      # Icon, widget & lối tắt
 │   ├── src/                      # Lớp vỏ Android Kotlin (tách theo chức năng)
 │   │   ├── Main.kt               # Cầu nối WebView (Bridge) & vòng đời Activity
+│   │   ├── Quick.kt              # Widget & lối tắt gọi nhanh từ màn hình chính
 │   │   ├── PiProcess.kt          # Khởi chạy, dừng (SIGABRT), giữ ấm Pi & hộp xác nhận
 │   │   ├── Runtime.kt            # Giải nén & cài tiếp Debian theo khối 64 KiB
 │   │   ├── Servers.kt            # Mẫu server SSH, lưu mật khẩu (Keystore), chạy lệnh cho Pi
@@ -265,9 +266,10 @@ PocketPI/
 |---|---|---|
 | **0.8.0** | Vá rò rỉ API key (`/proc`), sửa key máy chủ riêng, thông tin mạng Android, tự cài gói qua `pocket-install`, dừng bằng `SIGABRT`, tách `Main.kt`, thêm test Android &amp; build `--preview` | Đã chạy được trên điện thoại |
 | **0.9.0** | Lưu server SSH trong app, công cụ `ssh` cho Pi, ba mức quyền | Bản preview đã thử ổn trên điện thoại; đang thử nốt checklist nghiệm thu |
+| **0.10.0** | Gọi nhanh từ màn hình chính (widget, lối tắt), làm lại giao diện và chuyển động, app chạy nhẹ hơn | Bản preview, chưa thử trên điện thoại |
 | **Tiếp theo** | Đo đạc thực tế trên máy thật: RAM (gồm cả tiến trình con), CPU, pin, nhiệt, thời gian khởi động rồi mới tối ưu | Kế tiếp |
 | **1.0** | Đạt toàn bộ danh sách [nghiệm thu trên điện thoại](docs/nghiem-thu-android.md) | Mục tiêu ổn định |
-| **Tương lai** | Lưu tài khoản web, API, database cùng chỗ với server, gọi nhanh từ màn hình chính, nhận chia sẻ từ app khác | Đang lên kế hoạch |
+| **Tương lai** | Lưu tài khoản web, API, database cùng chỗ với server, nhận chia sẻ từ app khác | Đang lên kế hoạch |
 
 Chi tiết xem tại [Lộ trình](docs/lo-trinh.md) và [Lịch sử thay đổi](docs/lich-su-thay-doi.md).
 
@@ -282,9 +284,10 @@ Chi tiết xem tại [Lộ trình](docs/lo-trinh.md) và [Lịch sử thay đổ
 | **Kiến trúc** | [Kiến trúc](docs/kien-truc.md) | Sửa gì ở đâu, luồng chat, dừng tiến trình, đường đi API key, SSH |
 | **Phát triển** | [Phát triển](docs/phat-trien.md) | Build, khóa ký, chạy từng bộ test, golden trace, quy trình ra bản mới |
 | **Kiểm thử thật** | [Nghiệm thu trên điện thoại](docs/nghiem-thu-android.md) | Checklist kiểm tra đầy đủ trên thiết bị Android thật |
-| **Theo dõi** | [Tồn đọng](docs/ton-dong.md) | Lỗi và giới hạn đã biết tính tới 0.9.0 |
+| **Hiệu năng** | [Hiệu năng](docs/hieu-nang.md) | Số đo trước và sau, thứ đã thử rồi bỏ, thứ cần đo trên điện thoại |
+| **Theo dõi** | [Tồn đọng](docs/ton-dong.md) | Lỗi và giới hạn đã biết tính tới 0.10.0 |
 | **Kế hoạch** | [Lộ trình](docs/lo-trinh.md) · [Kế hoạch tách Main.kt](docs/ke-hoach-tach-main.md) | Hướng đi các phiên bản tiếp theo và ghi chú tái cấu trúc |
-| **Lịch sử** | [Lịch sử thay đổi](docs/lich-su-thay-doi.md) · [README 0.7](docs/luu-tru/README-0.7.md) | Ghi nhận thay đổi qua các bản từ 0.1 tới 0.9.0 |
+| **Lịch sử** | [Lịch sử thay đổi](docs/lich-su-thay-doi.md) · [README 0.7](docs/luu-tru/README-0.7.md) | Ghi nhận thay đổi qua các bản từ 0.1 tới 0.10.0 |
 
 ---
 

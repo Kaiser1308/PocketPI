@@ -24,6 +24,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Thông tin mạng Android, chia sẻ cho Pi | `app/src/Network.kt` |
 | Cài gói Debian giúp Pi | `app/assets/ui/pocket-install` |
 | Sao lưu, phục hồi | `app/src/Backup.kt` |
+| Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
 | Thông báo khi đang chạy | `app/src/Runner.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |
@@ -60,6 +61,13 @@ Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biế
 | SIGTERM rồi SIGKILL (0.8 gốc) | thoát | còn chạy |
 
 Chưa thử trên điện thoại. Việc mới phải chờ tiến trình cũ thoát (`awaitRetired`).
+
+Chờ tiến trình bằng `exits()`, đừng dùng `waitFor(timeout)`: bản của Android thăm dò mỗi 100 ms.
+
+## Gọi nhanh
+Widget và lối tắt chỉ mở `Quick`, Activity không exported. `Quick` giữ lệnh trong RAM rồi mở Main; Main lấy lệnh ở `onResume` và chạy khi WebView đã `ready`. Main phải exported nên không bao giờ đọc lệnh từ intent. Đừng trỏ lối tắt thẳng vào Main: Android gắn `CLEAR_TASK` cho lối tắt tĩnh, Main sẽ bị hủy và tác vụ đang chạy dừng.
+
+Màu widget trong `app/res/values*/colors.xml` chép từ `app.css`; đổi một nơi thì đổi nơi kia.
 
 ## Thông tin mạng
 `PocketNetwork.snapshot` đọc từ Android, không quét mạng. Mặc định chỉ hiện trong app. Khi được phép, app ghi `/tmp/pocket-network.json` trước mỗi lượt chat và báo cho Pi qua `NETWORK_BRIDGE=1`. Tắt quyền thì tệp bị xóa, nhưng thông tin đã gửi trong hội thoại cũ vẫn còn.
