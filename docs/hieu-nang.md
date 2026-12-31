@@ -8,13 +8,14 @@
 | Quét `/work` 2.500 tệp (`scan`) | 63 ms | 8 ms | JVM, trung vị 25 lượt |
 | Chờ thừa sau khi tiến trình đã thoát | 63 ms | 5 ms | JVM, cách chờ của Android chép từ libcore, 24 lượt |
 | Mở lịch sử 3 MB, phần luồng giao diện | 2,6 ms | 0,8 ms | JVM, trung vị 25 lượt |
-| Danh sách 300 phiên | 2,1 ms | 1,5 ms | JVM, trung vị 25 lượt |
 | Nén bản sao lưu, 447 MB | 14,0 s CPU, 148 MB | 7,7 s CPU, 153 MB | zlib, 1 lượt |
 | `classes.dex` | 3,19 MB | 0,93 MB | kích thước tệp; trong APK 1,11 → 0,43 MB |
 
+Bộ đo JVM khá nhiễu: cùng một đoạn phân tích JSON ra 2,7 ms ở lượt này và 6,0 ms ở lượt kia. Hai dòng đầu bảng vượt xa mức đó. Tổng thời gian mở lịch sử **không giảm** (9,0 → 9,8 ms), chỉ phần làm đứng giao diện giảm.
+
 - **Chờ tiến trình.** `Process.waitFor(timeout)` của Android ngủ từng 100 ms rồi hỏi lại. Luồng canh giờ 10 phút vì vậy thức khoảng 10 lần mỗi giây suốt lượt chat, và cuối lượt phải chờ thừa. `exits()` chờ đúng lúc tiến trình thoát.
 - **Cuối lượt.** Quét `/work` trong lúc chờ Pi thoát, không nối tiếp nữa.
-- **Luồng giao diện.** Đóng gói JSON ở luồng gọi. `options()` đo PSS ở luồng riêng.
+- **Luồng giao diện.** Đóng gói JSON ở luồng gọi. `options()` đo PSS ở luồng riêng. Danh sách phiên chỉ hỏi ngày sửa của mỗi tệp một lần thay vì mỗi lần so sánh; 2,1 → 1,5 ms với 300 phiên, nằm trong mức nhiễu.
 - **Sự kiện của Pi.** `tool_execution_update`, `turn_end` và `agent_end` không còn bị phân tích JSON, vì app không dùng. Mỗi `agent_end` 577 KB tốn 3–6 ms trên JVM.
 - **R8** (`scripts/r8.pro`) chỉ bỏ mã không ai gọi, gần như toàn bộ là thư viện Kotlin. Không đổi tên, không viết lại mã, giữ nguyên code app, JSch và Bouncy Castle. APK 224 MB chỉ nhỏ đi khoảng 0,7 MB; phần lớn dung lượng là `base.gz` và model giọng nói.
 
@@ -31,6 +32,9 @@ Các cờ `--single-threaded`, `--max-lazy`, `--no-opt`, `--no-sparkplug` và đ
 
 `NODE_COMPILE_CACHE` đang có ích: không PRoot, lần đầu khoảng 400 ms, các lần sau khoảng 285 ms.
 
+## Chưa đo
+Cài Debian, ngưỡng gộp chữ khi stream (60 ms hoặc 512 ký tự), giải mã Keystore trong `onCreate`, dựng giao diện trong `app.js`. Stream của Pi chỉ gửi phần chữ mới, không gửi lại cả câu trả lời.
+
 ## Cần đo trên điện thoại
 1. **PRoot tăng tốc bằng seccomp.** Có thể là chỗ lợi nhất. App đang đặt `PROOT_NO_SECCOMP=1`, nên PRoot chặn mọi syscall. Trên máy tính, riêng PRoot kiểu này làm Pi sẵn sàng chậm từ khoảng 285 lên khoảng 425 ms. Thử trên bản preview: bỏ `put("PROOT_NO_SECCOMP","1")` trong `prootCommand()`. Kiểm tra lại chat, `apt`, `git`, bấm Dừng và không sót tiến trình trước khi giữ. Chưa rõ vì sao bản đầu tắt nó.
 2. **Khởi động Pi:** gửi 10 lượt ngắn, đọc dòng "Khởi động Pi · … ms" dưới câu trả lời, bỏ lượt đầu, lấy trung vị.
@@ -42,7 +46,7 @@ Các cờ `--single-threaded`, `--max-lazy`, `--no-opt`, `--no-sparkplug` và đ
 ## Đo lại
 ```sh
 tests/bench/app.sh                       # Kotlin, bản hiện tại
-git archive COMMIT app/src | tar x -C /tmp/cu && tests/bench/app.sh /tmp/cu/app/src   # bản cũ
+mkdir -p /tmp/cu && git archive COMMIT app/src | tar x -C /tmp/cu && tests/bench/app.sh /tmp/cu/app/src   # bản cũ
 PATH=/đường/dẫn/node-22.22.0/bin:$PATH PROOT=/đường/dẫn/proot \
   python3 tests/bench/pi.py 20 goc=app/assets/ui/start goc2=app/assets/ui/start moi=/tmp/start-moi
 ```
