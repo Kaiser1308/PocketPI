@@ -3,17 +3,10 @@ import android.app.*
 import android.content.*
 import android.net.*
 import android.os.Bundle
-import android.security.keystore.*
 import android.system.Os
-import android.util.Base64
 import android.webkit.*
 import java.io.*
-import java.security.KeyStore
-import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.zip.GZIPInputStream
-import javax.crypto.*
-import javax.crypto.spec.GCMParameterSpec
 import kotlin.concurrent.thread
 import org.json.*
 
@@ -25,15 +18,11 @@ class Main:Activity(){
  val work by lazy{File(root,"work")}
  val home by lazy{File(root,"root")}
  val voice by lazy{Voice(this)}
- val speech get()=prefs.getString("speech","vi")!!
- val reply get()=prefs.getString("reply","vi")!!
  override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
   super.onRequestPermissionsResult(requestCode,permissions,grantResults)
   if(requestCode==66)voice.permission(grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED)
  }
  val endpoint="https://api.deepseek.com"
- val url get()=prefs.getString("url",endpoint)!!
- val model get()=prefs.getString("model","deepseek-flash")!!
  var sid="pocket"
  val session get()=File(home,"$sid.jsonl")
  var key=""
@@ -54,44 +43,6 @@ class Main:Activity(){
  fun newSession(){select("p"+System.currentTimeMillis())}
  fun select(id:String){
   retire();require(good(id));sid=id;prefs.edit().putString("sid",sid).apply();config();history()
- }
- fun secure(raw:String,save:Boolean):String{
-  val name="pi-v2"
-  val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
-  val k=(ks.getKey(name,null) as? SecretKey)?:KeyGenerator.getInstance("AES","AndroidKeyStore").apply{
-   init(KeyGenParameterSpec.Builder(name,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
-  }.generateKey()
-  val c=Cipher.getInstance("AES/GCM/NoPadding")
-  if(save){c.init(Cipher.ENCRYPT_MODE,k);return Base64.encodeToString(c.iv+c.doFinal(raw.toByteArray()),2)}
-  val a=Base64.decode(raw,2);c.init(Cipher.DECRYPT_MODE,k,GCMParameterSpec(128,a,0,12));return String(c.doFinal(a,12,a.size-12))
- }
- fun settings(o:JSONObject){
-  retire()
-  val u=o.getString("url").trim().trimEnd('/')
-  val uri=java.net.URI(u)
-  require(uri.scheme=="https"&&!uri.host.isNullOrEmpty()&&uri.userInfo==null&&uri.query==null&&uri.fragment==null){"Cần địa chỉ HTTPS hợp lệ"}
-  val m=o.getString("model").trim()
-  require(m.matches(Regex("[a-zA-Z0-9_./:-]{1,160}"))){"Tên model không hợp lệ"}
-  val k=o.optString("key").trim().ifEmpty{if(url==u&&!o.optBoolean("clear"))key else ""}
-  require(!k.contains('\n')&&!k.contains('\r'))
-  val p=prefs.edit().putString("url",u).putString("model",m).remove("secret")
-  if(o.optBoolean("save")&&k.isNotEmpty())p.putString("secret",secure(k,true))
-  val switched=u!=url
-  p.apply();key=k
-  if(switched)newSession() else config()
-  emit("saved")
- }
- val ask get()=prefs.getBoolean("ask",true)
- val keep get()=prefs.getBoolean("keep",false)
- val profile get()=prefs.getString("profile","")!!
- val engine get()=prefs.getString("engine","")!!
- val folders get()=contentResolver.persistedUriPermissions.filter{it.isReadPermission&&android.provider.DocumentsContract.isTreeUri(it.uri)}
- val skillsDir get()=File(home,".pocket-v2/skills")
- fun options(){
-  val mem=ActivityManager.MemoryInfo()
-  getSystemService(ActivityManager::class.java).getMemoryInfo(mem)
-  val skillNames=skillsDir.listFiles().orEmpty().filter{it.name.matches(Regex("[a-z0-9-]{1,48}"))&&File(it,"SKILL.md").isFile}.map{it.name}
-  emit("options",obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"ask" to ask,"keep" to keep,"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"ram" to android.os.Debug.getPss()/1024,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)})))
  }
  fun confirm(title:String,msg:String,fn:()->Unit){
   AlertDialog.Builder(this).setTitle(title).setMessage(msg).setNegativeButton("Hủy",null).setPositiveButton("Đồng ý"){_,_->if(!busy)runCatching{fn()}.onFailure{emit("toast",it.message?:"Lỗi")}}.show()
@@ -114,107 +65,6 @@ class Main:Activity(){
    }
    return false
   }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
- }
- fun editGuide(o:JSONObject){
-  val name=o.optString("name")
-  require(name.isEmpty()||name.matches(Regex("[a-z0-9-]{1,48}")))
-  val file=if(name.isEmpty())File(work,"AGENTS.md") else File(skillsDir,"$name/SKILL.md")
-  require(file.canonicalFile==file.absoluteFile)
-  if(!o.has("body")){
-   require(file.length()<100000)
-   emit("editor",obj("name" to name,"body" to if(file.exists())file.readText() else if(name.isEmpty())"" else "---\nname: $name\ndescription: Mô tả khi nào dùng kỹ năng này\n---\n"))
-  }else job{
-   install();require(file.canonicalFile==file.absoluteFile)
-   val body=o.getString("body");require(body.length<30000)
-   file.parentFile!!.mkdirs()
-   val t=File.createTempFile("edit",".tmp",file.parentFile);t.writeText(body);check(t.renameTo(file))
-   emit("toast","Đã lưu. Bật tính năng trong Hệ thống để áp dụng.")
-  }
- }
- fun tree(o:JSONObject){
-  val ref=folders.first{it.uri.toString()==o.getString("uri")}
-  val u=ref.uri
-  val id=android.provider.DocumentsContract.getTreeDocumentId(u)
-  val target=android.provider.DocumentsContract.buildDocumentUriUsingTree(u,id)
-  if(o.optBoolean("forget")){
-   contentResolver.releasePersistableUriPermission(u,if(ref.isWritePermission)3 else 1);options();return
-  }
-  if(o.has("path")){
-   val f=local(o.getString("path"));require(f.isFile&&ref.isWritePermission)
-   confirm("Xuất bản sao?",f.name+" → "+id){job{
-    val out=android.provider.DocumentsContract.createDocument(contentResolver,target,"application/octet-stream",f.name)!!
-    f.inputStream().use{input->contentResolver.openOutputStream(out)!!.use{copyChecked(input,it)}};emit("toast","Đã lưu bản sao")
-   }};return
-  }
-  val items=JSONArray()
-  val child=android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(u,id)
-  if(o.has("doc")){
-   val doc=android.provider.DocumentsContract.buildDocumentUriUsingTree(u,o.getString("doc"))
-   onActivityResult(1,RESULT_OK,Intent().setData(doc));return
-  }
-  thread{
-   runCatching{
-    contentResolver.query(child,arrayOf("document_id","_display_name","mime_type"),null,null,null)?.use{c->
-     while(c.moveToNext()&&items.length()<500)if(c.getString(2)!="vnd.android.document/directory")items.put(obj("doc" to c.getString(0),"name" to c.getString(1)))
-    }
-    emit("tree",obj("uri" to u.toString(),"name" to id,"items" to items))
-   }.onFailure{emit("toast","Không đọc được thư mục")}
-  }
- }
- fun archive(uri:Uri,restore:Boolean)=job{
-  if(!restore){
-   install();state("Sao lưu Debian và dữ liệu…")
-   DataOutputStream(BufferedOutputStream(java.util.zip.GZIPOutputStream(contentResolver.openOutputStream(uri)!!,65536))).use{out->
-    out.writeUTF("PocketPi4")
-    fun writeFolder(dir:File){
-     for(f in checkNotNull(dir.listFiles())){
-      check(!cancel)
-      val rel=f.relativeTo(root).path
-      if(rel.startsWith("root/.cache/pocket-node")||rel=="root/.pocket-v2/auth.json"||rel.startsWith("tmp/"))continue
-      if(java.nio.file.Files.isSymbolicLink(f.toPath())){out.writeByte(1);out.writeUTF(rel);out.writeUTF(Os.readlink(f.path))}
-      else if(f.isDirectory){out.writeByte(2);out.writeUTF(rel);writeFolder(f)}
-      else if(f.isFile){out.writeByte(if(f.canExecute())3 else 4);out.writeUTF(rel);val n=f.length();out.writeLong(n);f.inputStream().use{check(it.copyTo(out,65536)==n)}}
-     }
-    }
-    writeFolder(root)
-    out.writeByte(0)
-   }
-   emit("toast","Đã sao lưu môi trường")
-  }else{
-   state("Kiểm tra và khôi phục…")
-   val stage=File(filesDir,"restore-"+UUID.randomUUID());check(stage.mkdir())
-   try{
-    DataInputStream(BufferedInputStream(GZIPInputStream(contentResolver.openInputStream(uri)!!,65536))).use{input->
-     require(input.readUTF()=="PocketPi4")
-     val buf=ByteArray(65536)
-     val links=mutableListOf<Pair<File,String>>()
-     while(true){
-      check(!cancel);val t=input.readUnsignedByte();if(t==0)break
-      val name=input.readUTF();require(name.isNotBlank()&&name.split('/').none{it==""||it==".."||it=="."})
-      val f=File(stage,name);require(f.canonicalFile==f.absoluteFile&&f.path.startsWith(stage.path+"/")&&!f.exists()&&f.parentFile!!.isDirectory)
-      when(t){
-       1->links.add(f to input.readUTF())
-       2->check(f.mkdir())
-       3,4->{var n=input.readLong();require(n>=0&&n<stage.usableSpace-50000000)
-        f.outputStream().use{out->while(n>0){check(!cancel);val len=minOf(n,65536L).toInt();input.readFully(buf,0,len);out.write(buf,0,len);n-=len}}
-        if(t==3)Os.chmod(f.path,448)}
-       else->error("Sai định dạng")
-      }
-     }
-     require(input.read()==-1)
-     for((f,dest) in links){require(f.parentFile!!.canonicalFile==f.parentFile!!.absoluteFile);Os.symlink(dest,f.path)}
-    }
-    for(n in listOf("root","work","opt","etc","opt/pocket","tmp"))require(File(stage,n).let{it.isDirectory&&it.absoluteFile==it.canonicalFile})
-    require(File(stage,"opt/node/bin/node").canExecute())
-    check(!cancel)
-    val old=File(filesDir,"previous-"+UUID.randomUUID())
-    check(prefs.edit().putString("rollback",old.name).commit())
-    if(root.exists())check(root.renameTo(old))
-    if(!stage.renameTo(root)){old.renameTo(root);error("Không kích hoạt được bản sao")}
-    prefs.edit().remove("engine").remove("rollback").apply()
-    runOnUiThread{select("pocket");emit("toast","Đã phục hồi. Bản cũ còn trong bộ nhớ riêng.")}
-   }finally{if(stage.exists())removeStage(stage)}
-  }
  }
  data class Warm(val p:Process,val w:BufferedWriter,val r:BufferedReader,val id:String)
  @Volatile var idle:Warm?=null
@@ -282,6 +132,7 @@ class Main:Activity(){
    }catch(e:Exception){emit(if(pending)"rejected" else "toast",e.message?:"Có lỗi xảy ra")}
   }}
  }
+ fun deliver(r:Int,c:Int,data:Intent?)=onActivityResult(r,c,data)
  override fun onActivityResult(r:Int,c:Int,data:Intent?){
   super.onActivityResult(r,c,data);if(data==null||c!=RESULT_OK||busy)return
   val u=data.data
@@ -334,7 +185,6 @@ class Main:Activity(){
   if(level>=10)retire()
  }
  override fun onDestroy(){ready=false;voice.cancel();retire();stopRun();web.destroy();super.onDestroy()}
- fun removeStage(f:File){if(!java.nio.file.Files.isSymbolicLink(f.toPath())&&f.isDirectory)f.listFiles()?.forEach{removeStage(it)};check(f.delete())}
  fun partial()=!root.exists() && File(filesDir,"stage").isDirectory
  fun install(){
   if(root.isDirectory)return
