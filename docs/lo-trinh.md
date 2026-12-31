@@ -5,8 +5,7 @@
 Giới hạn phạm vi: [Quyết định đã chốt](quyet-dinh.md). Thứ tự dưới đây là đề xuất.
 
 ## Trước mắt
-1. Thử bản 0.8.0 preview theo [nghiệm thu trên điện thoại](nghiem-thu-android.md).
-2. Đạt thì gộp nhánh `v0.8` vào `main`.
+Thử nốt các mục trong [nghiệm thu trên điện thoại](nghiem-thu-android.md) với bản 0.8.0 preview.
 
 ## 0.8: mạng và độ tin cậy
 Đã có trong code, xem [Lịch sử thay đổi](lich-su-thay-doi.md). Còn phải thử trên điện thoại: thông tin mạng khi đổi Wi-Fi, di động, VPN; `apt` thật trong PRoot; dừng không sót tiến trình.

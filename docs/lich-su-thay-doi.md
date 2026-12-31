@@ -35,4 +35,6 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 - Bản đầu tiên: Debian, Node, Python, Pi, DeepSeek, tạo tệp Excel.
 
 ## Đã thử trên điện thoại thật
+Bản 0.8.0 preview: ngày 31/12/2026 anh Kaiser báo cài và chạy được. Chưa có kết quả từng mục nghiệm thu.
+
 Theo bản bàn giao: 0.1 (Debian, chat, công cụ, tạo Excel), 0.2 (giao diện), 0.4 (hồ sơ giữa các phiên). Ảnh chụp ngày 31/12/2026 cho thấy bản có nút giọng nói chat được với DeepSeek. Các phần khác từ 0.5 đến 0.7 mới thử trên máy tính.
