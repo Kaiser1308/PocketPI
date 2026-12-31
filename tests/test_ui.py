@@ -140,6 +140,7 @@ with sync_playwright() as w:
  emit('config',dict(cfg,sid='p1111111111111'));emit('history',[]);p.click('#profile');p.evaluate('document.activeElement.blur()');p.evaluate('box.value="nháp"');calls()
  emit('quick','new');assert focus()=='prompt' and not p.evaluate('panelOpen') and calls()==[{'a':'keyboard'}]
  assert p.input_value('#prompt')=='nháp' and p.evaluate('box.selectionStart')==4
+ emit('quick','chat');assert focus()=='prompt' and calls()==[{'a':'keyboard'}] and p.input_value('#prompt')=='nháp'
  emit('quick','files');assert calls()==[{'a':'files'}];emit('files',dict(path='',items=[]));assert p.evaluate('panelOpen')
  emit('quick','mic');assert calls()==[{'a':'listen'}] and not p.evaluate('panelOpen') and p.locator('#voiceBar').is_visible() and focus()!='prompt'
  for v in ('mic','new','files','settings'):emit('quick',v)

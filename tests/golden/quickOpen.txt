@@ -6,12 +6,20 @@
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"turn"}}
 TAP NEW
 {"type":"quick","v":"new"}
+TAP CHAT
+{"type":"quick","v":"chat"}
 TAP MIC
 {"type":"quick","v":"mic"}
 TAP FILES
 {"type":"quick","v":"files"}
 TAP FILES
 {"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP MIC
+{"type":"quick","v":"mic"}
+TAP MIC
+{"type":"quick","v":"mic"}
 TAP NEW
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"turn"}}
 {"type":"history","v":[]}
@@ -22,18 +30,26 @@ TAP NEW
 TAP MIC
 {"type":"quick","v":"mic"}
 TAP MIC
+{"type":"quick","v":"mic"}
+TAP NEW
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"turn"}}
 {"type":"history","v":[]}
-{"type":"quick","v":"mic"}
-{"type":"history","v":[]}
-TAP NEW
 {"type":"quick","v":"new"}
+{"type":"history","v":[]}
+TAP CHAT
+{"type":"quick","v":"chat"}
 TAP MIC
 {"type":"quick","v":"mic"}
 TAP FILES
 {"type":"quick","v":"files"}
 TAP FILES
 {"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP MIC
+{"type":"quick","v":"mic"}
+TAP MIC
+{"type":"quick","v":"mic"}
 TAP NEW
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"turn"}}
 {"type":"history","v":[]}
@@ -44,10 +60,7 @@ TAP NEW
 TAP MIC
 {"type":"quick","v":"mic"}
 TAP MIC
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"turn"}}
-{"type":"history","v":[]}
 {"type":"quick","v":"mic"}
-{"type":"history","v":[]}
 TAP NEW
 {"type":"quick","v":"settings"}
 TAP MIC

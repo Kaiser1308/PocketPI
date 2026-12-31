@@ -17,7 +17,7 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Xem tệp:** chạm thẻ `.md` sau lượt chat, chạm đường dẫn trong `INDEX.md`, lưu ra điện thoại.
 - [ ] **Kho ghi chú, hai chiều:** sửa một ghi chú trên máy tính, bấm Đồng bộ ngay, điện thoại có bản mới. Tắt mạng, nhờ Pi lưu tiếp, bật mạng, lượt sau tự đẩy lên.
 - [ ] **Gọi nhanh khi đang bận:** đang chạy việc dài, rồi lần nữa khi đang chờ xác nhận, về màn hình chính và thử ba lối tắt, hai vùng widget. Tác vụ và hộp xác nhận phải còn.
-- [ ] **Gọi nhanh khi rảnh:** Việc mới hiện bàn phím, cả khi app chưa chạy lẫn ở nền. Bấm mic lần đầu hỏi quyền, cho phép xong thì nghe luôn. Mở lại bằng icon vẫn đúng phiên đó.
+- [ ] **Gọi nhanh khi rảnh:** Việc mới hiện bàn phím, cả khi app chưa chạy lẫn ở nền. Bấm mic lần đầu hỏi quyền, cho phép xong thì nghe luôn. Nói hai lần liên tiếp từ widget vẫn chung một phiên; chỉ Việc mới đổi phiên.
 - [ ] **Widget:** kéo ngang, đổi sáng tối, còn chạy sau khi khởi động lại máy. Lối tắt của bản preview mở đúng bản preview.
 - [ ] **Tự cuộn và bảng trượt:** Pi trả lời dài thì màn hình bám cuối; vuốt lên thì đứng yên, vuốt về cuối thì bám lại. Cuộn trong Cài đặt không đóng bảng, kéo phần đầu xuống thì đóng. Nút Back đóng bảng trước.
 - [ ] **Mạng:** Wi-Fi, di động, VPN, mất mạng.

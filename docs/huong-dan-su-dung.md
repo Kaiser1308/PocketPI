@@ -16,7 +16,7 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Tệp:** dấu cộng để nhập bản sao vào `/work`. Chạm vào tệp để xem; trong đó có nút đính kèm và lưu ra điện thoại. Các phiên dùng chung `/work`.
 - **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Luôn đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
-- **Gọi nhanh:** thêm widget PocketPi ra màn hình chính, chạm ô chữ để gõ việc mới, chạm mic để nói. Hoặc nhấn giữ icon app, chọn Việc mới, Nói, Tệp. Việc mới tạo phiên mới nên chữ đang gõ dở, chưa gửi ở phiên cũ sẽ mất.
+- **Gọi nhanh:** thêm widget PocketPi ra màn hình chính, chạm ô chữ để gõ, chạm mic để nói, đều tiếp tục phiên đang dùng. Nhấn giữ icon app có Việc mới, Nói, Tệp. Chỉ Việc mới tạo phiên mới, khi đó chữ đang gõ dở, chưa gửi ở phiên cũ sẽ mất.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
 
 ## Quyền của Pi

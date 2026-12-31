@@ -2,7 +2,10 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## 0.10.1 (chưa phát hành)
+## 0.10.2 (chưa phát hành)
+- Gọi nhanh: gõ và nói từ màn hình chính tiếp tục phiên đang dùng. Chỉ **Việc mới** tạo phiên mới.
+
+## 0.10.1 (bản thử)
 - Xem tệp chữ và ghi chú ngay trong app: chạm vào thẻ tệp hoặc tên tệp trong `/work`. Đường dẫn giữa các ghi chú chạm được, đường dẫn web thì sao chép.
 - Kho ghi chú báo khi bỏ qua tệp trên 5 MB. Mất mạng lúc gộp ghi chú sửa hai nơi không còn để lại bản thừa.
 

@@ -499,13 +499,13 @@ class TestMain{
  fun quiet(){Assert.assertNull(app.proc);Assert.assertNull(app.idle);Assert.assertFalse(app.busy);Assert.assertFalse("Linux đã chạy",File(app.filesDir,"proot.log").exists())}
  fun used(){File(app.home,"${app.sid}.jsonl").writeText("{}\n")}
  @Test fun quickCold(){
-  for(k in listOf("KEY-1234",""))for(a in listOf("NEW","MIC","FILES"))for(old in listOf(false,true)){
+  for(k in listOf("KEY-1234",""))for(a in listOf("NEW","CHAT","MIC","FILES"))for(old in listOf(false,true)){
    note("— key=${k.isNotEmpty()} phiên cũ có nội dung=$old")
    control=Robolectric.buildActivity(Main::class.java)
    tap(a);boot();app.key=k;File(app.home,"x").parentFile!!.mkdirs();if(old)used()
    val sid=app.sid;settle();Assert.assertTrue("Chạy trước ready",trace.last().startsWith("— ")||trace.last()=="TAP $a")
    post("ready")
-   Assert.assertEquals(old&&k.isNotEmpty()&&a!="FILES",sid!=app.sid);Assert.assertFalse(app.voice.active)
+   Assert.assertEquals(old&&k.isNotEmpty()&&a=="NEW",sid!=app.sid);Assert.assertFalse(app.voice.active)
    away();control.destroy()
   }
   quiet();prefs()
@@ -514,11 +514,11 @@ class TestMain{
   boot();debian();post("ready");app.key="KEY-1234"
   post("perm","mode" to "turn")
   for(f in listOf(::show,{i:Intent->away();back(i)})){
-   for(a in listOf("NEW","MIC","FILES")){show(tap(a))}
-   used();val s=app.sid;f(tap("FILES"));Assert.assertEquals(s,app.sid)
+   for(a in listOf("NEW","CHAT","MIC","FILES")){show(tap(a))}
+   used();val s=app.sid;for(a in listOf("FILES","CHAT","MIC","MIC")){f(tap(a));Assert.assertEquals("$a đổi phiên",s,app.sid)}
    f(tap("NEW"));Assert.assertNotEquals(s,app.sid);val n=app.sid
    f(tap("NEW"));f(tap("MIC"));Assert.assertEquals("Thêm phiên rỗng",n,app.sid)
-   used();f(tap("MIC"));Assert.assertNotEquals(n,app.sid)
+   used();f(tap("MIC"));Assert.assertEquals(n,app.sid)
   }
   app.key="";used();val s=app.sid;show(tap("NEW"));show(tap("MIC"));Assert.assertEquals(s,app.sid)
   note("— đang nghe");app.key="KEY-1234";app.voice.waiting=true;show(tap("NEW"));Assert.assertTrue(app.voice.active);app.voice.cancel()

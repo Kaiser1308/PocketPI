@@ -68,6 +68,8 @@ Chờ tiến trình bằng `exits()`, đừng dùng `waitFor(timeout)`: bản c�
 ## Gọi nhanh
 Widget và lối tắt chỉ mở `Quick`, Activity không exported. `Quick` giữ lệnh trong RAM rồi mở Main; Main lấy lệnh ở `onResume` và chạy khi WebView đã `ready`. Main phải exported nên không bao giờ đọc lệnh từ intent. Đừng trỏ lối tắt thẳng vào Main: Android gắn `CLEAR_TASK` cho lối tắt tĩnh, Main sẽ bị hủy và tác vụ đang chạy dừng.
 
+Chỉ lệnh `NEW` (Việc mới) tạo phiên mới; `CHAT` và `MIC` tiếp tục phiên đang dùng.
+
 Màu widget trong `app/res/values*/colors.xml` chép từ `app.css`; đổi một nơi thì đổi nơi kia.
 
 ## Thông tin mạng

@@ -16,14 +16,14 @@ class Quick:Activity(){
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
   val a=intent.action?.removePrefix("vn.pocketpi.lab.")
-  if(b==null&&a in listOf(NEW,MIC,FILES))asked=a!! to SystemClock.elapsedRealtime()
+  if(b==null&&a in listOf(NEW,CHAT,MIC,FILES))asked=a!! to SystemClock.elapsedRealtime()
   // Giống hệt intent của launcher, nếu không lần mở bằng icon sau đó có thể tạo thêm một Main.
   startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this,Main::class.java)
    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
   finish()
  }
  companion object{
-  const val NEW="NEW";const val MIC="MIC";const val FILES="FILES"
+  const val NEW="NEW";const val CHAT="CHAT";const val MIC="MIC";const val FILES="FILES"
   private var asked:Pair<String,Long>?=null
   // Main không mở được ngay thì bỏ, tránh bật mic khi anh mở app vào lúc khác.
   fun take():String?{val v=asked;asked=null;return v?.first?.takeIf{SystemClock.elapsedRealtime()-v.second<10000}}
@@ -34,7 +34,7 @@ class Widget:AppWidgetProvider(){
   fun id(type:String,name:String)=c.resources.getIdentifier(name,type,c.packageName)
   fun open(a:String)=PendingIntent.getActivity(c,0,Intent("vn.pocketpi.lab.$a").setClass(c,Quick::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   val v=RemoteViews(c.packageName,id("layout","widget"))
-  v.setOnClickPendingIntent(id("id","widget_text"),open(Quick.NEW))
+  v.setOnClickPendingIntent(id("id","widget_text"),open(Quick.CHAT))
   v.setOnClickPendingIntent(id("id","widget_mic"),open(Quick.MIC))
   m.updateAppWidget(ids,v)
  }
@@ -49,8 +49,9 @@ fun Main.quick(){
   a==Quick.FILES->emit("quick","files")
   key.isBlank()->emit("quick","settings")
   else->{
-   if(prefs.contains(sid)||session.exists())newSession()
-   emit("quick",if(a==Quick.MIC)"mic" else "new")
+   // Chỉ nút Việc mới tạo phiên mới. Gõ và nói thì tiếp tục phiên đang dùng.
+   if(a==Quick.NEW&&(prefs.contains(sid)||session.exists()))newSession()
+   emit("quick",a.lowercase())
   }
  }
 }
