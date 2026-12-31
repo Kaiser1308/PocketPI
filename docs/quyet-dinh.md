@@ -1,0 +1,33 @@
+# Quyết định đã chốt
+
+Nguồn: bản bàn giao 0.7 và trao đổi ngày 31/12/2026. Ý mới của anh Kaiser thay ý cũ.
+
+## Sản phẩm
+- Cần thì mở, giao việc, xong thì ngừng. Không chạy 24/7.
+- Một APK ARM64, chạy độc lập: không cần root, Termux, VPS hay máy tính.
+- Giao diện tối giản kiểu ChatGPT, kèm thẻ theo dõi lệnh kiểu Codex.
+- Ưu tiên độ tin cậy hơn thêm tính năng. Tiết kiệm RAM, pin, token.
+- Dùng cá nhân, không bán. Vẫn giữ giấy phép và nguồn của thư viện.
+
+## Hành vi
+- Mở app hoặc xem lịch sử thì **không** khởi động Linux. Chỉ chạy khi gửi việc hoặc kiểm tra.
+- Thiếu công cụ thì agent tự nhận ra, đề xuất và cài sau khi anh đồng ý. Anh không cần biết Linux. Không cài hàng loạt lúc mở app. Python ưu tiên venv, npm ưu tiên cài trong dự án.
+- Chỉ xin quyền thư mục anh chọn, không xin toàn bộ bộ nhớ.
+- Android chặn việc gì thì nói thẳng, không tìm cách vượt quyền.
+
+## Không làm
+Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, cron, chạy nền, điều khiển màn hình, chợ tiện ích, thú cưng, máy chủ đám mây.
+
+**SSH:** bản bàn giao xếp vào "không làm". Sau đó anh nêu nhu cầu nhờ agent SSH vào server để xem source, nên SSH **qua chat** đã vào lộ trình. Màn hình terminal SSH vẫn không làm.
+
+## Kỹ thuật
+| Chọn | Lý do |
+|---|---|
+| Pi nguyên bản qua RPC | Không tự viết lại vòng lặp agent |
+| PRoot + Debian | Có `apt` và công cụ Linux mà không cần root |
+| WebView cục bộ | Bản đầu định dùng Jetpack Compose, thực tế làm WebView |
+| Không có máy chủ localhost | App nói chuyện với Pi qua stdin/stdout |
+| TinyASR trên máy | Giọng nói không rời điện thoại |
+| Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
+
+DSH Go và AntiGem chỉ là nguồn tham khảo, PocketPi không fork từ chúng.

@@ -32,9 +32,11 @@ scripts/build.sh --check     # biên dịch thử, không ký
 
 ## Tài liệu
 
+- [Quyết định đã chốt](docs/quyet-dinh.md): app là gì, không là gì
 - [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md)
 - [Kiến trúc](docs/kien-truc.md): app hoạt động thế nào, sửa gì ở đâu
 - [Phát triển](docs/phat-trien.md): build, test, khóa ký
+- [Nghiệm thu trên điện thoại](docs/nghiem-thu-android.md)
 - [Tồn đọng](docs/ton-dong.md): lỗi và giới hạn đã biết
 - [Lộ trình](docs/lo-trinh.md): việc sẽ làm
 - [Kế hoạch tách Main.kt](docs/ke-hoach-tach-main.md): đã xong, chờ thử trên điện thoại

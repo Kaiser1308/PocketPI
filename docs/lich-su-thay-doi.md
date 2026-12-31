@@ -3,7 +3,7 @@
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
 ## Chưa phát hành
-- Sắp xếp lại source, script và tài liệu. 
+- Sắp xếp lại source, script và tài liệu.
 - Tách `Main.kt` thành 8 tệp, không đổi hành vi. Thêm test cho phần Android.
 
 ## 0.7.0
@@ -21,5 +21,11 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 ## 0.3
 - Gom các bước lệnh, thẻ tệp kết quả, thống kê mỗi lượt, hiện Thinking.
 
+## 0.2
+- Giao diện kiểu ChatGPT và Codex, streaming, nhiều phiên, chọn nhà cung cấp.
+
 ## 0.1
-- Bản đầu tiên.
+- Bản đầu tiên: Debian, Node, Python, Pi, DeepSeek, tạo tệp Excel.
+
+## Đã thử trên điện thoại thật
+Theo bản bàn giao: 0.1 (Debian, chat, công cụ, tạo Excel), 0.2 (giao diện), 0.4 (hồ sơ giữa các phiên). Ảnh chụp ngày 31/12/2026 cho thấy bản có nút giọng nói chat được với DeepSeek. Các phần khác từ 0.5 đến 0.7 mới thử trên máy tính.

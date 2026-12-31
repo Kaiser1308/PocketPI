@@ -13,5 +13,7 @@ node_modules/
 *.p12
 *.jks
 /keys/
+# Bản bàn giao gốc, có link chat riêng. Nội dung đã đưa vào docs/
+/CONVERSATION.md
 # Ảnh chụp cá nhân
 /*.webp

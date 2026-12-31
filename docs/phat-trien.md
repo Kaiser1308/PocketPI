@@ -10,7 +10,7 @@ Bộ công cụ nằm ở `~/.local/share/pocketpi-toolchain`. Đổi bằng bi�
 `app/lib`, `base.gz` và model giọng nói quá lớn nên không đưa vào git. `scripts/fetch-runtime.sh [đường-dẫn-apk]` lấy lại chúng từ APK.
 
 ## Khóa ký
-Khóa của bản phát hành 0.7 **không có** trong source. APK ký bằng khóa khác không cài đè lên bản đó được. Tạo khóa riêng một lần, rồi dùng mãi:
+Khóa của bản phát hành 0.7 **không có** trong source. APK ký bằng khóa khác không cài đè lên bản đó được. Nếu xin lại được `dev.p12` và mật khẩu của bản cũ thì dùng chúng. Nếu không, tạo khóa riêng một lần, rồi dùng mãi:
 
 ```sh
 mkdir -p keys && chmod 700 keys
@@ -35,7 +35,7 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 
 Bộ `main` cần chạy `scripts/setup-robolectric.sh` một lần. Nó bấm từng chức năng qua `Bridge`, ghi lại mọi thứ app phát ra rồi so với `tests/golden/`. Chạy riêng một test: `scripts/test-main.sh chat`. Khi cố ý đổi hành vi, ghi lại mốc bằng `GOLDEN=write scripts/test-main.sh` và **đọc kỹ `git diff tests/golden`** trước khi commit.
 
-**Chưa kiểm được trên máy tính:** PRoot thật, Keystore, ghi âm, cài Debian qua giao diện, Android tự đóng app. Phần này phải thử trên điện thoại.
+**Chưa kiểm được trên máy tính** (xem [nghiệm thu trên điện thoại](nghiem-thu-android.md))**:** PRoot thật, Keystore, ghi âm, cài Debian qua giao diện, Android tự đóng app. Phần này phải thử trên điện thoại.
 
 ## Kiểm tra dọn code không đổi hành vi
 Nếu sửa code Kotlin, bộ `main` phải xanh mà không ghi lại mốc. Nếu chỉ di chuyển tệp, `classes.dex` phải giữ nguyên mã băm. Mã băm của bản 0.7 phát hành, trước khi tách `Main.kt`:
