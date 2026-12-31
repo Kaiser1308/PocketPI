@@ -34,24 +34,39 @@ fun Main.job(chat:Boolean=false,fn:()->Unit){
  busy=true;cancel=false;emit("busy",true)
  runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}
  thread{
-  try{fn()}catch(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
+  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
   finally{
    runCatching{proc?.let{kill(it)}};proc=null
    runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");emit("busy",false);config()}
   }
  }
 }
-fun Main.stopRun(){cancel=true;state("Đang dừng…");proc?.let{thread{kill(it)}}}
+fun Main.stopRun(){cancel=true;state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
+// Phải dùng SIGABRT (6) để PRoot dọn hết tiến trình con. PRoot bỏ qua SIGTERM, SIGQUIT bị máy ảo Java chặn
+// và tiến trình con thừa hưởng, còn SIGKILL thì bỏ lại Node chạy ngầm.
 fun Main.kill(p:Process){
  if(!p.isAlive)return
- try{val pid=Regex("pid=(\\d+)").find(p.toString())?.groupValues?.get(1)?.toInt();if(pid!=null&&p.isAlive)Os.kill(pid,3)}catch(_:Exception){}
- if(!p.waitFor(1500,java.util.concurrent.TimeUnit.MILLISECONDS))p.destroyForcibly()
+ try{val pid=Regex("pid=(\\d+)").find(p.toString())?.groupValues?.get(1)?.toInt();if(pid!=null&&p.isAlive)Os.kill(pid,6)}catch(_:Exception){}
+ if(!p.waitFor(1500,java.util.concurrent.TimeUnit.MILLISECONDS)){
+  p.destroyForcibly();p.waitFor(1500,TimeUnit.MILLISECONDS)
+ }
 }
 // Khóa trên Main, cùng khóa với launch().
 fun Main.retire(){synchronized(this){
  val old=idle?:return;idle=null;idleTimer.removeCallbacksAndMessages(null)
- thread{runCatching{old.w.close();if(!old.p.waitFor(3,TimeUnit.SECONDS))kill(old.p)}}
+ retiring=old.p
+ thread{
+  try{runCatching{old.w.close()};if(!old.p.waitFor(3,TimeUnit.SECONDS))kill(old.p)}
+  finally{if(!old.p.isAlive)synchronized(this){if(retiring===old.p)retiring=null}}
+ }
 }}
+// Tiến trình cũ phải thoát hẳn rồi mới chạy việc mới, tránh hai Pi cùng ghi một phiên.
+fun Main.awaitRetired(){
+ val old=retiring?:return
+ if(!old.waitFor(6,TimeUnit.SECONDS))kill(old)
+ check(!old.isAlive){"Tiến trình trước chưa dừng; thử lại sau."}
+ synchronized(this){if(retiring===old)retiring=null}
+}
 fun Main.approve(o:JSONObject):Boolean{
  val result=java.util.concurrent.ArrayBlockingQueue<Boolean>(1)
  var dialog:AlertDialog?=null
@@ -73,7 +88,7 @@ fun Main.approve(o:JSONObject):Boolean{
 }
 // Chép script khởi động từ APK vào Debian nếu khác bản đang có.
 fun Main.copyBootFiles(){
- for(name in listOf("start","guard2.cjs","approve.mjs")){
+ for(name in listOf("start","guard2.cjs","approve.mjs","pocket-install")){
   val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
   require(f.canonicalFile==f.absoluteFile)
   val bytes=assets.open("ui/$name").use{it.readBytes()}
@@ -93,9 +108,9 @@ fun Main.writeModels(provider:String,selected:String){
  }else if(settings.exists())settings.delete()
 }
 // PRoot không thấy DNS của Android nên phải ghi lại trước mỗi lần chạy.
-fun Main.writeDns(){
- val net=getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
- val dns=net.getLinkProperties(net.activeNetwork)?.dnsServers?.mapNotNull{it.hostAddress?.substringBefore('%')}?.take(3).orEmpty()
+fun Main.writeDns(network:JSONObject){
+ val rows=network.optJSONArray("dns")?:JSONArray()
+ val dns=(0 until minOf(rows.length(),3)).map{rows.getString(it).substringBefore('%')}.filter{it.isNotBlank()}
  if(dns.isNotEmpty()){
   val f=File(root,"etc/resolv.conf")
   val content=dns.joinToString(""){"nameserver $it\n"}
@@ -108,7 +123,7 @@ fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  val tmp=File(cacheDir,"proot");tmp.mkdirs()
  val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
  for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
- args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","ASK="+if(ask)"1" else "0","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
+ args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","ASK="+if(ask)"1" else "0","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
  val pb=ProcessBuilder(args).directory(filesDir)
  pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
@@ -131,10 +146,19 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  copyBootFiles()
  writeModels(provider,selected)
  state(if(update)"Chuẩn bị cập nhật…" else "Đang khởi động Pi…")
- writeDns()
+ val network=PocketNetwork.snapshot(this)
+ if(shareNetwork&&!test)writeNetworkSnapshot(network) else clearNetworkSnapshot()
+ writeDns(network)
  val pb=prootCommand(if(update)"update" else if(test)"test" else "chat",provider,selected)
  check(!cancel)
- val warm=synchronized(this){val old=idle;idle=null;idleTimer.removeCallbacksAndMessages(null);old?.takeIf{it.id==sid&&it.p.isAlive&&!test}}
+ val warm=synchronized(this){
+  val old=idle
+  if(old!=null&&old.id==sid&&old.p.isAlive&&!test){
+   idle=null;idleTimer.removeCallbacksAndMessages(null);old
+  }else{retire();null}
+ }
+ awaitRetired()
+ check(!cancel)
  val p=warm?.p?:pb.start();proc=p;check(!cancel)
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&ask&&!update)1 else 0)

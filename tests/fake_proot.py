@@ -1,10 +1,14 @@
 #!/usr/bin/python3
 """Đóng vai libproot.so: ghi lại tham số rồi trả lời như Pi ở chế độ RPC."""
-import json,os,sys,time
+import json,os,signal,sys,time
 home=os.environ['PROOT_L2S_DIR'].split('/root/.l2s')[0]
 log=open(home+'/../proot.log','a',buffering=1)
 a=sys.argv[1:]
 log.write('ARGS '+json.dumps(a,ensure_ascii=False)+'\nENV '+json.dumps({k:v for k,v in sorted(os.environ.items()) if k.startswith(('PROOT','LD_','PATH'))})+'\n')
+# Như PRoot thật: bỏ qua SIGTERM, dọn tiến trình con khi nhận SIGABRT. SIGQUIT bị Java chặn sẵn.
+signal.signal(signal.SIGTERM,signal.SIG_IGN)
+def stop(*_):log.write('SIGABRT\n');os._exit(3)
+signal.signal(signal.SIGABRT,stop)
 i=a.index('/opt/pocket/start2');mode=a[i+1]
 model=[x for x in a if x.startswith('MODEL=')][0][6:]
 def out(**o):print(json.dumps(o,ensure_ascii=False),flush=True)

@@ -18,6 +18,9 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
 
+## Thông tin mạng
+**Cài đặt → Thông tin mạng Android** cho xem IP, DNS, gateway và loại mạng. Đây không phải danh sách thiết bị trong nhà. Bấm **Cho Pi đọc mạng** nếu muốn Pi dùng thông tin này; khi đó nó có thể được gửi tới máy chủ AI.
+
 ## Hồ sơ và hệ thống
 | Tùy chọn | Mặc định | Tác dụng |
 |---|---|---|

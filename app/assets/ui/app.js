@@ -30,14 +30,28 @@ function systemView(v){
   let row=el('div','file');row.append(btn(f.name+(f.write?' · Đọc ghi':' · Đọc'),'folder',()=>post('tree',{uri:f.uri})),btn('','unlink',()=>post('tree',{uri:f.uri,forget:true})));panel.append(row)
  }
  panel.append(btn('Kết nối chỉ đọc','folder-plus',()=>post('folder',{write:false})),btn('Kết nối đọc và ghi','folder-plus',()=>post('folder',{write:true})),el('p','','Chọn từng thư mục có tệp cần dùng. Nhập tệp vào /work hoặc xuất bản sao. Chạm biểu tượng ngắt liên kết để thu hồi quyền.'))
+ label('Mạng Android')
+ panel.append(btn('Xem thông tin mạng','activity',()=>post('network')),el('p','','Xem IP, DNS, gateway và loại mạng do Android cung cấp. Không quét thiết bị. Chỉ chia sẻ với Pi khi anh cho phép.'))
  label('Môi trường')
- panel.append(el('p','', 'Pi '+(v.engine||'1.12.0 · gốc')+' · '+(v.warm?'Đang chờ':'Đã dừng')+'\nRAM tiến trình Android '+v.ram+' MB · Máy còn '+v.free+' MB khả dụng. Không bao gồm tiến trình con.'))
+ panel.append(el('p','', 'Pi '+(v.engine||'1.12.0 · gốc')+' · '+(v.warm?'Đang chờ':v.retiring?'Đang dừng':'Đã dừng')+'\nRAM tiến trình Android '+v.ram+' MB · Máy còn '+v.free+' MB khả dụng. Không bao gồm tiến trình con.'))
  if(v.warm)panel.append(btn('Dừng Pi ngay','square',()=>post('release')))
  panel.append(btn('Cập nhật Pi từ npm','arrow-up-circle',()=>post('update')))
  if(v.engine)panel.append(btn('Quay về Pi gốc','undo-2',()=>post('factory')))
  label('Sao lưu Debian')
  panel.append(el('p','','Bao gồm thư viện, file và hội thoại. Bản sao không mã hóa, có thể chứa thông tin riêng tư. Không gồm key trong Keystore hoặc hồ sơ app.'),btn('Tạo bản sao .pp4','download',()=>post('backup')),btn('Phục hồi từ bản sao','archive-restore',()=>post('restore')))
 
+}
+function networkView(v){
+ sheet('Thông tin mạng Android')
+ const lines=[['Trạng thái',v.status],['Kết nối',v.connected?'Có':'Không'],['Loại mạng',(v.transport||[]).join(', ')||'Không rõ'],
+  ['Interface',v.interface||'Không rõ'],['IP/prefix',(v.addresses||[]).map(a=>a.address+'/'+a.prefixLength).join('\n')||'Không rõ'],
+  ['DNS',(v.dns||[]).join('\n')||'Không rõ'],['Gateway',(v.routes||[]).filter(r=>r.default&&r.gateway).map(r=>r.gateway).join('\n')||'Không rõ'],
+  ['Internet đã xác thực',v.validated==null?'Không rõ':v.validated?'Có':'Không'],['Mạng tính phí',v.metered==null?'Không rõ':v.metered?'Có':'Không']]
+ for(const [name,value] of lines)panel.append(el('p','section',name),el('p','',String(value)))
+ panel.append(el('p','','Dữ liệu tại thời điểm '+new Date(v.capturedAtMs).toLocaleTimeString()+'. Đây không phải danh sách thiết bị LAN.'),
+  btn('Làm mới','activity',()=>post('network')),
+  btn(v.shareNetwork?'Ngừng cho Pi đọc mạng':'Cho Pi đọc mạng','check',()=>post('networkAccess',{enabled:!v.shareNetwork})),
+  el('p','',v.shareNetwork?'Pi có thể đọc snapshot của tác vụ tiếp theo, chỉ khi cần.':'Thông tin hiển thị cục bộ, chưa cấp cho Pi.'))
 }
 function folderView(v){
  sheet(v.name)
@@ -96,10 +110,10 @@ function settings(){
  provider.onchange=()=>{id('secret').value='';toggle()};id('url').oninput=toggle;toggle()
  panel.append(btn('Lưu cấu hình','check',()=>post('save',{url:provider.selectedIndex===2?id('url').value:ds,model:ids[provider.selectedIndex]||id('mid').value,key:id('secret').value,save:id('save').checked}),'primary'))
  if(cfg.has)panel.append(btn('Xóa key','key-round',()=>post('save',{url:cfg.url,model:cfg.model,clear:true})))
- panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')))
+ panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Thông tin mạng Android','activity',()=>post('network')))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','','PocketPi 0.7 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','','PocketPi 0.8 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function fresh(){if(!busy){closePanel();post('new')}}
@@ -255,6 +269,7 @@ function receive({type,v}){
  case 'voice':onVoice(v);break
  case 'config':id('language').textContent=(v.speech||'vi').toUpperCase();if(cfg.sid&&cfg.sid!==v.sid){attached=[];chips();box.value='';resize()}cfg=v;id('model').textContent=({'deepseek-flash':'DeepSeek Flash','deepseek-v4-pro':'DeepSeek V4 Pro'})[v.model]||v.model;break
  case 'options':if(treeExport)chooseDest(v);else systemView(v);break
+ case 'network':networkView(v);break
  case 'tree':folderView(v);break
  case 'editor':editView(v);break
  case 'sessions':sessions(v);break

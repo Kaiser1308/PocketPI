@@ -2,7 +2,12 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## Chưa phát hành
+## 0.8.0 (chưa phát hành)
+- Xem thông tin mạng Android, cho Pi đọc khi được phép.
+- Pi biết tự cài công cụ thiếu qua `pocket-install`, vẫn hỏi trước.
+- Việc mới chờ tiến trình Pi cũ thoát hẳn. Bấm Dừng đóng luôn phiên đang chờ.
+- Khác với source 0.8 gốc: dừng bằng SIGABRT, vì cách của 0.7 và 0.8 gốc đều có thể để lại Node chạy ngầm; bỏ `hasGateway()`, chỉ có chính thức từ Android 10.
+- Có thể build bản thử cài song song.
 - Sắp xếp lại source, script và tài liệu.
 - Tách `Main.kt` thành 8 tệp, không đổi hành vi. Thêm test cho phần Android.
 

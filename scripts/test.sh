@@ -13,7 +13,7 @@ export -f runtime
 pids=()
 run ui uv run -q --no-project --with playwright python tests/test_ui.py & pids+=($!)
 run voice uv run -q --no-project --with playwright python tests/test_voice.py & pids+=($!)
-for t in rpc warm deny; do run $t python3 tests/test_$t.py & pids+=($!); done
+for t in rpc warm deny install; do run $t python3 tests/test_$t.py & pids+=($!); done
 run main scripts/test-main.sh & pids+=($!)
 run runtime bash -c runtime & pids+=($!)
 bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done

@@ -47,4 +47,4 @@ PREFS {ask=false, eco=false, guide=true, keep=true, model=deepseek-flash, profil
 >> prefs {"profile":"<x*801>","ask":true,"keep":false,"skills":false,"guide":false}
 {"type":"toast","v":"Failed requirement."}
 >> factory {}
-{"type":"options","v":{"profile":"Kaiser","small":true,"eco":false,"ask":false,"keep":true,"guide":true,"skills":true,"list":[],"engine":"","warm":false,"ram":<N>,"free":<N>,"trees":[]}}
+{"type":"options","v":{"profile":"Kaiser","small":true,"eco":false,"ask":false,"keep":true,"guide":true,"skills":true,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}

@@ -99,6 +99,8 @@ class TestMain{
    .replace(Regex("\\bp[0-9]{13}\\b"),"<SID>")
    .replace(Regex("PocketPi-[0-9]{13}"),"PocketPi-<TIME>")
    .replace(Regex("\"(ms|startup|ram|free)\":[0-9]+"),"\"$1\":<N>")
+   .replace(Regex("\"retiring\":(true|false)"),"\"retiring\":<B>")
+   .replace(Regex("\"capturedAtMs\":[0-9]+"),"\"capturedAtMs\":<N>")
    .replace(Regex("\"dir\":true,\"size\":[0-9]+"),"\"dir\":true,\"size\":<N>")
    .replace(Regex("(.)\\1{60,}")){"<"+it.groupValues[1]+"*"+it.value.length+">"}
    .replace(Regex("Còn trống [0-9]+"),"Còn trống <N>")
@@ -224,6 +226,29 @@ class TestMain{
   post("tree","uri" to u.toString(),"doc" to "d1");files(app.work)
   post("tree","uri" to u.toString(),"path" to "ten.txt",wait=false);dialog(false);settle()
   post("tree","uri" to u.toString(),"path" to "../etc");post("tree","uri" to u.toString(),"forget" to true);post("tree","uri" to "content://la")
+ }
+ @Test fun network(){
+  boot();debian();post("ready");key()
+  val shadow=shadowOf(app.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager)
+  val net=app.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork!!
+  fun ip(s:String)=java.net.InetAddress.getByName(s)
+  val link=android.net.LinkProperties()
+  fun hidden(name:String,vararg a:Any){android.net.LinkProperties::class.java.methods.first{it.name==name&&it.parameterTypes.size==a.size&&it.parameterTypes.indices.all{i->it.parameterTypes[i].isInstance(a[i])}}.invoke(link,*a)}
+  fun make(c:Class<*>,types:Array<Class<*>>,vararg a:Any?)=c.getDeclaredConstructor(*types).apply{isAccessible=true}.newInstance(*a)
+  val prefix=make(android.net.IpPrefix::class.java,arrayOf(java.net.InetAddress::class.java,Int::class.java),ip("0.0.0.0"),0)
+  hidden("setInterfaceName","wlan0")
+  hidden("addLinkAddress",make(android.net.LinkAddress::class.java,arrayOf(java.net.InetAddress::class.java,Int::class.java),ip("192.0.2.42"),24))
+  hidden("addDnsServer",ip("192.0.2.1"));hidden("addDnsServer",ip("192.0.2.2"))
+  hidden("addRoute",make(android.net.RouteInfo::class.java,arrayOf(android.net.IpPrefix::class.java,java.net.InetAddress::class.java,String::class.java),prefix,ip("192.0.2.1"),"wlan0"))
+  shadow.setLinkProperties(net,link)
+  val file=app.snapshotFile()
+  post("network");post("send","msg" to "chào");note("SNAPSHOT ${file.exists()} DNS "+File(app.root,"etc/resolv.conf").readText())
+  post("networkAccess","enabled" to true,wait=false);dialog(false);settle();prefs()
+  post("networkAccess","enabled" to true,wait=false);dialog(true);settle()
+  post("send","msg" to "chào");note("SNAPSHOT "+file.readText())
+  post("test");note("SNAPSHOT ${file.exists()}")
+  post("send","msg" to "chào");post("networkAccess","enabled" to false);note("SNAPSHOT ${file.exists()}");prefs()
+  shadow.setActiveNetworkInfo(null);post("network")
  }
  @Test fun backup(){
   boot();debian();post("ready")

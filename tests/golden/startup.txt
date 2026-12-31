@@ -11,7 +11,7 @@ BAR -15263719 0
 {"type":"toast","v":"Đã sao chép"}
 CLIP abc
 >> options {}
-{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"ram":<N>,"free":<N>,"trees":[]}}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
 >> khong-co {}
 >> cancelVoice {}
 {"type":"toast","v":"Value hỏng of type java.lang.String cannot be converted to JSONObject"}

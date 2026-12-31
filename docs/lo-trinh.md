@@ -10,17 +10,7 @@ Giới hạn phạm vi: [Quyết định đã chốt](quyet-dinh.md). Thứ tự
 3. Thử bản đã tách `Main.kt` theo [nghiệm thu trên điện thoại](nghiem-thu-android.md).
 
 ## 0.8: mạng và độ tin cậy
-Bản bàn giao ghi 0.8 "đang làm" ở nơi khác, nhưng không có code kèm theo.
-
-**Thông tin mạng cho Pi.** Hiện app chỉ ghi DNS vào Debian, nên Pi không biết IP hay gateway.
-- Lấy từ Android: loại mạng (Wi-Fi, di động, VPN), IP và prefix, gateway, DNS, thời điểm lấy. Quyền hiện có là đủ.
-- Chỉ đọc. Chỉ đưa cho Pi khi được chọn, không gắn vào mọi tin nhắn. Không lấy SSID, MAC, vị trí.
-- Có nút xem trong app. Không biết thì ghi "không biết".
-- Không hứa tìm được mọi thiết bị trong mạng.
-
-**Dừng cho chắc.** Bấm dừng được cả lúc chuẩn bị. Đóng stdin trước, quá giờ mới kết thúc cứng. Tiến trình cũ không chồng lên phiên mới, không sót lại khi app ở nền.
-
-**Tự cài công cụ thiếu.** Thử `apt`, `pip`, `npm` trên máy thật; gói nào không chạy được trong PRoot thì báo rõ.
+Đã có trong code, xem [Lịch sử thay đổi](lich-su-thay-doi.md). Còn phải thử trên điện thoại: thông tin mạng khi đổi Wi-Fi, di động, VPN; `apt` thật trong PRoot; dừng không sót tiến trình.
 
 ## 0.9: đo trên máy thật
 RAM cả các tiến trình con, CPU, pin, nhiệt, thời gian khởi động. Sau đó mới tối ưu.

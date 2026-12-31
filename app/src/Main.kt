@@ -45,6 +45,7 @@ class Main:Activity(){
   AlertDialog.Builder(this).setTitle(title).setMessage(msg).setNegativeButton("Hủy",null).setPositiveButton("Đồng ý"){_,_->if(!busy)runCatching{fn()}.onFailure{emit("toast",it.message?:"Lỗi")}}.show()
  }
  @Volatile var idle:Warm?=null
+ @Volatile var retiring:Process?=null
  val idleTimer=android.os.Handler(android.os.Looper.getMainLooper())
  inner class Bridge{
   @JavascriptInterface fun voiceData(id:Int,index:Int):String=voice.chunk(id,index)
@@ -67,6 +68,8 @@ class Main:Activity(){
       config()
      }
      "options"->options()
+     "network"->showNetwork()
+     "networkAccess"->networkAccess(o.getBoolean("enabled"))
      "prefs"->{
       val p=o.getString("profile").trim();require(p.length<=800)
       val change={retire();prefs.edit().putString("profile",p).putBoolean("small",o.optBoolean("small")).putBoolean("eco",o.optBoolean("eco",true)).putBoolean("ask",o.getBoolean("ask")).putBoolean("keep",o.getBoolean("keep")).putBoolean("skills",o.getBoolean("skills")).putBoolean("guide",o.getBoolean("guide")).apply();emit("saved")}
