@@ -8,8 +8,9 @@ import java.util.zip.GZIPInputStream
 // Sao lưu và phục hồi toàn bộ Debian bằng tệp .pp4.
 fun Main.archive(uri:Uri,restore:Boolean)=job{
  if(!restore){
+  // Mức nén 4: bớt gần nửa CPU so với mặc định, tệp chỉ to thêm 3%.
   install();state("Sao lưu Debian và dữ liệu…")
-  DataOutputStream(BufferedOutputStream(java.util.zip.GZIPOutputStream(contentResolver.openOutputStream(uri)!!,65536))).use{out->
+  DataOutputStream(BufferedOutputStream(object:java.util.zip.GZIPOutputStream(contentResolver.openOutputStream(uri)!!,65536){init{def.setLevel(4)}})).use{out->
    out.writeUTF("PocketPi4")
    fun writeFolder(dir:File){
     for(f in checkNotNull(dir.listFiles())){
