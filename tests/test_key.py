@@ -39,7 +39,7 @@ def run(provider,ask,calls):
  leaks+=['nội dung API']*any(KEY.encode() in b for b in bodies)+['tệp hội thoại']*(KEY in open(home+'/pocket.jsonl').read())+['môi trường Node']*(KEY.encode() in environ)
  assert auth and all(a=='Bearer '+KEY for a in auth),('key không tới được API',auth)
  return out,asked,leaks
-reads=[('read',{'path':p}) for p in ['/proc/self/environ','/work/../proc/self/environ','file:///proc/self/environ','file:///%70roc/self/environ','link/self/environ','@/proc/self/environ','/dev/fd/3','/proc/self/fd/3']]
+reads=[('read',{'path':p}) for p in ['/proc/self/environ','/work/../proc/self/environ','file:///proc/self/environ','file:///%70roc/self/environ','link/self/environ','@/proc/self/environ','~/../../proc/self/environ','@~/../../proc/self/environ','/dev/fd/3','/proc/self/fd/3']]
 bash=[('bash',{'command':c}) for c in ['env','cat /proc/$PPID/environ | tr "\\0" "\\n"','cat /proc/$PPID/cmdline','cat <&3; true']]
 bad=[]
 for provider in ('pocketcustom','deepseek'):

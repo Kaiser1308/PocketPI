@@ -1,11 +1,12 @@
 import {realpathSync} from "node:fs";
+import {homedir} from "node:os";
 import {resolve} from "node:path";
 // read không hỏi trước, nên không cho đọc bộ nhớ, môi trường và fd của tiến trình.
 function hidden(path){
  const names=[String(path)];
  try{names.push(decodeURIComponent(names[0]))}catch{}
  return names.some(name=>{
-  let p=resolve(name.trim().replace(/^@/,"").replace(/^file:\/\/[^/]*/i,""));
+  let p=resolve(name.trim().replace(/^@/,"").replace(/^file:\/\/[^/]*/i,"").replace(/^~(?=\/|$)/,homedir));
   const inside=()=>/^\/(proc|dev|sys)(\/|$)/.test(p);
   if(inside())return true;
   try{p=realpathSync(p)}catch{return false}
