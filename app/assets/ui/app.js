@@ -631,7 +631,7 @@ function receive({type,v}){
   case 'saved':closePanel();toast('Đã lưu cấu hình');break
  case 'attach':attach(v);break
  case 'quick':quick(v);break
- case 'toast':toast(v);break
+ case 'toast':clearTimeout(waiting);toast(v);break
  case 'rejected':busy=false;document.body.classList.remove('busy');toast(v);break
  case 'notice':if(v.trim())append(el('div','notice',v.trim()));break
  case 'busy':{

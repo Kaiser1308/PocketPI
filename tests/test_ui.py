@@ -135,6 +135,7 @@ with sync_playwright() as w:
  emit('saved','');p.wait_for_timeout(300);p.click('.artifact >> nth=1');assert last()==dict(a='export',path='a.mp3')
  png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
  emit('view',dict(path='cham.txt',text='x'));assert not p.evaluate('panelOpen'),'Tệp về muộn không được tự mở'
+ p.evaluate("openFile('mat.txt')");emit('toast','Tệp không còn');p.wait_for_timeout(600);assert p.locator('#toast').inner_text()=='Tệp không còn'
  view(dict(path='a.png',size=9,image=png));p.wait_for_timeout(300);assert p.evaluate("document.querySelector('.shot img').naturalWidth")==1
  p.click('.shot img');assert p.locator('.shot.big').count()==1;p.click('.shot img');assert p.locator('.shot.big').count()==0
  calls0=p.evaluate('calls.length');view(dict(path='a.pdf',size=9,pages=40,ratio=1.41));p.wait_for_timeout(300)

@@ -113,7 +113,7 @@ Mật khẩu và khóa mã hóa bằng Android Keystore như API key, không g�
 ## Xem tệp
 `view` trả về đúng một loại: `text`, `image`, `pages`, `sheets`, `blocks`, `entries` hoặc `error`. Ảnh và trang PDF gửi dưới dạng `data:`, CSP của giao diện không cho ảnh từ mạng. PDF chỉ vẽ trang sắp cuộn tới. `Office.kt` đọc XML trong zip và giới hạn 80 MB mỗi mục để tránh bom nén.
 
-HTML mở bằng `Page`, Activity không exported với WebView riêng **không có** `Native`: gắn cầu nối vào đó là trang lạ ra lệnh được cho app. Nó tự trả lời mọi yêu cầu nên không có gì ra mạng, chỉ đưa ra tệp cùng thư mục, và `connect-src 'none'` không cho script đọc nội dung tệp khác.
+HTML mở bằng `Page`, Activity không exported với WebView riêng **không có** `Native`: gắn cầu nối vào đó là trang lạ ra lệnh được cho app. Nó tự trả lời mọi yêu cầu tải nên trang không tải được gì từ mạng, chỉ đưa ra tệp cùng thư mục; `connect-src 'none'` chặn `fetch` và WebSocket. Còn hở: CSP không chặn WebRTC, và script xem được ảnh cùng thư mục. Tệp HTML nằm ngay ở `/work` thì cùng thư mục là cả `/work`.
 
 ## Kho ghi chú
 `/work/kho` khớp với nhánh chính của một repo riêng tư. App gọi API GitHub, Pi chỉ đọc ghi tệp; `start` nhận `NOTES=1` để biết có kho.

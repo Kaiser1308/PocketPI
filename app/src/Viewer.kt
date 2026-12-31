@@ -58,8 +58,8 @@ fun Main.pdfPage(path:String,n:Int)=pdf(local(path)){r->
 }
 fun Main.openPage(path:String)=runOnUiThread{if(appInFront&&!isDestroyed)startActivity(Intent(this,Page::class.java).putExtra("path",path))}
 
-// Trang HTML chạy ở màn hình riêng: có JavaScript nhưng không có cầu nối Native, không ra mạng,
-// chỉ tải được ảnh, CSS, script nằm cùng thư mục với nó và không đọc được nội dung tệp khác.
+// Trang HTML chạy ở màn hình riêng: có JavaScript nhưng không có cầu nối Native. Tải trang và gọi mạng thông thường
+// đều bị chặn; chỉ dùng được ảnh, CSS, script cùng thư mục, fetch thì không.
 class Page:Activity(){
  lateinit var web:WebView
  private val host="work.pocketpi.invalid"
@@ -70,10 +70,11 @@ class Page:Activity(){
   val page=File(work,path);val dir=page.parentFile!!
   if(page.canonicalFile!=page.absoluteFile||!page.path.startsWith(work.path+"/"))return finish()
   web=WebView(this)
-  web.settings.apply{javaScriptEnabled=true;allowFileAccess=false;allowContentAccess=false;useWideViewPort=true;loadWithOverviewMode=true;builtInZoomControls=true;displayZoomControls=false}
+  web.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=false;allowContentAccess=false;useWideViewPort=true;loadWithOverviewMode=true;builtInZoomControls=true;displayZoomControls=false}
+  web.webChromeClient=WebChromeClient() // cho alert, confirm
   web.webViewClient=object:WebViewClient(){
    override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=r.url.host!=host
-   // Luôn tự trả lời, nên không có yêu cầu nào đi ra mạng.
+   // Luôn tự trả lời, không chuyển yêu cầu nào ra mạng.
    override fun shouldInterceptRequest(v:WebView,r:WebResourceRequest):WebResourceResponse{
     val u=r.url
     if(u.host!=host){if(!warned){warned=true;runOnUiThread{android.widget.Toast.makeText(this@Page,"Trang này cần tải thêm từ mạng, app đã chặn.",android.widget.Toast.LENGTH_LONG).show()}};return deny()}

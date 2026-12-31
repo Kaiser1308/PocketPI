@@ -30,7 +30,7 @@ object Office{
  // Hiện số theo kiểu Việt Nam: 3.500.000 và 12,5%.
  fun number(raw:String,code:String?):String{
   val v=raw.toBigDecimalOrNull()?:return raw
-  fun plain(d:BigDecimal)=d.round(MathContext(12)).stripTrailingZeros().toPlainString().replace('.',',')
+  fun plain(d:BigDecimal)=d.round(MathContext(15)).stripTrailingZeros().toPlainString().replace('.',',')
   if(code==null||code.equals("General",true)||code=="@")return plain(v)
   var before="";var after="";val mask=StringBuilder();var i=0
   val part=code.substringBefore(';')
@@ -48,12 +48,13 @@ object Office{
    i++
   }
   val m=mask.toString().lowercase()
-  if(m.any{it in "ymdhs"}){
+  if('#' !in m&&m.any{it in "ymdhs"}){
    val time=java.time.LocalDateTime.of(1899,12,30,0,0).plusSeconds(v.multiply(BigDecimal(86400)).setScale(0,RoundingMode.HALF_UP).toLong())
    val day=if('d' in m)"dd/MM/yyyy" else if('y' in m)"MM/yyyy" else ""
    return time.format(java.time.format.DateTimeFormatter.ofPattern(listOf(day,if('h' in m||'s' in m)"HH:mm" else "").filter{it.isNotEmpty()}.joinToString(" ").ifEmpty{"dd/MM/yyyy"}))
   }
-  if(m.none{it=='0'||it=='#'}||'e' in m)return plain(v)
+  // Kiểu hiếm (phân số, chia nghìn, số mũ): hiện số gốc, thà thô còn hơn sai.
+  if(m.none{it=='0'||it=='#'}||m.any{it in "e?/"}||Regex(",(?![#0])").containsMatchIn(m))return plain(v)
   val n=if('%' in m)v.movePointRight(2) else v
   val digits=m.substringAfter('.',"").count{it=='0'||it=='#'}
   val s=java.text.DecimalFormat(if(',' in m.substringBefore('.'))"#,##0" else "0",java.text.DecimalFormatSymbols(java.util.Locale.ROOT).apply{groupingSeparator='.';decimalSeparator=','})

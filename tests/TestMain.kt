@@ -438,7 +438,7 @@ class TestMain{
    val o=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeByteArray(b,0,b.size,o)
    Assert.assertEquals(w to h,o.outWidth to o.outHeight);while(trace.size>n+1)trace.removeAt(trace.size-1);note("ẢNH $f ${o.outWidth}x${o.outHeight}")
   }
-  for((v,c) in listOf("1234567.891" to "#,##0.00","0.5" to "0%","46387" to "yyyy-mm-dd","46387.75" to "dd/mm/yyyy hh:mm","0.25" to "h:mm AM/PM","1500" to "[\$₫-42A]#,##0","-5" to "#,##0;[Red]-#,##0","12" to "General","x" to "0","0.1" to null,"1E+3" to "0.00E+00","46387" to "\"Ngày\" d"))note("SỐ $v | $c | "+Office.number(v,c))
+  for((v,c) in listOf("1234567.891" to "#,##0.00","0.5" to "0%","46387" to "yyyy-mm-dd","46387.75" to "dd/mm/yyyy hh:mm","0.25" to "h:mm AM/PM","1500" to "[\$₫-42A]#,##0","-5" to "#,##0;[Red]-#,##0","12" to "General","x" to "0","0.1" to null,"1E+3" to "0.00E+00","46387" to "\"Ngày\" d","8934567890123" to "General","8934567890123" to "0","3500000" to "#,##0 VND","1500000" to "#,##0,\"K\"","0.5" to "# ?/?"))note("SỐ $v | $c | "+Office.number(v,c))
   // Tệp mẫu ghi giờ tạo bên trong nên kích thước mỗi lần một khác.
   for(i in trace.indices)trace[i]=trace[i].replace(Regex("(\"path\":\"[^\"]+\\.(?:xlsx|docx|pptx|zip)\",\"size\":)[0-9]+"),"$1<N>")
   note("— HTML mở ở màn hình riêng")
@@ -446,7 +446,7 @@ class TestMain{
   Files.createSymbolicLink(File(app.work,"web/noi.txt").toPath(),File(app.work,"bi-mat.txt").toPath())
   post("view","path" to "web/a b.html");val i=shadowOf(app).nextStartedActivity;Assert.assertEquals(Page::class.java.name,i.component!!.className)
   val c=Robolectric.buildActivity(Page::class.java,i).create();val page=c.get();val w=shadowOf(page.web);note("URL "+w.lastLoadedUrl)
-  Assert.assertNull("Có cầu nối",w.getJavascriptInterface("Native"));Assert.assertFalse(page.web.settings.allowFileAccess)
+  Assert.assertNull("Có cầu nối",w.getJavascriptInterface("Native"));Assert.assertFalse(page.web.settings.allowFileAccess);Assert.assertTrue(page.web.settings.domStorageEnabled);Assert.assertNotNull(w.webChromeClient)
   for(u in listOf(w.lastLoadedUrl,"https://work.pocketpi.invalid/web/con/x.js","https://work.pocketpi.invalid/bi-mat.txt","https://work.pocketpi.invalid/web/../bi-mat.txt","https://work.pocketpi.invalid/web/%2e%2e/bi-mat.txt","https://work.pocketpi.invalid/web/noi.txt","https://cdn.vn/x.js","file:///etc/passwd")){
    val q=object:WebResourceRequest{override fun getUrl()=Uri.parse(u);override fun isForMainFrame()=false;override fun isRedirect()=false;override fun hasGesture()=false;override fun getMethod()="GET";override fun getRequestHeaders()=mapOf<String,String>()}
    val a=w.webViewClient.shouldInterceptRequest(page.web,q)!!;note("TẢI $u -> ${a.statusCode} ${a.mimeType} ${a.data.readBytes().size} csp=${a.responseHeaders.containsKey("Content-Security-Policy")} rời=${w.webViewClient.shouldOverrideUrlLoading(page.web,q)}")
