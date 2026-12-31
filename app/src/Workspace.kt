@@ -43,6 +43,14 @@ fun Main.files(path:String){
  val rows=dir.listFiles().orEmpty().filter{!java.nio.file.Files.isSymbolicLink(it.toPath())&&(it.isFile||it.isDirectory)}.sortedWith(compareBy<File>{!it.isDirectory}.thenBy{it.name}).take(500)
  emit("files",obj("path" to path,"items" to JSONArray(rows.map{obj("name" to it.name,"dir" to it.isDirectory,"size" to it.length())})))
 }
+// Mở để đọc trong app. Chỉ nhận chữ; tệp dài thì đọc phần đầu.
+fun Main.view(path:String){
+ val f=local(path);require(f.isFile){"Tệp không còn trong /work"}
+ val max=300_000
+ val b=f.inputStream().use{i->val a=ByteArray(max);var n=0;while(n<max){val k=i.read(a,n,max-n);if(k<0)break;n+=k};a.copyOf(n)}
+ val text=if(b.any{it==0.toByte()})null else String(b)
+ emit("view",obj("path" to path,"size" to f.length(),"text" to text,"cut" to (f.length()>max)))
+}
 fun Main.importFiles(data:Intent){
  install();val clips=data.clipData
  val uris=if(clips==null)listOfNotNull(data.data) else (0 until clips.itemCount).mapNotNull{clips.getItemAt(it).uri}

@@ -65,7 +65,7 @@ private class GitHub(val app:Main,val repo:String,val token:String,val alive:()-
 private fun blob(b:ByteArray)=MessageDigest.getInstance("SHA-1").run{update("blob ${b.size}\u0000".toByteArray());digest(b)}.joinToString(""){"%02x".format(it)}
 private fun safe(p:String)=p.length in 1..200&&p.none{it<' '||it=='\\'}&&p.split("/").let{s->s.size<=6&&s.none{it.isEmpty()||it=="."||it==".."||it.equals(".git",true)}}
 // skip: thứ không đồng bộ (liên kết, tệp quá lớn, tên lạ). Không được coi là đã xóa. Tên thư mục kết thúc bằng "/".
-private class Tree(val files:MutableMap<String,String> =sortedMapOf(),val skip:MutableSet<String> =mutableSetOf()){
+private class Tree(val files:MutableMap<String,String> =sortedMapOf(),val skip:MutableSet<String> =mutableSetOf(),val big:MutableList<String> =mutableListOf()){
  fun skips(p:String)=p in skip||skip.any{it.endsWith("/")&&p.startsWith(it)}
 }
 private fun Main.localNotes():Tree{
@@ -76,7 +76,7 @@ private fun Main.localNotes():Tree{
    if(Files.isSymbolicLink(f.toPath())){t.skip.add(p);t.skip.add("$p/");continue}
    if(!safe(p)){t.skip.add(if(f.isDirectory)"$p/" else p);continue}
    if(f.isDirectory)walk(f,"$p/")
-   else if(!f.isFile||f.length()>FILE_MAX)t.skip.add(p)
+   else if(!f.isFile||f.length()>FILE_MAX){t.skip.add(p);if(f.isFile)t.big.add(p)}
    else t.files[p]=blob(f.readBytes())
    if(t.files.size>3000)throw NotesError("Kho có quá 3000 tệp")
   }
@@ -122,10 +122,9 @@ private fun Main.syncOnce(git:GitHub,r:Report){
  fun file(p:String)=local("kho/$p")
  // Pi hoặc anh vừa sửa tệp trong lúc đang tải thì để lượt sau.
  fun still(p:String){if(!git.alive())throw NotesError("Đã dừng");val f=file(p);if((if(f.isFile)blob(f.readBytes()) else null)!=near.files[p])throw NotesError("Ghi chú vừa đổi, lượt sau đồng bộ lại")}
- fun take(p:String,sha:String){
-  val b=git.call("/repos/${git.repo}/git/blobs/$sha",raw=true);if(blob(b)!=sha)throw NotesError("Tải $p bị lỗi")
-  still(p);place(file(p),b);base[p]=sha;r.down++
- }
+ fun fetch(p:String,sha:String)=git.call("/repos/${git.repo}/git/blobs/$sha",raw=true).also{if(blob(it)!=sha)throw NotesError("Tải $p bị lỗi")}
+ fun take(p:String,sha:String,b:ByteArray=fetch(p,sha)){still(p);place(file(p),b);base[p]=sha;r.down++}
+ near.big.forEach{r.notes.add("Bỏ qua $it vì trên 5 MB")}
  val secrets=notesSecrets(git.token)
  fun give(p:String,b:ByteArray){
   val s=String(b)
@@ -147,7 +146,8 @@ private fun Main.syncOnce(git:GitHub,r:Report){
      val mine=file(p).readBytes();val dot=p.lastIndexOf('.').takeIf{it>p.lastIndexOf('/')+1}?:p.length
      val copy=p.substring(0,dot)+".phone-"+java.text.SimpleDateFormat("yyyyMMdd-HHmmss",java.util.Locale.ROOT).format(java.util.Date())+p.substring(dot)
      if(!safe(copy)||file(copy).exists())throw NotesError("Không lưu được bản thứ hai của $p")
-     still(p);place(file(copy),mine);take(p,f)
+     val theirs=fetch(p,f) // tải xong mới tạo bản thứ hai, mất mạng giữa chừng thì không để lại bản thừa
+     still(p);place(file(copy),mine);take(p,f,theirs)
      give(copy,mine);r.notes.add("$p bị sửa ở cả hai nơi, bản trên máy lưu thành $copy")
     }
    }

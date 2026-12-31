@@ -359,7 +359,7 @@ function settings(){
  panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10.1 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function fresh(){if(!busy){closePanel();post('new')}}
@@ -374,6 +374,45 @@ function updateSendState(){
 }
 function attach(f){if(!attached.includes(f))attached.push(f);closePanel();chips()}
 function chips(){id('chips').replaceChildren(...attached.map((f,i)=>btn(f.split('/').pop(),'x',()=>{attached.splice(i,1);chips()})));updateSendState()}
+// Tệp không phải chữ: thẻ kết quả lưu thẳng ra điện thoại, trong /work thì hiện nút đính kèm và lưu.
+const opaque=p=>/\.(xlsx?|docx?|pptx?|pdf|zip|gz|tar|7z|apk|png|jpe?g|gif|webp|mp[34]|wav|sqlite|db)$/i.test(p)
+let viewing='',cameFrom=''
+function openFile(p,from=''){
+ cameFrom=from
+ if(!opaque(p))return post('view',{path:p})
+ if(panelOpen)fileView({path:p,text:null});else post('export',{path:p})
+}
+function noteLink(href){
+ if(/^https?:/i.test(href)){post('copy',{text:href});return}
+ if(/^[a-z][a-z0-9+.-]*:/i.test(href)||!href||href.startsWith('#'))return
+ let raw=href.split(/[?#]/)[0];try{raw=decodeURIComponent(raw)}catch{}
+ const parts=raw.startsWith('/')?[]:viewing.split('/').slice(0,-1)
+ for(const s of raw.replace(/^\/work\//,'').split('/')){if(s==='..')parts.pop();else if(s&&s!=='.')parts.push(s)}
+ const to=parts.join('/')
+ if(!to||raw.endsWith('/'))post('files',{path:to});else openFile(to,viewing)
+}
+function fileView(v){
+ const name=v.path.split('/').pop(),dir=v.path.split('/').slice(0,-1).join('/')
+ sheet(name);viewing=v.path
+ panel.append(el('p','mono','/work/'+v.path))
+ if(cameFrom){const p=cameFrom;panel.append(btn('Quay lại '+p.split('/').pop(),'corner-left-up',()=>openFile(p)))}
+ if(v.text==null)panel.append(el('p','callout','Tệp này không phải chữ nên không xem trong app được. Lưu ra điện thoại rồi mở bằng app khác.'))
+ else if(!v.text)panel.append(el('p','callout','Tệp trống.'))
+ else{
+  if(v.cut)panel.append(el('p','callout warn','Tệp dài, chỉ hiện phần đầu. Lưu ra điện thoại để xem hết.'))
+  const box=el('div','answer viewer')
+  if(/\.(md|markdown)$/i.test(name)){
+   const body=v.text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'')
+   try{box.innerHTML=DOMPurify.sanitize(marked.parse(body),{ALLOWED_TAGS:['a','p','b','strong','em','del','pre','code','h1','h2','h3','h4','ol','li','ul','table','thead','tr','td','th','tbody','blockquote','hr','br'],ALLOWED_ATTR:['href']})}catch{box.append(el('pre','',v.text))}
+   for(const a of box.querySelectorAll('a')){const href=a.getAttribute('href')||'';a.removeAttribute('href');a.setAttribute('role','link');a.tabIndex=0;a.onclick=()=>noteLink(href)}
+  }else box.append(el('pre','',v.text))
+  panel.append(box)
+ }
+ const actions=el('div','form-actions');panel.append(actions)
+ actions.append(btn('Đính kèm vào tin nhắn','plus',()=>attach(v.path),'primary'),btn('Lưu ra điện thoại','download',()=>post('export',{path:v.path}),'outline'))
+ if(v.text)actions.append(btn('Sao chép nội dung','copy',()=>post('copy',{text:v.text}),'outline'))
+ actions.append(btn('Mở thư mục chứa tệp','folder-open',()=>post('files',{path:dir}),'ghost'))
+}
 function files(v){
  sheet('Workspace');path=v.path
  panel.append(btn('Nhập tệp từ điện thoại','plus',pick,'primary'),el('p','mono','/work/'+path))
@@ -381,11 +420,11 @@ function files(v){
  if(!v.items.length)panel.append(el('p','callout','Thư mục trống. Tệp Pi tạo sẽ hiện ở đây.'))
  for(let f of v.items){
   let row=el('div','file'),p=(path?path+'/':'')+f.name
-  row.append(btn(f.name,f.dir?'folder':'file-text',()=>f.dir?post('files',{path:p}):attach(p)))
+  row.append(btn(f.name,f.dir?'folder':'file-text',()=>f.dir?post('files',{path:p}):openFile(p)))
   if(!f.dir){let save=btn('','download',()=>post('export',{path:p}));save.title='Xuất file';save.setAttribute('aria-label','Xuất file');row.append(el('small','',Math.ceil(f.size/1024)+' KB'),btn('','folder-output',()=>{treeExport=p;post('options')}),save)}
   panel.append(row)
  }
- panel.append(el('p','callout','Chạm tên để đính kèm. Nút tải xuống lưu bản sao ra điện thoại. Tối đa 500 mục mỗi thư mục.'))
+ panel.append(el('p','callout','Chạm tên để xem hoặc đính kèm. Nút tải xuống lưu bản sao ra điện thoại. Tối đa 500 mục mỗi thư mục.'))
 
 }
 function pick(){closePanel();post('pick')}
@@ -464,9 +503,9 @@ function finish(v){
  const near=!drawing&&followStream
  endSteps()
  for(let f of v.files||[]){
-  const b=btn('','file-down',()=>post('export',{path:f.path}),'artifact')
+  const b=btn('',opaque(f.path)?'file-down':'file-text',()=>openFile(f.path),'artifact')
   let title=b.querySelector('span');title.textContent=f.path.split('/').pop();title.append(el('small','',(f.updated?'Đã sửa':'Tệp mới')+' · '+(f.size>=1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB')))
-  b.insertAdjacentHTML('beforeend',ico('download'));b.title='/work/'+f.path;append(b)
+  b.insertAdjacentHTML('beforeend',ico(opaque(f.path)?'download':'book-open'));b.title='/work/'+f.path;append(b)
  }
  const stats=el('details','stats'),s=el('summary'),ctx=v.ctx
  let labels=[elapsed(v.ms)]
@@ -536,7 +575,8 @@ function receive({type,v}){
  case 'sessions':sessions(v);break
  case 'history':historyRows(v);break
  case 'files':files(v);break
- case 'saved':closePanel();toast('Đã lưu cấu hình');break
+ case 'view':fileView(v);break
+  case 'saved':closePanel();toast('Đã lưu cấu hình');break
  case 'attach':attach(v);break
  case 'quick':quick(v);break
  case 'toast':toast(v);break

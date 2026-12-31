@@ -875,6 +875,11 @@ input[type=checkbox]{accent-color:var(--green)}
 .file button:first-child{flex:1;justify-content:flex-start;overflow:hidden}
 #langHelp{line-height:1.45}
 
+/* Xem tệp */
+.viewer{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.viewer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.viewer a{color:var(--green);text-decoration:underline;cursor:pointer}
+
 /* Toast */
 #toast{
  position:fixed;

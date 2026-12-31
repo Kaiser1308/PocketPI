@@ -127,6 +127,7 @@ class Main:Activity(){
      "test"->launch(null)
      "stop"->stopRun()
      "files"->{val path=o.optString("path");thread{runCatching{files(path)}.onFailure{emit("toast","Không mở được thư mục")}}}
+     "view"->{val path=o.getString("path");thread{runCatching{view(path)}.onFailure{emit("toast",if(it is IllegalArgumentException)it.message!! else "Không mở được tệp")}}}
      "pick"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addCategory(Intent.CATEGORY_OPENABLE),1)
      "export"->{val f=local(o.getString("path"));require(f.isFile){"Tệp không còn trong /work"};export=f
       startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType(MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase())?:"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.name),2)}

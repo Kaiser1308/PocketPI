@@ -13,7 +13,9 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Máy chủ riêng** (nếu dùng): chat được bằng key thật.
 - [ ] **Quyền:** Hết lượt này, Cho phép hết lượt tới, Toàn quyền. Lượt sau hỏi lại đúng như đã chọn.
 - [ ] **SSH:** thử đăng nhập bằng mật khẩu và bằng khóa, vân tay khớp với `ssh-keygen -lf` trên server. Nhờ Pi xem một thư mục, tải một tệp về, bấm Dừng khi lệnh đang chạy. Đóng mở lại app vẫn dùng được mẫu.
-- [ ] **Kho ghi chú:** nối repo bằng token thật, nhờ Pi lưu một ghi chú, thấy commit trên GitHub. Sửa ghi chú đó trên máy tính, bấm Đồng bộ ngay, điện thoại có bản mới. Tắt mạng, nhờ Pi lưu tiếp, bật mạng, lượt sau tự đẩy lên.
+- [x] **Kho ghi chú, nối và lưu:** 31/12/2026, bản 0.10.0: nối bằng fine-grained token, tải 7 tệp về, Pi lưu một ghi chú, commit lên GitHub đúng nội dung.
+- [ ] **Xem tệp:** chạm thẻ `.md` sau lượt chat, chạm đường dẫn trong `INDEX.md`, lưu ra điện thoại.
+- [ ] **Kho ghi chú, hai chiều:** sửa một ghi chú trên máy tính, bấm Đồng bộ ngay, điện thoại có bản mới. Tắt mạng, nhờ Pi lưu tiếp, bật mạng, lượt sau tự đẩy lên.
 - [ ] **Gọi nhanh khi đang bận:** đang chạy việc dài, rồi lần nữa khi đang chờ xác nhận, về màn hình chính và thử ba lối tắt, hai vùng widget. Tác vụ và hộp xác nhận phải còn.
 - [ ] **Gọi nhanh khi rảnh:** Việc mới hiện bàn phím, cả khi app chưa chạy lẫn ở nền. Bấm mic lần đầu hỏi quyền, cho phép xong thì nghe luôn. Mở lại bằng icon vẫn đúng phiên đó.
 - [ ] **Widget:** kéo ngang, đổi sáng tối, còn chạy sau khi khởi động lại máy. Lối tắt của bản preview mở đúng bản preview.

@@ -18,7 +18,7 @@ with sync_playwright() as w:
  assert p.locator('td').count()==2 and p.locator('img').count()==0
  p.screenshot(path='/tmp/p2.png')
  p.click('.steps>summary');p.click('#menu');emit('sessions',[dict(id='pocket',title='Cũ')]);p.click('.active')
- emit('files',dict(path='',items=[dict(name='abc.xlsx',dir=False,size=1234)]));p.click('.file button:first-child');assert p.locator('#chips button').count()==1
+ emit('files',dict(path='',items=[dict(name='abc.xlsx',dir=False,size=1234)]));p.click('.file button:first-child');p.get_by_text('Đính kèm vào tin nhắn',exact=True).click();assert p.locator('#chips button').count()==1
  p.click('#profile');p.select_option('#provider',index=2);p.fill('#url','https://test.example/v1');p.fill('#mid','custom');p.click('.primary');print(p.evaluate('calls.at(-1)'))
  emit('saved','');p.evaluate('id("toast").hidden=true')
  emit('history',[])
@@ -117,6 +117,22 @@ with sync_playwright() as w:
  emit('notes',dict(repo='u/kho',on=True,at=1700000000000,error='<b>x</b>'));assert p.input_value('#nt-token')=='' and p.locator('#panel b').count()==0;p.wait_for_timeout(300);p.screenshot(path='/tmp/notes-on.png')
  p.get_by_text('Đồng bộ ngay',exact=True).click();assert last()=={'a':'notesSync'}
  print('Notes UI OK')
+
+ # Xem tệp trong app
+ emit('saved','');emit('history',[]);emit('busy',True);emit('run',dict(ms=1,files=[dict(path='kho/INDEX.md',size=9),dict(path='a.pdf',size=9)]));emit('busy',False)
+ p.wait_for_timeout(300);p.click('.artifact >> nth=0');assert last()==dict(a='view',path='kho/INDEX.md')
+ emit('view',dict(path='kho/INDEX.md',size=9,cut=False,text='---\ntitle: ẩn\n---\n# Mục lục\n- [Hello](inbox/hello.md)\n- [Ngoài](https://a.vn/x)\n- [Xấu](javascript:calls.push(1))\n\n<img src=x onerror=calls.push(2)><script>calls.push(3)</script>'))
+ v=p.locator('.viewer');assert 'ẩn' not in v.inner_text() and v.locator('h1').inner_text()=='Mục lục' and v.locator('img,script,[href]').count()==0
+ p.wait_for_timeout(300);p.screenshot(path='/tmp/view.png')
+ n=p.evaluate('calls.length');v.get_by_text('Xấu').click();assert p.evaluate('calls.length')==n
+ v.get_by_text('Ngoài').click();assert last()==dict(a='copy',text='https://a.vn/x')
+ v.get_by_text('Hello').click();assert last()==dict(a='view',path='kho/inbox/hello.md')
+ emit('view',dict(path='kho/inbox/hello.md',size=9,cut=True,text='[lên](../INDEX.md)'));p.get_by_text('Quay lại INDEX.md').click();assert last()==dict(a='view',path='kho/INDEX.md')
+ emit('view',dict(path='x.py',size=9,cut=False,text='<b>1</b>'));assert p.locator('.viewer pre').inner_text()=='<b>1</b>' and p.get_by_text('Quay lại').count()==0
+ p.get_by_text('Lưu ra điện thoại',exact=True).click();assert last()==dict(a='export',path='x.py')
+ emit('view',dict(path='nhi',size=3,cut=False));assert p.locator('.viewer').count()==0
+ emit('saved','');p.wait_for_timeout(300);p.click('.artifact >> nth=1');assert last()==dict(a='export',path='a.pdf')
+ print('File viewer OK')
 
  # Gọi nhanh từ widget và lối tắt
  calls=lambda:p.evaluate('calls.splice(0)')

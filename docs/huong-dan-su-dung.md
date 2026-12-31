@@ -13,7 +13,7 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 ## Hằng ngày
 - **Chat:** gõ hoặc nói, bấm gửi. Nút vuông để dừng. Mỗi tác vụ tối đa 10 phút.
 - **Xác nhận:** mặc định app hỏi trước mỗi lệnh Bash và mỗi lần ghi, sửa tệp. Quá 120 giây coi như từ chối. Đọc tệp thì không hỏi. Xem [Quyền của Pi](#quyền-của-pi).
-- **Tệp:** dấu cộng để nhập bản sao vào `/work`. Mở `/work` để đính kèm hoặc xuất ra điện thoại. Các phiên dùng chung `/work`.
+- **Tệp:** dấu cộng để nhập bản sao vào `/work`. Chạm vào tệp để xem; trong đó có nút đính kèm và lưu ra điện thoại. Các phiên dùng chung `/work`.
 - **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Luôn đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Gọi nhanh:** thêm widget PocketPi ra màn hình chính, chạm ô chữ để gõ việc mới, chạm mic để nói. Hoặc nhấn giữ icon app, chọn Việc mới, Nói, Tệp. Việc mới tạo phiên mới nên chữ đang gõ dở, chưa gửi ở phiên cũ sẽ mất.
@@ -39,7 +39,7 @@ Số mẫu không đổi khi xóa mẫu khác. Pi không thấy mật khẩu hay
 
 Sau đó nhắn Pi: "tìm hiểu giúp anh cái này rồi lưu vào kho", "trong kho có gì về nginx không". Xong lượt app tự đưa lên GitHub. Mất mạng thì ghi chú vẫn ở trên máy, lượt sau đưa lên tiếp. Token hết hạn thì tạo token mới rồi dán vào chỗ cũ.
 
-Tệp có API key hoặc mật khẩu đã lưu thì app không gửi lên. Pi lỡ xóa một ghi chú thì tìm lại trong lịch sử commit trên GitHub.
+Tệp có API key hoặc mật khẩu đã lưu, và tệp trên 5 MB, thì app không gửi lên và báo lại. Pi lỡ xóa một ghi chú thì tìm lại trong lịch sử commit trên GitHub.
 
 ## Thông tin mạng
 **Cài đặt → Thông tin mạng Android** cho xem IP, DNS, gateway và loại mạng. Đây không phải danh sách thiết bị trong nhà. Bấm **Cho Pi đọc mạng** nếu muốn Pi dùng thông tin này; khi đó nó có thể được gửi tới máy chủ AI.

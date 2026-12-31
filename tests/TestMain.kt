@@ -330,6 +330,7 @@ class TestMain{
    pi("inbox/key.md" to "key là KEY-1234","inbox/ssh.md" to "-----BEGIN OPENSSH PRIVATE KEY-----","inbox/tot.md" to "ổn");both("không gửi key")
    Assert.assertFalse(hub.text().any{"KEY-1234" in it||"PRIVATE" in it});Assert.assertTrue(hub.text().any{"tot.md" in it})
    for(n in listOf("key","ssh"))File(dir,"inbox/$n.md").delete()
+   File(dir,"inbox/to.bin").writeBytes(ByteArray(5_000_001));post("notesSync");Assert.assertFalse(hub.text().any{"to.bin" in it});File(dir,"inbox/to.bin").delete()
    val kept=hub.text()
    hub.truncated=true;sync("cây bị cắt");hub.truncated=false
    for(c in listOf(401,403,404,500)){hub.code=c;post("notesSync")};hub.code=0;both("GitHub báo lỗi")
@@ -404,6 +405,9 @@ class TestMain{
   Files.createSymbolicLink(File(app.work,"link").toPath(),File("/etc").toPath())
   for(p in listOf("","b","../root","link","không"))post("files","path" to p)
   note("SCAN "+app.scan().mapValues{it.value.first})
+  File(app.work,"to.txt").writeText("ă".repeat(200000));File(app.work,"nhi").writeBytes(byteArrayOf(1,0,2))
+  for(p in listOf("a.xlsx","b/x.py","nhi","to.txt","b","link/passwd","../root/x","mất"))post("view","path" to p)
+  File(app.work,"to.txt").delete();File(app.work,"nhi").delete()
   post("pick");intent();post("export","path" to "a.xlsx");intent()
   val res=shadowOf(app.contentResolver)
   val out=ByteArrayOutputStream();val u=Uri.parse("content://t/out");res.registerOutputStream(u,out)

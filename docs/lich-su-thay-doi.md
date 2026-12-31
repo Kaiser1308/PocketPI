@@ -2,7 +2,11 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## 0.10.0 (chưa phát hành)
+## 0.10.1 (chưa phát hành)
+- Xem tệp chữ và ghi chú ngay trong app: chạm vào thẻ tệp hoặc tên tệp trong `/work`. Đường dẫn giữa các ghi chú chạm được, đường dẫn web thì sao chép.
+- Kho ghi chú báo khi bỏ qua tệp trên 5 MB. Mất mạng lúc gộp ghi chú sửa hai nơi không còn để lại bản thừa.
+
+## 0.10.0 (bản thử)
 - **Kho ghi chú.** Pi lưu tài liệu và kết quả tìm hiểu vào `/work/kho`, app tự đồng bộ với một repo GitHub riêng tư. Pi không thấy token. Sửa ở hai nơi thì giữ cả hai bản.
 - **Gọi nhanh từ màn hình chính.** Widget một hàng: chạm ô chữ để gõ việc mới, chạm mic để nói. Nhấn giữ icon app có Việc mới, Nói, Tệp. Không khởi động Linux, không tự gửi. Đang có tác vụ thì chỉ mở app và báo.
 - **Giao diện và chuyển động.** Bảng cài đặt trượt lên, kéo phần đầu xuống để đóng. Nút bấm rộng ít nhất 44 px, chừa tai thỏ và thanh điều hướng. Cuộn lên đọc lại thì màn hình đứng yên, cuộn về cuối thì bám tiếp. Theo cài đặt giảm chuyển động của Android.

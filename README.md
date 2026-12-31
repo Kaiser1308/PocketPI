@@ -9,7 +9,7 @@
 <br/>
 
 [![Trợ lý bỏ túi](https://img.shields.io/badge/tr%E1%BB%A3%20l%C3%BD-b%E1%BB%8F%20t%C3%BAi%20%C2%B7%20Android%20ARM64-07594F?style=flat-square&logo=android&logoColor=dafadb)](docs/quyet-dinh.md)
-[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.10.0-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
+[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.10.1-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
 [![Runtime](https://img.shields.io/badge/m%C3%B4i%20tr%C6%B0%E1%BB%9Dng-Debian%2012%20%C2%B7%20Node%2022%20%C2%B7%20Python%203.12-00705c?style=flat-square)](docs/kien-truc.md)
 [![Agent](https://img.shields.io/badge/agent-Pi%20RPC-191d20?style=flat-square)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Voice](https://img.shields.io/badge/gi%E1%BB%8Dng%20n%C3%B3i-TinyASR%20Offline%20VI%2FEN-07594F?style=flat-square)](docs/huong-dan-su-dung.md)

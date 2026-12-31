@@ -283,6 +283,12 @@ GỌI [COMMIT Điện thoại: inbox/tot.md, 200 POST /graphql]
 >> notesSync {}
 {"type":"busy","v":true}
 {"type":"status","v":"Đang đồng bộ kho ghi chú…"}
+{"type":"notice","v":"✓ Kho ghi chú: Bỏ qua inbox\/to.bin vì trên 5 MB."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> notesSync {}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang đồng bộ kho ghi chú…"}
 {"type":"notice","v":"Lỗi · Repo quá lớn để đồng bộ"}
 {"type":"busy","v":false}
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
