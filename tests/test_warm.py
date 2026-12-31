@@ -1,4 +1,4 @@
-s=open("test_rpc.py").read()
+s=open("tests/test_rpc.py").read()
 s=s[:s.index('for name,expected')] + """
 name='warm'
 for expected in (1,2):

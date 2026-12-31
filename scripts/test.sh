@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Chạy mọi bộ test song song. Log ở out/log. Cần uv, node >= 22.19, java và Chromium của Playwright.
+# Đặt CHROME=/đường/dẫn/chrome nếu máy không có Chromium trong ~/.cache/ms-playwright.
+set -uo pipefail
+. "$(dirname "$0")/env.sh"
+[[ -d .runtime && -f app/assets/base.gz ]] || { echo "Chạy scripts/fetch-runtime.sh trước"; exit 1; }
+export CHROME=${CHROME:-$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | sort -V | tail -1)}
+rm -rf out/log; mkdir -p out/log
+run(){ local n=$1 s=$SECONDS; shift
+ if timeout 170 "$@" >"out/log/$n.log" 2>&1; then echo "ĐẠT  $n $((SECONDS-s))s"; else echo "HỎNG $n (xem out/log/$n.log)"; return 1; fi; }
+runtime(){ "$KOTLIN/bin/kotlinc" app/src/Runtime.kt tests/TestRuntime.kt -include-runtime -d out/test.jar && java -jar out/test.jar; }
+export -f runtime
+pids=()
+run ui uv run -q --no-project --with playwright python tests/test_ui.py & pids+=($!)
+run voice uv run -q --no-project --with playwright python tests/test_voice.py & pids+=($!)
+for t in rpc warm deny; do run $t python3 tests/test_$t.py & pids+=($!); done
+run runtime bash -c runtime & pids+=($!)
+bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
+exit $bad
