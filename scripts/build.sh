@@ -15,8 +15,10 @@ fi
 "$TOOLS/aapt2" compile --dir app/res -o "$out/res.zip"
 "$TOOLS/aapt2" link -o "$out/base.apk" -I "$ANDROID_JAR" --manifest "$manifest" "$out/res.zip"
 "$KOTLIN/bin/kotlinc" -jvm-target 1.8 -cp "$ANDROID_JAR:$SSH_JAR" app/src/*.kt -d "$out/code.jar"
-rm -f "$out"/classes*.dex
-"$TOOLS/d8" --lib "$ANDROID_JAR" --min-api 28 --output "$out" "$out/code.jar" "$SSH_JAR" "$KOTLIN/lib/kotlin-stdlib.jar" >"$out/d8.log" 2>&1
+rm -rf "$out"/classes*.dex "$out/r8"; mkdir -p "$out/r8"
+java -cp "$TOOLS/lib/d8.jar" com.android.tools.r8.R8 --release --lib "$ANDROID_JAR" --min-api 28 --pg-conf scripts/r8.pro \
+ --output "$out/r8" "$out/code.jar" "$SSH_JAR" "$KOTLIN/lib/kotlin-stdlib.jar" >"$out/r8.log" 2>&1 || { cat "$out/r8.log"; exit 1; }
+mv "$out"/r8/classes*.dex "$out"  # R8 còn chép kèm tài nguyên của thư viện, app không cần
 [[ ${1:-} == --check ]] && { sha256sum "$out"/classes*.dex; exit; }
 : "${KS:?Cần KS=đường dẫn khóa ký .p12}" "${KSPASS:?Cần KSPASS=tệp chứa mật khẩu}"
 KS=$(realpath "$KS"); KSPASS=$(realpath "$KSPASS")

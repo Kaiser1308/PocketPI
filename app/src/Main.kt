@@ -30,8 +30,11 @@ class Main:Activity(){
  var export:File?=null
  @Volatile var ready=false
  @Volatile var seq=0
- fun emit(type:String,value:Any="")=runOnUiThread{
-  if(ready&&!isDestroyed)web.evaluateJavascript("window.receive("+obj("type" to type,"v" to value).toString().replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")",null)
+ // Đóng gói JSON ở luồng gọi, luồng giao diện chỉ còn việc gửi.
+ fun emit(type:String,value:Any="")=show(obj("type" to type,"v" to value).toString())
+ fun show(json:String){
+  val js="window.receive("+json.replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")"
+  runOnUiThread{if(ready&&!isDestroyed)web.evaluateJavascript(js,null)}
  }
  fun say(s:String)=emit("notice",s)
  fun state(s:String)=emit("status",s)
