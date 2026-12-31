@@ -17,7 +17,7 @@ fun Main.history(){
  val ticket=++seq
  emit("history",JSONArray())
  thread{
-  val items=java.util.ArrayDeque<JSONObject>()
+  val items=java.util.ArrayDeque<String>()
   var n=0
   runCatching{
    if(f.isFile&&f.canonicalFile==f.absoluteFile)newestLines(f){line->
@@ -47,19 +47,20 @@ fun Main.history(){
        }
       }
       m.remove("response");m.remove("details")
-      val length=m.toString().length
-      if(length+n>700000)return@newestLines false
-      items.addFirst(m);n+=length
+      val row=m.toString()
+      if(row.length+n>700000)return@newestLines false
+      items.addFirst(row);n+=row.length
      }
     }
     ticket==seq&&items.size<160&&n<700000
    }
   }.onFailure{say("Không đọc được lịch sử")}
-  runOnUiThread{if(ticket==seq&&current==sid&&!busy)emit("history",JSONArray(items))}
+  val json=items.joinToString(",","{\"type\":\"history\",\"v\":[","]}")
+  runOnUiThread{if(ticket==seq&&current==sid&&!busy)show(json)}
  }
 }
 fun Main.sessions(){
- val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.sortedByDescending{it.lastModified()}.map{it.nameWithoutExtension}
+ val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.map{it.nameWithoutExtension to it.lastModified()}.sortedByDescending{it.second}.map{it.first}
  emit("sessions",JSONArray((listOf(sid)+ids).distinct().map{obj("id" to it,"title" to prefs.getString(it,if(it=="pocket")"Hội thoại v0.1" else "Cuộc trò chuyện mới")!!)}))
 }
 
