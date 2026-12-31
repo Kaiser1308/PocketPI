@@ -10,11 +10,12 @@ Lỗi và giới hạn còn lại tính tới 0.8.0.
 | T5 | Vừa | Không có khóa ký gốc, không cài đè lên 0.7 được | | Không thấy trên máy |
 | T6 | Thấp | Bản cũ sau khi phục hồi không được dọn | `archive` trong `Backup.kt` | Đọc code |
 | T7 | Thấp | `targetSdk` 28 | `AndroidManifest.xml` | |
+| T9 | Thấp | Lệnh SSH bị dừng hoặc quá giờ có thể vẫn chạy trên server | `Ssh.kt` | Giới hạn của SSH không có TTY |
 | T8 | Vừa | Lệnh `bash` có thể đọc key trong RAM của Node | `guard2.cjs` | Suy luận, chưa thử |
 
 **T1 (đã vá ở 0.8.0).** Pi đọc được API key qua `/proc/self/environ`. Cách vá: [Đường đi của API key](kien-truc.md#đường-đi-của-api-key). Key từng dùng với 0.7 trở xuống có thể đã nằm trong hội thoại và bản sao `.pp4` cũ, nên đổi key mới.
 
-**T8.** Node vẫn giữ key trong RAM để gọi API. Lệnh `bash` chạy cùng quyền với Node, nên về lý thuyết đọc được `/proc/<pid>/mem`. Bật hỏi trước thì thấy lệnh trước khi chạy; tắt đi thì không có gì chặn.
+**T8.** Node vẫn giữ key trong RAM để gọi API. Lệnh `bash` chạy cùng quyền với Node, nên về lý thuyết đọc được `/proc/<pid>/mem`. Bật hỏi trước thì thấy lệnh trước khi chạy; toàn quyền thì không có gì chặn. Mật khẩu SSH nằm trong RAM của app khi đang dùng, cùng rủi ro này.
 
 **T2.** `onDestroy` gọi `stopRun()`. Service `Runner` chỉ giữ thông báo, không giữ tiến trình Pi.
 

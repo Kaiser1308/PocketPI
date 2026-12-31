@@ -15,11 +15,12 @@ android_merged_assets=$PWD/app/assets
 android_resource_apk=$o/res.apk
 android_custom_package=vn.pocketpi.lab
 P
-"$KOTLIN/bin/kotlinc" -nowarn -jvm-target 1.8 -cp "$ANDROID_JAR:$cp" app/src/*.kt tests/TestMain.kt -d "$o/test.jar"
+"$KOTLIN/bin/kotlinc" -nowarn -jvm-target 1.8 -cp "$ANDROID_JAR:$SSH_JAR:$cp" app/src/*.kt tests/TestMain.kt -d "$o/test.jar"
+# ssh.jar đứng cuối: Robolectric có sẵn Bouncy Castle riêng. Bộ test ssh mới kiểm đúng bản trong APK.
 shard(){ java -Drobolectric.offline=true -Drobolectric.dependency.dir="$r/sdk" -Djava.io.tmpdir="$o" \
- -cp "$o/cfg:$o/test.jar:$cp$KOTLIN/lib/kotlin-stdlib.jar:$ANDROID_JAR" vn.pocketpi.lab.Shard "$@" 2>&1; }
+ -cp "$o/cfg:$o/test.jar:$cp$KOTLIN/lib/kotlin-stdlib.jar:$ANDROID_JAR:$SSH_JAR" vn.pocketpi.lab.Shard "$@" 2>&1; }
 # Mỗi test trong TestMain.kt phải có mặt đúng một lần ở đây.
-groups=("chat customServerWithoutApproval" "network startup" "chatErrors folders" "warmProcess history" "settings checkAndUpdate" "workspace backup")
+groups=("chat customServerWithoutApproval" "network startup" "chatErrors folders" "warmProcess history" "settings checkAndUpdate" servers "workspace backup")
 [[ $(printf '%s\n' ${groups[@]} | sort) == $(sed -n 's/^ @Test fun \([A-Za-z]*\).*/\1/p' tests/TestMain.kt | sort) ]] || { echo "Danh sách test trong test-main.sh chưa khớp"; exit 1; }
 [[ $# -gt 0 ]] && groups=("$*")
 pids=(); for g in "${groups[@]}"; do shard $g & pids+=($!); done

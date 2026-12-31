@@ -26,6 +26,38 @@ class RealOs{
  }
 }
 
+// Keystore giả giữ khóa trong RAM. Keystore thật chỉ thử được trên điện thoại.
+object FakeKeys{
+ val keys=java.util.concurrent.ConcurrentHashMap<String,java.security.Key>()
+ class Store:java.security.KeyStoreSpi(){
+  override fun engineGetKey(a:String,p:CharArray?)=keys[a]
+  override fun engineLoad(i:InputStream?,p:CharArray?){}
+  override fun engineContainsAlias(a:String)=keys.containsKey(a)
+  override fun engineAliases()=Collections.enumeration(keys.keys)
+  override fun engineSize()=keys.size
+  override fun engineIsKeyEntry(a:String)=keys.containsKey(a)
+  override fun engineIsCertificateEntry(a:String)=false
+  override fun engineGetCertificateChain(a:String):Array<java.security.cert.Certificate>?=null
+  override fun engineGetCertificate(a:String):java.security.cert.Certificate?=null
+  override fun engineGetCreationDate(a:String):java.util.Date?=null
+  override fun engineSetKeyEntry(a:String,k:java.security.Key,p:CharArray?,c:Array<out java.security.cert.Certificate>?){}
+  override fun engineSetKeyEntry(a:String,k:ByteArray?,c:Array<out java.security.cert.Certificate>?){}
+  override fun engineSetCertificateEntry(a:String?,c:java.security.cert.Certificate?){}
+  override fun engineDeleteEntry(a:String){keys.remove(a)}
+  override fun engineGetCertificateAlias(c:java.security.cert.Certificate?):String?=null
+  override fun engineStore(s:OutputStream?,p:CharArray?){}
+ }
+ class Aes:javax.crypto.KeyGeneratorSpi(){
+  private var alias=""
+  override fun engineInit(r:java.security.SecureRandom?){}
+  override fun engineInit(n:Int,r:java.security.SecureRandom?){}
+  override fun engineInit(p:java.security.spec.AlgorithmParameterSpec,r:java.security.SecureRandom?){alias=(p as android.security.keystore.KeyGenParameterSpec).keystoreAlias}
+  override fun engineGenerateKey():javax.crypto.SecretKey=javax.crypto.spec.SecretKeySpec(ByteArray(32).also{java.security.SecureRandom().nextBytes(it)},"AES").also{keys[alias]=it}
+ }
+ fun install(){if(java.security.Security.getProvider("AndroidKeyStore")==null)java.security.Security.addProvider(object:java.security.Provider("AndroidKeyStore",1.0,""){init{
+  put("KeyStore.AndroidKeyStore",Store::class.java.name);put("KeyGenerator.AES",Aes::class.java.name)}})}
+}
+
 // Lái app qua Bridge như giao diện thật, ghi lại mọi thứ app phát ra và so với tests/golden.
 // Ghi lại mốc: GOLDEN=write scripts/test.sh main
 @RunWith(RobolectricTestRunner::class)
@@ -70,12 +102,13 @@ class TestMain{
   note(">> $a "+obj(*p));app.Bridge().post(obj("a" to a,*p).toString())
   if(wait)settle()
  }
- fun dialog(yes:Boolean){
+ fun dialog(yes:Boolean)=dialog(if(yes)DialogInterface.BUTTON_POSITIVE else DialogInterface.BUTTON_NEGATIVE)
+ fun dialog(button:Int){
   var d:AlertDialog?=null
   pump{d=ShadowAlertDialog.getLatestAlertDialog();d?.isShowing==true}
   val s=shadowOf(d)
   note("DIALOG ${s.title} | ${s.message.length} | ${s.message.toString().take(200)} | ${s.message.toString().takeLast(20)}")
-  d!!.getButton(if(yes)DialogInterface.BUTTON_POSITIVE else DialogInterface.BUTTON_NEGATIVE).performClick()
+  d!!.getButton(button).performClick()
  }
  fun intent(){
   val i=shadowOf(app).nextStartedActivityForResult
@@ -130,10 +163,12 @@ class TestMain{
   post("save","url" to "https://a.b/v1","model" to "z","clear" to true);note("KEY ${app.key}")
   key();prefs()
   post("language","lang" to "en","reply" to "mic");post("language","lang" to "fr")
-  val p=arrayOf<Pair<String,Any?>>("profile" to " Kaiser ","ask" to false,"keep" to true,"skills" to true,"guide" to true,"small" to true,"eco" to false)
-  post("prefs",*p,wait=false);dialog(false);settle();prefs()
-  post("prefs",*p,wait=false);dialog(true);settle();prefs()
-  post("prefs","profile" to "x".repeat(801),"ask" to true,"keep" to false,"skills" to false,"guide" to false)
+  val p=arrayOf<Pair<String,Any?>>("profile" to " Kaiser ","keep" to true,"skills" to true,"guide" to true,"small" to true,"eco" to false)
+  post("prefs",*p);prefs()
+  post("perm","mode" to "full",wait=false);dialog(false);settle();prefs()
+  post("perm","mode" to "full",wait=false);dialog(true);settle();prefs()
+  post("perm","mode" to "turn");prefs();post("perm","mode" to "ask");post("perm","mode" to "lạ")
+  post("prefs","profile" to "x".repeat(801),"keep" to false,"skills" to false,"guide" to false)
   post("factory")
  }
  @Test fun chat(){
@@ -156,13 +191,66 @@ class TestMain{
  @Test fun customServerWithoutApproval(){
   boot();debian();post("ready")
   post("save","url" to "https://a.b/v1","model" to "m1","key" to "K2")
-  post("prefs","profile" to "Hồ sơ","ask" to false,"keep" to false,"skills" to true,"guide" to true,"small" to true,"eco" to false,wait=false);dialog(true);settle()
+  post("prefs","profile" to "Hồ sơ","keep" to false,"skills" to true,"guide" to true,"small" to true,"eco" to false)
+  post("perm","mode" to "full",wait=false);dialog(true);settle()
   post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").readText())
   key();post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").exists())
  }
+ // Server SSH thật chạy ở máy này, PRoot và Keystore giả.
+ @Test fun servers(){
+  FakeKeys.install()
+  val keys=Files.createTempDirectory("ssh").toFile()
+  val py=ProcessBuilder("uv","run","-q","--no-project","--with","asyncssh","--with","bcrypt","python","tests/ssh_server.py",keys.path).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+  val ports=py.inputStream.bufferedReader().readLine().split(" ").map{it.toInt()}
+  fun safe(){for(i in trace.indices)trace[i]=ports.foldIndexed(trace[i]){n,t,p->t.replace("$p","<PORT$n>")}.replace(Regex("SHA256:[A-Za-z0-9+/\\\\]{43}"),"SHA256:<VÂN TAY>").replace(Regex("\"key\":\"-----[^\"]*\""),"\"key\":\"<KHÓA>\"")
+   Assert.assertFalse("Lộ mật khẩu",trace.any{!it.startsWith(">> serverSave")&&("MatKhau" in it||"PRIVATE KEY" in it)})}
+  fun save(vararg p:Pair<String,Any?>)=post("serverSave",*p)
+  fun ssh(vararg c:JSONObject)=post("send","msg" to "ssh "+JSONArray(c.toList()),wait=false)
+  fun run(n:Int,c:String,vararg p:Pair<String,Any?>)=obj("server" to n,"command" to c,*p)
+  val once=DialogInterface.BUTTON_POSITIVE;val turn=DialogInterface.BUTTON_NEUTRAL;val no=DialogInterface.BUTTON_NEGATIVE
+  try{
+   boot();debian();post("ready");key()
+   val a=arrayOf<Pair<String,Any?>>("host" to "127.0.0.1","port" to ports[0],"user" to "demo","kind" to "password")
+   save("label" to "Tạm",*a,"password" to "MatKhau-xyz789");save("label" to "Công ty",*a,"password" to "MatKhau-xyz789","note" to "source /var/www")
+   save("label" to "công ty",*a,"password" to "x");save("label" to "Không mật khẩu",*a);save("label" to "Xấu","host" to "-oProxy","user" to "u","kind" to "password","password" to "x")
+   save("label" to "Khóa","host" to "127.0.0.1","port" to ports[2],"user" to "demo","kind" to "key","key" to File(keys,"locked").readText(),"passphrase" to "mo-khoa")
+   save("n" to 2,"label" to "Công ty","host" to "khac.vn","port" to 22,"user" to "demo","kind" to "password","password" to "")
+   post("serverDelete","n" to 1,wait=false);dialog(true);settle()
+   Assert.assertFalse("prefs lộ mật khẩu",app.prefs.all.toString().let{"MatKhau" in it||"PRIVATE KEY" in it})
+   for((i,t) in listOf(File(keys,"rsa").readText(),"không phải khóa","x".repeat(70000)).withIndex()){
+    val u=Uri.parse("content://t/k$i");shadowOf(app.contentResolver).registerInputStream(u,ByteArrayInputStream(t.toByteArray()));result(6,Intent().setData(u));settle()
+    if(i==0){Assert.assertTrue("PRIVATE KEY" in trace.last());trace[trace.size-1]="KHÓA vào form"}
+   }
+   note("— thử đăng nhập: từ chối vân tay, rồi đồng ý")
+   post("serverTest","n" to 2,wait=false);dialog(no);settle();post("serverTest","n" to 2,wait=false);dialog(once);settle();post("serverTest","n" to 2)
+   note("— một lần, rồi từ chối")
+   ssh(run(2,"printf Mat; echo Khau-xyz789; exit 3"),run(2,"rm -rf /"),run(1,"id"),run(2,"x".repeat(8001)));dialog(once);dialog(no);settle()
+   note("— hết lượt cho mẫu 2 không lan sang lệnh trên máy và mẫu 3")
+   ssh(run(2,"echo 1"),run(2,"echo 2"),obj("command" to "ls"),run(3,"echo 3"),run(2,"echo 4"));dialog(turn);dialog(no);dialog(no);settle()
+   note("— lượt sau hỏi lại");ssh(run(2,"echo 5"));dialog(no);settle()
+   note("— cho phép hết lượt tới, mẫu 3 vẫn hỏi vân tay");post("perm","mode" to "turn")
+   ssh(run(3,"echo 6"),obj("command" to "ls"),run(3,"echo 7"));dialog(once);settle()
+   ssh(run(3,"echo 8"));dialog(no);settle()
+   note("— toàn quyền, tải lên và tải về");post("perm","mode" to "full",wait=false);dialog(true);settle()
+   File(app.work,"gui.txt").writeText("nội dung")
+   ssh(run(2,"cat","stdin_file" to "/work/gui.txt","stdout_file" to "/work/nhan.txt"),run(2,"cat","stdout_file" to "nhan.txt"),run(2,"cat","stdin_file" to "../etc/x"),run(2,"cat","stdout_file" to "/etc/x"),run(2,"sleep 9","timeout" to 1,"stdout_file" to "cham.txt"));settle()
+   note("NHẬN "+File(app.work,"nhan.txt").readText()+" "+app.work.list()!!.sorted())
+   note("— dừng giữa lệnh");ssh(run(2,"sleep 30"));pump{trace.last().contains("Đang chạy trên")};Thread.sleep(400);post("stop")
+   Assert.assertTrue(app.links.isEmpty())
+   note("— khóa server đổi");
+   val row=app.server(2)!!;val k=java.util.Base64.getDecoder().decode(row.getString("hostKey"));k[k.size-1]=(k.last()+1).toByte()
+   app.prefs.edit().putString("servers",JSONArray(listOf(row.put("hostKey",java.util.Base64.getEncoder().encodeToString(k)))).toString()).commit()
+   post("serverTest","n" to 2)
+   save("n" to 2,"label" to "Công ty",*a,"password" to "","forget" to true);post("serverTest","n" to 2,wait=false);dialog(once);settle()
+  }finally{
+   py.outputStream.close();py.waitFor()
+   File(app.filesDir,"proot.log").let{if(it.exists()){val t=it.readText();Assert.assertFalse("Pi thấy mật khẩu","MatKhau" in t);trace.addAll(t.lines().filter{it.startsWith("IN ")||"SERVERS" in it}.map{it.replace(Regex("^ARGS.*(SERVERS=.*?)\", \"PROVIDER.*"),"$1")});it.delete()}}
+   safe()
+  }
+ }
  @Test fun warmProcess(){
   boot();debian();post("ready");key()
-  post("prefs","profile" to "","ask" to true,"keep" to true,"skills" to false,"guide" to false)
+  post("prefs","profile" to "","keep" to true,"skills" to false,"guide" to false)
   post("send","msg" to "một");note("WARM ${app.idle!=null}")
   post("send","msg" to "hai");post("release");note("WARM ${app.idle!=null}")
   post("send","msg" to "ba");val p=app.idle!!.p;control.pause().stop();pump{!p.isAlive};note("WARM ${app.idle!=null}")

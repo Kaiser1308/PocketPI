@@ -15,10 +15,13 @@ Nguồn: bản bàn giao 0.7 và trao đổi ngày 31/12/2026. Ý mới của an
 - Chỉ xin quyền thư mục anh chọn, không xin toàn bộ bộ nhớ.
 - Android chặn việc gì thì nói thẳng, không tìm cách vượt quyền.
 
+## Quyền
+Ba mức, áp dụng cho cả lệnh trên điện thoại lẫn SSH: hỏi từng lệnh (mặc định), cho phép hết lượt, toàn quyền. Vân tay server lạ thì luôn hỏi.
+
 ## Không làm
 Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, cron, chạy nền, điều khiển màn hình, chợ tiện ích, thú cưng, máy chủ đám mây.
 
-**SSH:** bản bàn giao xếp vào "không làm". Sau đó anh nêu nhu cầu nhờ agent SSH vào server để xem source, nên SSH **qua chat** đã vào lộ trình. Màn hình terminal SSH vẫn không làm.
+**SSH:** bản bàn giao xếp vào "không làm". Sau đó anh nêu nhu cầu nhờ agent SSH vào server để xem source, nên có SSH **qua chat** từ 0.9: anh lưu mẫu server trong app, bảo Pi dùng mẫu nào. Màn hình terminal SSH vẫn không làm.
 
 ## Kỹ thuật
 | Chọn | Lý do |
@@ -27,6 +30,7 @@ Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, 
 | PRoot + Debian | Có `apt` và công cụ Linux mà không cần root |
 | WebView cục bộ | Bản đầu định dùng Jetpack Compose, thực tế làm WebView |
 | Không có máy chủ localhost | App nói chuyện với Pi qua stdin/stdout |
+| App tự kết nối SSH bằng JSch | Mật khẩu và khóa không vào Debian, Pi không đọc được |
 | TinyASR trên máy | Giọng nói không rời điện thoại |
 | Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
 

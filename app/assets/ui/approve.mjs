@@ -16,6 +16,7 @@ function hidden(path){
 export default function register(pi) {
  pi.on("tool_call",async (event,ctx)=>{
   if(event.toolName==="read")return hidden(event.input?.path??event.input?.file_path??"")?{block:true,reason:"Không được đọc /proc, /dev, /sys."}:undefined;
+  if(event.toolName==="ssh")return; // app tự hỏi, có hiện server
   const label=event.toolName==="bash"?"Chạy lệnh":event.toolName==="write"?"Ghi tệp":"Sửa tệp";
   const detail=event.input?.command||JSON.stringify(event.input,null,2);
   if(!ctx.hasUI || !await ctx.ui.confirm(label,detail))

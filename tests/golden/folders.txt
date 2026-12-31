@@ -1,25 +1,25 @@
 >> ready {}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 {"type":"history","v":[]}
 {"type":"history","v":[]}
 >> folder {"write":true}
 INTENT 3 android.intent.action.OPEN_DOCUMENT_TREE null 67 null [readOnly=false]
-{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[{"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","name":"primary:Tài liệu","write":true}]}}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[{"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","name":"primary:Tài liệu","write":true}]}}
 >> options {}
-{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[{"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","name":"primary:Tài liệu","write":true}]}}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[{"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","name":"primary:Tài liệu","write":true}]}}
 >> tree {"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u"}
 {"type":"tree","v":{"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","name":"primary:Tài liệu","items":[{"doc":"d1","name":"ten.txt"}]}}
 >> tree {"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","doc":"d1"}
 {"type":"busy","v":true}
 {"type":"attach","v":"ten.txt"}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 FILES [ten.txt:3]
 >> tree {"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","path":"ten.txt"}
 DIALOG Xuất bản sao? | 26 | ten.txt → primary:Tài liệu | t → primary:Tài liệu
 >> tree {"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","path":"..\/etc"}
 {"type":"toast","v":"Đường dẫn không hợp lệ"}
 >> tree {"uri":"content:\/\/t.docs\/tree\/primary%3AT%C3%A0i%20li%E1%BB%87u","forget":true}
-{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
 >> tree {"uri":"content:\/\/la"}
 {"type":"toast","v":"Collection contains no element matching the predicate."}

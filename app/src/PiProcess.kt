@@ -37,11 +37,12 @@ fun Main.job(chat:Boolean=false,fn:()->Unit){
   try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
   finally{
    runCatching{proc?.let{kill(it)}};proc=null
+   closeLinks();if(chat)grants.clear()
    runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");emit("busy",false);config()}
   }
  }
 }
-fun Main.stopRun(){cancel=true;state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
+fun Main.stopRun(){cancel=true;grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
 // Phải dùng SIGABRT (6) để PRoot dọn hết tiến trình con. PRoot bỏ qua SIGTERM, SIGQUIT bị máy ảo Java chặn
 // và tiến trình con thừa hưởng, còn SIGKILL thì bỏ lại Node chạy ngầm.
 fun Main.kill(p:Process){
@@ -67,28 +68,38 @@ fun Main.awaitRetired(){
  check(!old.isAlive){"Tiến trình trước chưa dừng; thử lại sau."}
  synchronized(this){if(retiring===old)retiring=null}
 }
-fun Main.approve(o:JSONObject):Boolean{
- val result=java.util.concurrent.ArrayBlockingQueue<Boolean>(1)
+// scope: "local" cho lệnh trên điện thoại, "ssh<số>" cho từng server.
+fun Main.approve(title:String,text:String,scope:String):Boolean{
+ if(full||"all" in grants||scope in grants)return !cancel
+ val r=question(title,text,true)
+ if(r==2)grants.add(scope)
+ return r!=0
+}
+// 0: từ chối, 1: đồng ý một lần, 2: đồng ý hết lượt.
+fun Main.question(title:String,text:String,turn:Boolean):Int{
+ val result=java.util.concurrent.ArrayBlockingQueue<Int>(1)
  var dialog:AlertDialog?=null
+ val owner=proc
  runOnUiThread{
   if(!isDestroyed&&!isFinishing&&!cancel){
-   val text=o.optString("message")
-   dialog=AlertDialog.Builder(this).setTitle("Cho phép "+o.optString("title").lowercase()+"?").setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
-     .setNegativeButton("Từ chối"){_,_->result.offer(false)}.setPositiveButton("Một lần"){_,_->result.offer(true)}.setOnCancelListener{result.offer(false)}.show()
+   val b=AlertDialog.Builder(this).setTitle(title).setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
+     .setNegativeButton("Từ chối"){_,_->result.offer(0)}.setPositiveButton(if(turn)"Một lần" else "Đồng ý"){_,_->result.offer(1)}.setOnCancelListener{result.offer(0)}
+   if(turn)b.setNeutralButton("Hết lượt này"){_,_->result.offer(2)}
+   dialog=b.show()
   }
  }
  state("Chờ anh xác nhận…")
  try{
   val until=android.os.SystemClock.elapsedRealtime()+120000
-  while(!cancel&&proc?.isAlive==true&&android.os.SystemClock.elapsedRealtime()<until){
+  while(!cancel&&(owner==null||owner.isAlive)&&android.os.SystemClock.elapsedRealtime()<until){
    val r=result.poll(300,TimeUnit.MILLISECONDS);if(r!=null)return r
   }
-  return false
+  return 0
  }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
 }
 // Chép script khởi động từ APK vào Debian nếu khác bản đang có.
 fun Main.copyBootFiles(){
- for(name in listOf("start","guard2.cjs","approve.mjs","pocket-install")){
+ for(name in listOf("start","guard2.cjs","approve.mjs","ssh.mjs","pocket-install")){
   val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
   require(f.canonicalFile==f.absoluteFile)
   val bytes=assets.open("ui/$name").use{it.readBytes()}
@@ -123,7 +134,7 @@ fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  val tmp=File(cacheDir,"proot");tmp.mkdirs()
  val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
  for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
- args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","ASK="+if(ask)"1" else "0","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
+ args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","SERVERS="+(if(action=="chat")serversForPi().let{if(it.length()==0)"" else it.toString()} else ""),"PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
  val pb=ProcessBuilder(args).directory(filesDir)
  pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
@@ -137,7 +148,6 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  var changed=false
  var startup=0L
  fun snapshot(){if(before==null)before=runCatching{scan()}.getOrDefault(emptyMap())}
- if(!test&&!ask)snapshot()
  var lastAt=0L
  var context:JSONObject?=null
  if(test&&!update)say("Kiểm tra offline · Debian ARM64")
@@ -161,7 +171,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  check(!cancel)
  val p=warm?.p?:pb.start();proc=p;check(!cancel)
  val err=StringBuffer()
- val gate=java.util.concurrent.CountDownLatch(if(warm==null&&ask&&!update)1 else 0)
+ val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
  val deadline=thread(isDaemon=true){try{if(!p.waitFor(if(test&&!update)120L else 600L,TimeUnit.SECONDS)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
  if(update){
@@ -191,7 +201,12 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
    if(o.optString("type")!="message_update")flushText()
    when(o.optString("type")){
     "extension_ui_request"->{
-     val permit=o.optString("method")=="confirm"&&approve(o)
+     if(o.optString("method")=="input"&&o.optString("title")=="pocket-ssh"){
+      val answer=sshCall(o.optString("placeholder")){snapshot();changed=true}
+      if(!cancel)command(obj("type" to "extension_ui_response","id" to o.getString("id"),"value" to answer.toString()))
+      continue
+     }
+     val permit=o.optString("method")=="confirm"&&approve("Cho phép "+o.optString("title").lowercase()+"?",o.optString("message"),"local")
      if(permit){snapshot();changed=true}
      command(obj("type" to "extension_ui_response","id" to o.getString("id"),"confirmed" to permit,"cancelled" to !permit))
     }
@@ -210,7 +225,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
       command(JSONObject().put("id","run").put("type","prompt").put("message",msg))
      }
     }
-    "tool_execution_start"->{if(o.optString("toolName")!="read")changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
+    "tool_execution_start"->{if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
     "tool_execution_end"->emit("result",obj("id" to o.optString("toolCallId"),"failed" to o.optBoolean("isError"),"out" to (o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"").take(6000)))
     "message_update"->{val v=o.optJSONObject("assistantMessageEvent");if(v?.optString("type")=="text_delta"){partial.append(v.optString("delta"));if(partial.length>=512||android.os.SystemClock.elapsedRealtime()-lastFlush>=60)flushText()}}
     "message_end"->{val m=o.optJSONObject("message")

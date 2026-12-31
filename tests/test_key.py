@@ -5,7 +5,7 @@ base=pathlib.Path.cwd()
 start=(base/'app/assets/ui/start').read_text().replace('/root/','$HOME/').replace('/opt/pocket/',str(base/'app/assets/ui')+'/').replace('/opt/pi/node_modules/',str(base/'.runtime/opt/pi/node_modules')+'/')
 # Đúng giá trị app ghi vào models.json, lấy từ mốc của test main.
 api_key=re.search(r'"apiKey":"([^"]+)"',(base/'tests/golden/customServerWithoutApproval.txt').read_text())[1]
-def run(provider,ask,calls):
+def run(provider,calls):
  """calls: danh sách (công cụ, tham số). Trả về kết quả từng công cụ, các lần bị hỏi, và nơi thấy key."""
  bodies=[];auth=[]
  class H(http.server.BaseHTTPRequestHandler):
@@ -23,7 +23,7 @@ def run(provider,ask,calls):
  url=f'http://127.0.0.1:{s.server_port}/v1'
  conf={'baseUrl':url} if provider=='deepseek' else {'baseUrl':url,'api':'openai-completions','apiKey':api_key,'models':[{'id':'offline-model'}]}
  json.dump({'providers':{provider:conf}},open(agent+'/models.json','w'))
- env={'PATH':os.environ['PATH'],'HOME':home,'PI_CODING_AGENT_DIR':agent,'PROVIDER':provider,'MODEL':'deepseek-flash' if provider=='deepseek' else 'offline-model','PI_SKIP_VERSION_CHECK':'1','ASK':ask}
+ env={'PATH':os.environ['PATH'],'HOME':home,'PI_CODING_AGENT_DIR':agent,'PROVIDER':provider,'MODEL':'deepseek-flash' if provider=='deepseek' else 'offline-model','PI_SKIP_VERSION_CHECK':'1'}
  p=subprocess.Popen(['bash','-c',start,'bash','chat','pocket'],text=True,stdin=-1,stdout=-1,stderr=subprocess.DEVNULL,env=env,cwd=home+'/work')
  print(KEY,file=p.stdin);print('{"type":"prompt","message":"Test"}',file=p.stdin,flush=True)
  out=[];asked=0
@@ -43,15 +43,13 @@ reads=[('read',{'path':p}) for p in ['/proc/self/environ','/work/../proc/self/en
 bash=[('bash',{'command':c}) for c in ['env','cat /proc/$PPID/environ | tr "\\0" "\\n"','cat /proc/$PPID/cmdline','cat <&3; true']]
 bad=[]
 for provider in ('pocketcustom','deepseek'):
- out,asked,leaks=run(provider,'1',reads+bash)
+ out,asked,leaks=run(provider,reads+bash)
  if leaks:bad.append((provider,'hỏi trước',leaks))
  for c,(err,_) in zip(reads,out):
   if not err:bad.append((provider,'read không bị chặn',c))
  if asked!=len(bash):bad.append((provider,'số lần hỏi',asked))
-out,_,leaks=run('pocketcustom','0',reads+bash)
-if leaks:bad.append(('không hỏi trước',leaks))
 # read bình thường vẫn phải chạy, không hỏi
-out,asked,_=run('pocketcustom','1',[('read',{'path':str(base/'README.md')}),('read',{'path':'khong-co.txt'})])
+out,asked,_=run('pocketcustom',[('read',{'path':str(base/'README.md')}),('read',{'path':'khong-co.txt'})])
 if out[0][0] or 'PocketPi' not in out[0][1] or asked:bad.append(('read bình thường hỏng',out,asked))
 for b in bad:print('LỘ',b)
 assert not bad

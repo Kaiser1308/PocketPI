@@ -17,7 +17,7 @@ if mode=='update':
  print('npm chatter');print('npm warn something',file=sys.stderr)
  if not bad:print('UPDATED=9.9.9')
  sys.exit(3 if bad else 0)
-if 'ASK=1' in a:print('POCKET_GATE_READY',file=sys.stderr,flush=True)
+print('POCKET_GATE_READY',file=sys.stderr,flush=True)
 if mode=='test':
  print('12.0',flush=True);open(home+'/work/PocketPi-demo.xlsx','w').write('x')
 else:log.write('KEY '+sys.stdin.readline())
@@ -47,5 +47,10 @@ while True:
    out(type='tool_execution_end',toolCallId='c1',isError=not r['confirmed'],result=dict(content=[dict(type='text',text='y'*7000)]))
    out(type='extension_ui_request',id='u2',method='input',title='?')
    read()
+  if t.startswith('ssh '):
+   for i,c in enumerate(json.loads(t[4:])):
+    if 'server' in c:out(type='extension_ui_request',id=f's{i}',method='input',title='pocket-ssh',placeholder=json.dumps(c))
+    else:out(type='extension_ui_request',id=f's{i}',method='confirm',title='Chạy lệnh',message=c['command'])
+    read()
   out(type='message_update',assistantMessageEvent=dict(type='text_delta',delta='Xin '+'z'*600))
   end('Xin chào');out(type='agent_settled')

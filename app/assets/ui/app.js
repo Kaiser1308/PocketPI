@@ -10,14 +10,14 @@ function systemView(v){
   const l=el('label','switch'),c=el('input');c.type='checkbox';c.id='sys-'+k;c.checked=v[k];l.append(c,document.createTextNode(title));panel.append(l)
  }
  label('Quyền và hiệu năng')
- option('ask','Hỏi trước mỗi lệnh Bash, ghi hoặc sửa file')
+ panel.append(btn('Quyền của Pi','shield',permView),btn('Server SSH đã lưu','server',()=>post('servers')))
  option('eco','Tiết kiệm token · Rút gọn hướng dẫn mặc định')
  option('small','Ưu tiên ít RAM · Có thể khởi động chậm hơn')
  option('keep','Giữ Pi 60 giây khi app đang mở')
  option('guide','Đọc AGENTS.md khi khởi động')
  option('skills','Nạp Skills đã cài')
  panel.append(btn('Lưu hồ sơ và tùy chọn','check',()=>{
-  let values={profile:text.value};for(let k of ['ask','keep','guide','skills','eco','small'])values[k]=id('sys-'+k).checked
+  let values={profile:text.value};for(let k of ['keep','guide','skills','eco','small'])values[k]=id('sys-'+k).checked
   post('prefs',values)
  },'primary'))
  label('Hướng dẫn và kỹ năng')
@@ -40,6 +40,56 @@ function systemView(v){
  label('Sao lưu Debian')
  panel.append(el('p','','Bao gồm thư viện, file và hội thoại. Bản sao không mã hóa, có thể chứa thông tin riêng tư. Không gồm key trong Keystore hoặc hồ sơ app.'),btn('Tạo bản sao .pp4','download',()=>post('backup')),btn('Phục hồi từ bản sao','archive-restore',()=>post('restore')))
 
+}
+const perms={ask:['Hỏi từng lệnh','shield','Mỗi lệnh, ghi hoặc sửa tệp đều chờ anh đồng ý. Trong hộp hỏi có nút Hết lượt này.'],
+ turn:['Cho phép hết lượt tới','shield-check','Lượt chat tới chạy không hỏi, trên điện thoại và mọi server đã lưu. Xong lượt thì hỏi lại.'],
+ full:['Toàn quyền','shield-alert','Không hỏi nữa cho tới khi anh tắt, kể cả lệnh sửa và xóa trên server.']}
+function permView(){
+ if(busy)return toast('Hãy chờ Pi hoàn tất')
+ sheet('Quyền của Pi')
+ for(const [mode,[name,icon,help]] of Object.entries(perms))panel.append(btn(name,icon,()=>{closePanel();post('perm',{mode})},(cfg.perm||'ask')===mode?'active':''),el('p','',help))
+ panel.append(el('p','','Server kết nối lần đầu luôn hỏi vân tay, kể cả khi toàn quyền.'))
+}
+function serversView(list){
+ sheet('Server SSH đã lưu')
+ panel.append(el('p','',list.length?'Nói với Pi, ví dụ: “dùng mẫu '+list[0].n+' xem log hôm nay”.':'Lưu server một lần, sau đó bảo Pi dùng mẫu nào.'))
+ for(const s of list){
+  const b=btn('','server',()=>serverForm(s)),t=b.querySelector('span');t.textContent='Mẫu '+s.n+' · '+s.label;t.append(el('small','',s.user+'@'+s.host+(s.port===22?'':':'+s.port)));b.classList.add('server');panel.append(b)
+ }
+ panel.append(btn('Thêm server','plus',()=>serverForm(),'primary'),el('p','','Pi thấy tên, địa chỉ, tài khoản và ghi chú, không thấy mật khẩu hay khóa. Lệnh và kết quả vẫn được gửi tới nhà cung cấp AI.'))
+}
+function serverForm(s){
+ sheet(s?'Mẫu '+s.n:'Thêm server')
+ const f={}
+ function field(k,title,value='',type='text',hint=''){
+  const l=el('label','',title),i=el(type==='area'?'textarea':'input');if(type==='area'){i.className='editor';i.rows=4}else i.type=type
+  i.id='sv-'+k;i.value=value;i.placeholder=hint;i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;l.append(i);panel.append(l);f[k]=i;return l
+ }
+ field('label','Tên mẫu',s?.label,'text','Server công ty')
+ field('host','Địa chỉ',s?.host,'text','192.0.2.10 hoặc ten-mien.vn')
+ field('port','Cổng',s?.port||22);f.port.inputMode='numeric'
+ field('user','Tài khoản',s?.user,'text','deploy')
+ const kl=el('label','','Đăng nhập bằng'),kind=el('select');kind.id='sv-kind'
+ for(const [v,t] of [['password','Mật khẩu'],['key','Khóa SSH riêng']]){const o=el('option','',t);o.value=v;kind.append(o)}
+ kind.value=s?.kind||'password';kl.append(kind);panel.append(kl)
+ const pw=field('password','Mật khẩu','','password'),keyBox=el('div');panel.append(keyBox)
+ const k=field('key','Nội dung khóa','','area'),ph=field('passphrase','Mật khẩu của khóa, nếu có','','password')
+ keyBox.append(k,btn('Chọn tệp khóa','file-plus',()=>post('keyFile')),ph)
+ const keep=()=>{pw.hidden=kind.value!=='password';keyBox.hidden=kind.value!=='key'
+  const same=s&&s.kind===kind.value&&s.host===f.host.value.trim()&&String(s.port)===f.port.value.trim()&&s.user===f.user.value.trim()
+  f.password.placeholder=f.key.placeholder=same?'Đã lưu · bỏ trống để giữ':'Nhập mới'}
+ kind.onchange=f.host.oninput=f.port.oninput=f.user.oninput=keep;keep()
+ field('note','Ghi chú cho Pi',s?.note,'text','Source ở /var/www/abc');f.note.maxLength=500
+ let forget
+ if(s?.trusted){const l=el('label','switch');forget=el('input');forget.type='checkbox';forget.id='sv-forget';l.append(forget,document.createTextNode('Quên khóa server (khi server vừa cài lại)'));panel.append(l)}
+ panel.append(btn('Lưu mẫu','check',()=>{
+  const v={kind:kind.value,forget:!!forget?.checked};if(s)v.n=s.n
+  for(const n of ['label','host','port','user','note'])v[n]=f[n].value
+  if(kind.value==='password')v.password=f.password.value;else{v.key=f.key.value;v.passphrase=f.passphrase.value}
+  post('serverSave',v)
+ },'primary'))
+ if(s)panel.append(btn('Thử đăng nhập','activity',()=>{closePanel();post('serverTest',{n:s.n})}),btn('Xóa mẫu','trash-2',()=>post('serverDelete',{n:s.n})))
+ panel.append(btn('Quay lại danh sách','corner-left-up',()=>post('servers')))
 }
 function networkView(v){
  sheet('Thông tin mạng Android')
@@ -110,16 +160,16 @@ function settings(){
  provider.onchange=()=>{id('secret').value='';toggle()};id('url').oninput=toggle;toggle()
  panel.append(btn('Lưu cấu hình','check',()=>post('save',{url:provider.selectedIndex===2?id('url').value:ds,model:ids[provider.selectedIndex]||id('mid').value,key:id('secret').value,save:id('save').checked}),'primary'))
  if(cfg.has)panel.append(btn('Xóa key','key-round',()=>post('save',{url:cfg.url,model:cfg.model,clear:true})))
- panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Thông tin mạng Android','activity',()=>post('network')))
+ panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Thông tin mạng Android','activity',()=>post('network')))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','','PocketPi 0.8 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','','PocketPi 0.9 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function fresh(){if(!busy){closePanel();post('new')}}
 function sessions(rows){
  sheet('PocketPi',true)
- panel.append(btn('Trò chuyện mới','square-pen',fresh),btn('Không gian làm việc','folder',()=>post('files')),btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Cài đặt','settings-2',settings),el('p','','LỊCH SỬ'))
+ panel.append(btn('Trò chuyện mới','square-pen',fresh),btn('Không gian làm việc','folder',()=>post('files')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Cài đặt','settings-2',settings),el('p','','LỊCH SỬ'))
  rows.forEach(r=>panel.append(btn(r.title,'message-square',()=>{closePanel();post('select',{id:r.id})},cfg.sid===r.id?'active':'')))
 
 }
@@ -144,6 +194,7 @@ let group=null, started=0, timerRun, statusText='',turnTokens=0,turnCost=0
 function explain(v){
  let a={}
  try{a=typeof v.args==='string'?JSON.parse(v.args):v.args||{}}catch{}
+ if(v.name==='ssh')return 'SSH mẫu '+(a.server??'?')+' · '+(a.command||'').trim().split('\n')[0].slice(0,60)
  const path=(a.path||a.file_path||'').split('/').pop(), cmd=(a.command||'').trim()
  if(v.name==='read')return 'Đọc '+(path||'tệp')
  if(v.name==='write')return 'Ghi '+(path||'tệp')
@@ -267,10 +318,12 @@ document.addEventListener('visibilitychange',()=>{
 function receive({type,v}){
  switch(type){
  case 'voice':onVoice(v);break
- case 'config':id('language').textContent=(v.speech||'vi').toUpperCase();if(cfg.sid&&cfg.sid!==v.sid){attached=[];chips();box.value='';resize()}cfg=v;id('model').textContent=({'deepseek-flash':'DeepSeek Flash','deepseek-v4-pro':'DeepSeek V4 Pro'})[v.model]||v.model;break
+ case 'config':id('language').textContent=(v.speech||'vi').toUpperCase();if(cfg.sid&&cfg.sid!==v.sid){attached=[];chips();box.value='';resize()}cfg=v;id('model').textContent=({'deepseek-flash':'DeepSeek Flash','deepseek-v4-pro':'DeepSeek V4 Pro'})[v.model]||v.model;setPerm();break
  case 'options':if(treeExport)chooseDest(v);else systemView(v);break
  case 'network':networkView(v);break
  case 'tree':folderView(v);break
+ case 'servers':serversView(v);break
+ case 'keyFile':if(id('sv-key'))id('sv-key').value=v;break
  case 'editor':editView(v);break
  case 'sessions':sessions(v);break
  case 'history':historyRows(v);break
@@ -281,7 +334,7 @@ function receive({type,v}){
  case 'rejected':busy=false;toast(v);break
  case 'notice':if(v.trim())append(el('div','notice',v.trim()));break
  case 'busy':
-  busy=v;id("mic").disabled=id("language").disabled=v;id('progress').hidden=!v;id('send').innerHTML=ico(v?'square':'arrow-up');clearInterval(timerRun)
+  busy=v;id("mic").disabled=id("language").disabled=id("perm").disabled=v;id('progress').hidden=!v;id('send').innerHTML=ico(v?'square':'arrow-up');clearInterval(timerRun)
   if(v){ticks=paid=0;resetTurn();started=performance.now();statusText='Đang chuẩn bị…';updateClock();if(!document.hidden)timerRun=setInterval(updateClock,1000)}
   else{if(live)answer('');endSteps();started=0;trimFeed()}
   break
@@ -293,6 +346,7 @@ function receive({type,v}){
  case 'answer':answer(v.text,v.usage,v.thought);break
  }
 }
+function setPerm(){const [name,icon]=perms[cfg.perm||'ask'],b=id('perm');b.innerHTML=ico(icon);b.dataset.mode=cfg.perm||'ask';b.setAttribute('aria-label','Quyền: '+name)}
 function resize(){box.style.height='auto';box.style.height=box.scrollHeight+'px'}
 function send(){
  if(voiceMode)return
@@ -303,7 +357,7 @@ function send(){
  append(el('div','user',msg));box.value='';box.blur();attached=[];chips();resize();bottom();busy=true;post('send',{msg})
 }
 id('menu').onclick=()=>post('list');id('profile').onclick=settings;id('folder').onclick=id('place').onclick=()=>post('files')
-id('fresh').onclick=fresh;id('shade').onclick=id('close').onclick=closePanel;id('add').onclick=pick;id('send').onclick=send
+id('perm').onclick=permView;id('fresh').onclick=fresh;id('shade').onclick=id('close').onclick=closePanel;id('add').onclick=pick;id('send').onclick=send
 box.oninput=resize
 document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{box.value=b.dataset.msg;resize();box.focus()})
 let voiceMode='',asr=null,voiceTimer=0,voiceID=0,audioBytes=0,modelReady=false
@@ -316,7 +370,7 @@ function setVoice(mode,label=''){
  mic.innerHTML=mode?ico('square'):micImage
  mic.disabled=busy||!!mode&&mode!=='listen'
  mic.setAttribute('aria-label',mode?'Dừng ghi âm':'Nhập giọng nói')
- for(let n of ['send','add','place','language','menu','profile','folder','fresh'])id(n).disabled=!!mode
+ for(let n of ['send','add','perm','place','language','menu','profile','folder','fresh'])id(n).disabled=!!mode
  box.readOnly=!!mode
 }
 function endVoice(message=''){

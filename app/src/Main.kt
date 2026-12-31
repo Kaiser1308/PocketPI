@@ -35,7 +35,7 @@ class Main:Activity(){
  }
  fun say(s:String)=emit("notice",s)
  fun state(s:String)=emit("status",s)
- fun config()=emit("config",obj("speech" to speech,"reply" to reply,"url" to url,"model" to model,"has" to key.isNotBlank(),"saved" to prefs.contains("secret"),"sid" to sid,"installed" to root.isDirectory,"partial" to partial()))
+ fun config()=emit("config",obj("speech" to speech,"reply" to reply,"url" to url,"model" to model,"has" to key.isNotBlank(),"saved" to prefs.contains("secret"),"sid" to sid,"installed" to root.isDirectory,"partial" to partial(),"perm" to if(full)"full" else if("all" in grants)"turn" else "ask"))
  fun good(id:String)=id=="pocket"||Regex("p[0-9]{13}").matches(id)
  fun newSession(){select("p"+System.currentTimeMillis())}
  fun select(id:String){
@@ -44,6 +44,9 @@ class Main:Activity(){
  fun confirm(title:String,msg:String,fn:()->Unit){
   AlertDialog.Builder(this).setTitle(title).setMessage(msg).setNegativeButton("Hủy",null).setPositiveButton("Đồng ý"){_,_->if(!busy)runCatching{fn()}.onFailure{emit("toast",it.message?:"Lỗi")}}.show()
  }
+ // Quyền chỉ có hiệu lực trong một lượt: "all", "local" hoặc "ssh<số>".
+ val grants:MutableSet<String> =java.util.concurrent.ConcurrentHashMap.newKeySet()
+ val links=mutableMapOf<Int,Pair<SshLink,String>>()
  @Volatile var idle:Warm?=null
  @Volatile var retiring:Process?=null
  val idleTimer=android.os.Handler(android.os.Looper.getMainLooper())
@@ -72,9 +75,19 @@ class Main:Activity(){
      "networkAccess"->networkAccess(o.getBoolean("enabled"))
      "prefs"->{
       val p=o.getString("profile").trim();require(p.length<=800)
-      val change={retire();prefs.edit().putString("profile",p).putBoolean("small",o.optBoolean("small")).putBoolean("eco",o.optBoolean("eco",true)).putBoolean("ask",o.getBoolean("ask")).putBoolean("keep",o.getBoolean("keep")).putBoolean("skills",o.getBoolean("skills")).putBoolean("guide",o.getBoolean("guide")).apply();emit("saved")}
-      if(ask&&!o.getBoolean("ask"))confirm("Tắt xác nhận?","Pi có thể chạy lệnh và sửa dữ liệu mà không hỏi.",change) else change()
+      val change={retire();prefs.edit().putString("profile",p).putBoolean("small",o.optBoolean("small")).putBoolean("eco",o.optBoolean("eco",true)).putBoolean("keep",o.getBoolean("keep")).putBoolean("skills",o.getBoolean("skills")).putBoolean("guide",o.getBoolean("guide")).apply();emit("saved")}
+      change()
      }
+     "perm"->{
+      val mode=o.getString("mode");require(mode in listOf("ask","turn","full"))
+      val change={grants.clear();if(mode=="turn")grants.add("all");prefs.edit().putString("perm",if(mode=="full")"full" else "ask").apply();config()}
+      if(mode=="full"&&!full)confirm("Bật toàn quyền?","Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt.",change) else change()
+     }
+     "servers"->showServers()
+     "serverSave"->saveServer(o)
+     "serverTest"->testServer(o.getInt("n"))
+     "serverDelete"->{val s=server(o.getInt("n"))?:error("Mẫu này không còn");confirm("Xóa mẫu "+s.getInt("n")+"?",s.getString("label")+"\nMật khẩu hoặc khóa đã lưu cũng bị xóa."){deleteServer(s.getInt("n"))}}
+     "keyFile"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),6)
      "editGuide"->editGuide(o)
      "folder"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(65 or if(o.optBoolean("write"))2 else 0).putExtra("readOnly",!o.optBoolean("write")).also{prefs.edit().putBoolean("writeTree",o.optBoolean("write")).apply()},3)
      "tree"->tree(o)
@@ -118,6 +131,13 @@ class Main:Activity(){
   }
   if(r==4&&u!=null){emit("saved");archive(u,false);return}
   if(r==5&&u!=null){confirm("Phục hồi toàn bộ môi trường?","Chỉ dùng bản sao chính anh đã tạo. Mã trong bản sao có thể chạy và đọc key. Debian, file và phiên hiện tại sẽ được thay bằng bản sao."){emit("saved");archive(u,true)};return}
+  if(r==6&&u!=null){
+   runCatching{
+    val b=contentResolver.openInputStream(u)!!.use{val a=ByteArray(65537);var n=0;while(n<a.size){val k=it.read(a,n,a.size-n);if(k<0)break;n+=k};require(n<a.size){"Tệp quá lớn"};String(a,0,n)}
+    require("PRIVATE KEY" in b||b.startsWith("PuTTY")){"Đây không phải khóa SSH riêng"};emit("keyFile",b)
+   }.onFailure{emit("toast",it.message?:"Không đọc được tệp")}
+   return
+  }
   job{
    if(r==1)importFiles(data) else exportFile(data)
   }

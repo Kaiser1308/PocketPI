@@ -7,7 +7,7 @@ KS=khoa.p12 KSPASS=tep-mat-khau scripts/build.sh      # APK có ký, nằm trong
 ```
 Thêm `--preview` để tạo bản thử `vn.pocketpi.lab.preview`: cài song song với app đang dùng, dữ liệu tách riêng, cần thêm 900 MB.
 
-Bộ công cụ nằm ở `~/.local/share/pocketpi-toolchain`. Đổi bằng biến `TOOLCHAIN`, hoặc riêng từng biến `TOOLS`, `ANDROID_JAR`, `KOTLIN`.
+Lần đầu chạy `scripts/setup-toolchain.sh` rồi `scripts/setup-ssh.sh`. Bộ công cụ nằm ở `~/.local/share/pocketpi-toolchain`. Đổi bằng biến `TOOLCHAIN`, hoặc riêng từng biến `TOOLS`, `ANDROID_JAR`, `KOTLIN`.
 
 `app/lib`, `base.gz` và model giọng nói quá lớn nên không đưa vào git. `scripts/fetch-runtime.sh [đường-dẫn-apk]` lấy lại chúng từ APK.
 
@@ -33,6 +33,8 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 | `warm` | Dùng lại tiến trình Pi |
 | `deny` | Từ chối lệnh thì lệnh không chạy |
 | `key` | API key tới được API nhưng không lọt vào tool, hội thoại hay `/proc` |
+| `ssh` | `Ssh.kt` với server SSH thật: mật khẩu, khóa, vân tay, tệp, Dừng |
+| `ssh_tool` | Pi thật gọi công cụ `ssh`, app giả trả lời |
 | `install` | `pocket-install` với `apt-get` giả |
 | `main` | Code Android qua Robolectric, với PRoot giả |
 | `runtime` | Cài Debian: thiếu chỗ, ngắt, sửa khối hỏng, cài tiếp |

@@ -2,6 +2,11 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.9.0 (chưa phát hành)
+- Lưu sẵn server SSH trong app, bảo Pi dùng mẫu nào. App tự đăng nhập, Pi không thấy mật khẩu hay khóa.
+- Ba mức quyền: hỏi từng lệnh, cho phép hết lượt, toàn quyền. Thay cho công tắc "Hỏi trước mỗi lệnh". Ai đang tắt công tắc cũ sẽ được hỏi lại, muốn thì bật Toàn quyền.
+- `read` vẫn bị chặn với `/proc` khi toàn quyền; trước đây tắt hỏi trước là mất lớp chặn này.
+
 ## 0.8.0 (chưa phát hành)
 - Vá lỗi Pi đọc được API key qua `/proc/self/environ`. Pi không còn đọc được `/proc`, `/dev`, `/sys` bằng `read`.
 - Sửa lỗi máy chủ riêng nhận chữ `POCKET_KEY` thay vì key thật.
@@ -35,6 +40,8 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 - Bản đầu tiên: Debian, Node, Python, Pi, DeepSeek, tạo tệp Excel.
 
 ## Đã thử trên điện thoại thật
+Bản 0.9.0 preview: ngày 31/12/2026 anh Kaiser báo thử ổn. Chưa có kết quả từng mục nghiệm thu.
+
 Bản 0.8.0 preview: ngày 31/12/2026 anh Kaiser báo cài và chạy được. Chưa có kết quả từng mục nghiệm thu.
 
 Theo bản bàn giao: 0.1 (Debian, chat, công cụ, tạo Excel), 0.2 (giao diện), 0.4 (hồ sơ giữa các phiên). Ảnh chụp ngày 31/12/2026 cho thấy bản có nút giọng nói chat được với DeepSeek. Các phần khác từ 0.5 đến 0.7 mới thử trên máy tính.

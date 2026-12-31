@@ -5,20 +5,22 @@
 Giới hạn phạm vi: [Quyết định đã chốt](quyet-dinh.md). Thứ tự dưới đây là đề xuất.
 
 ## Trước mắt
-Thử nốt các mục trong [nghiệm thu trên điện thoại](nghiem-thu-android.md) với bản 0.8.0 preview.
+Thử nốt các mục trong [nghiệm thu trên điện thoại](nghiem-thu-android.md) với bản 0.9.0 preview.
 
 ## 0.8: mạng và độ tin cậy
 Đã có trong code, xem [Lịch sử thay đổi](lich-su-thay-doi.md). Còn phải thử trên điện thoại: thông tin mạng khi đổi Wi-Fi, di động, VPN; `apt` thật trong PRoot; dừng không sót tiến trình.
 
-## 0.9: đo trên máy thật
+## 0.9: quyền và SSH
+Đã có trong code. Còn phải thử trên điện thoại với server thật.
+
+## Tiếp theo: đo trên máy thật
 RAM cả các tiến trình con, CPU, pin, nhiệt, thời gian khởi động. Sau đó mới tối ưu.
 
 ## 1.0: bản ổn định
 Đạt toàn bộ [nghiệm thu trên điện thoại](nghiem-thu-android.md).
 
 ## Chưa xếp bản
-- **SSH vào server** (đang tạm gác). Yêu cầu đã rõ: ra lệnh bằng chat, thông tin server và khóa do app giữ, AI không cầm khóa. Hướng đề xuất: khóa nằm trong Android Keystore, app đóng vai ssh-agent và ký hộ, nên `ssh`, `git`, `rsync` dùng chung được. Chưa thử trên điện thoại. Debian hiện chưa có `ssh`. Còn phải hỏi: đăng nhập bằng mật khẩu hay tệp khóa.
-- **Cho phép cả lượt** trong hộp xác nhận, để khỏi hỏi từng lệnh khi xem source.
+- **Tài khoản khác** (web, API, database) trong cùng màn hình với server. App đưa mật khẩu vào đúng lệnh anh duyệt, nên kém kín hơn SSH.
 - **Gọi nhanh** từ màn hình chính.
 - **Nhận chia sẻ** tệp và chữ từ app khác.
 - **Dọn cài đặt:** đưa Skills, AGENTS.md, cập nhật Pi, tùy chọn RAM và token vào "Nâng cao".
