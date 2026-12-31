@@ -1,5 +1,6 @@
 package vn.pocketpi.lab
 import android.app.*
+import android.appwidget.AppWidgetManager
 import android.content.*
 import android.net.Uri
 import android.os.Looper
@@ -67,7 +68,7 @@ class TestMain{
   override fun evaluateJavascript(s:String,cb:ValueCallback<String>?){sink(s)}
  }
  val trace=Collections.synchronizedList(mutableListOf<String>())
- val control=Robolectric.buildActivity(Main::class.java)
+ var control=Robolectric.buildActivity(Main::class.java)
  lateinit var app:Main
  @get:Rule val name=org.junit.rules.TestName()
 
@@ -376,6 +377,105 @@ class TestMain{
   fun restore(b:ByteArray,yes:Boolean=true){res.registerInputStream(u,ByteArrayInputStream(b));result(5,Intent().setData(u));dialog(yes);settle();files(app.root);note("DIRS "+app.filesDir.list()!!.sorted())}
   restore(out.toByteArray(),false);restore("hỏng".toByteArray());restore(out.toByteArray().copyOf(out.size()/2));restore(out.toByteArray())
   note("LINK "+Files.readSymbolicLink(File(app.root,"etc/link").toPath())+" "+File(app.root,"opt/node/bin/node").canExecute());note("SAU "+File(app.work,"giữ.txt").readText());prefs()
+ }
+ // Gọi nhanh. tap: chạm lối tắt, trả về intent mà Quick gửi cho Main. show: Android đưa Main lên trước.
+ fun tap(a:String,saved:android.os.Bundle?=null):Intent{
+  note("TAP $a")
+  val q=Robolectric.buildActivity(Quick::class.java,Intent("vn.pocketpi.lab.$a")).create(saved).get()
+  Assert.assertTrue(q.isFinishing)
+  val i=shadowOf(q).nextStartedActivity
+  Assert.assertEquals(Main::class.java.name,i.component!!.className)
+  // Khớp intent của launcher, và tuyệt đối không có CLEAR_TASK.
+  Assert.assertTrue(i.filterEquals(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(q,Main::class.java)))
+  Assert.assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,i.flags)
+  Assert.assertNull(i.extras)
+  return i
+ }
+ fun show(i:Intent){control.pause().newIntent(i).resume();settle()}
+ fun away()=control.pause().stop()
+ fun back(i:Intent){control.restart().start().newIntent(i).resume();settle()}
+ fun quiet(){Assert.assertNull(app.proc);Assert.assertNull(app.idle);Assert.assertFalse(app.busy);Assert.assertFalse("Linux đã chạy",File(app.filesDir,"proot.log").exists())}
+ fun used(){File(app.home,"${app.sid}.jsonl").writeText("{}\n")}
+ @Test fun quickCold(){
+  for(k in listOf("KEY-1234",""))for(a in listOf("NEW","MIC","FILES"))for(old in listOf(false,true)){
+   note("— key=${k.isNotEmpty()} phiên cũ có nội dung=$old")
+   control=Robolectric.buildActivity(Main::class.java)
+   tap(a);boot();app.key=k;File(app.home,"x").parentFile!!.mkdirs();if(old)used()
+   val sid=app.sid;settle();Assert.assertTrue("Chạy trước ready",trace.last().startsWith("— ")||trace.last()=="TAP $a")
+   post("ready")
+   Assert.assertEquals(old&&k.isNotEmpty()&&a!="FILES",sid!=app.sid);Assert.assertFalse(app.voice.active)
+   away();control.destroy()
+  }
+  quiet();prefs()
+ }
+ @Test fun quickOpen(){
+  boot();debian();post("ready");app.key="KEY-1234"
+  post("perm","mode" to "turn")
+  for(f in listOf(::show,{i:Intent->away();back(i)})){
+   for(a in listOf("NEW","MIC","FILES")){show(tap(a))}
+   used();val s=app.sid;f(tap("FILES"));Assert.assertEquals(s,app.sid)
+   f(tap("NEW"));Assert.assertNotEquals(s,app.sid);val n=app.sid
+   f(tap("NEW"));f(tap("MIC"));Assert.assertEquals("Thêm phiên rỗng",n,app.sid)
+   used();f(tap("MIC"));Assert.assertNotEquals(n,app.sid)
+  }
+  app.key="";used();val s=app.sid;show(tap("NEW"));show(tap("MIC"));Assert.assertEquals(s,app.sid)
+  note("— đang nghe");app.key="KEY-1234";app.voice.waiting=true;show(tap("NEW"));Assert.assertTrue(app.voice.active);app.voice.cancel()
+  Assert.assertEquals(setOf("all"),app.grants.toSet());Assert.assertFalse(app.full);quiet()
+  note("— bàn phím");app.setContentView(app.web);control.visible().windowFocusChanged(true);post("keyboard")
+  Assert.assertTrue(shadowOf(app.getSystemService(android.view.inputmethod.InputMethodManager::class.java)).isSoftInputVisible)
+ }
+ @Test fun quickBusy(){
+  boot();debian();post("ready");key()
+  val sid=app.sid
+  fun all(f:(Intent)->Unit){
+   val p=app.proc!!
+   for(a in listOf("NEW","MIC","FILES")){f(tap(a));Assert.assertTrue(app.busy&&!app.cancel&&p.isAlive&&p===app.proc);Assert.assertEquals(sid,app.sid);Assert.assertFalse(app.voice.active)}
+  }
+  // settle() chờ hết bận nên ở đây chỉ chờ thông báo.
+  fun seen(f:()->Unit){val n=trace.count{"Pi đang làm việc. Chờ xong" in it};f();pump{trace.count{"Pi đang làm việc. Chờ xong" in it}>n}}
+  fun front(i:Intent)=seen{control.pause().newIntent(i).resume()}
+  fun behind(i:Intent)=seen{away();control.restart().start().newIntent(i).resume()}
+  post("send","msg" to "hang",wait=false);pump{trace.any{"\"h\"" in it}}
+  all(::front);all(::behind);post("stop")
+  note("— chờ xác nhận");post("send","msg" to "work",wait=false)
+  pump{ShadowAlertDialog.getLatestAlertDialog()?.isShowing==true}
+  val d=ShadowAlertDialog.getLatestAlertDialog()
+  all(::front);all(::behind);Assert.assertTrue(d.isShowing);Assert.assertSame(d,ShadowAlertDialog.getLatestAlertDialog())
+  dialog(false);settle();Assert.assertEquals(sid,app.sid)
+ }
+ @Test fun quickSafe(){
+  boot();debian();post("ready");app.key="KEY-1234";used();val sid=app.sid
+  fun none(why:String,f:()->Unit){note("— $why");val n=trace.size;f();settle();Assert.assertFalse(why,trace.drop(n).any{"\"type\":\"quick\"" in it});Assert.assertEquals(sid,app.sid);Assert.assertFalse(app.voice.active);quiet()}
+  none("app khác gửi intent vào Main"){
+   for(a in listOf("NEW","MIC","FILES"))show(Intent("vn.pocketpi.lab.$a").setClass(app,Main::class.java).putExtra("a","mic").putExtra("msg","rm -rf /").putExtra("quick","mic"))
+  }
+  none("lệnh lạ"){show(tap("SEND"))}
+  none("Quick được dựng lại"){show(tap("MIC",android.os.Bundle()))}
+  none("Main không lên được, anh mở app sau đó"){val i=tap("MIC");shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));show(i)}
+  fun next(){app=control.get();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))};app.key="KEY-1234"}
+  none("rời app trước khi giao diện nạp xong"){
+   val i=tap("MIC");app.ready=false;show(i);Assert.assertEquals("MIC",app.asked);away();control.restart().start().resume();post("ready")
+  }
+  show(tap("FILES"));Assert.assertTrue(trace.any{"\"type\":\"quick\"" in it})
+  none("Main tạo lại sau khi đã xử lý"){control.recreate();next();post("ready")}
+  val pm=app.packageManager
+  val q=pm.getActivityInfo(ComponentName(app,Quick::class.java),0);Assert.assertFalse(q.exported);Assert.assertTrue(q.taskAffinity.isNullOrEmpty())
+  Assert.assertFalse(pm.getReceiverInfo(ComponentName(app,Widget::class.java),0).exported)
+ }
+ @Test fun quickHome(){
+  boot()
+  val m=shadowOf(AppWidgetManager.getInstance(app))
+  val v=m.getViewFor(m.createWidget(Widget::class.java,app.resources.getIdentifier("widget","layout",app.packageName)))
+  for(n in listOf("widget_text","widget_mic")){
+   val b=v.findViewById<android.view.View>(app.resources.getIdentifier(n,"id",app.packageName));Assert.assertTrue(b.performClick())
+   val i=shadowOf(app.application).nextStartedActivity;note("WIDGET $n | ${b.contentDescription} | ${i.action} ${i.component!!.className}")
+  }
+  val x=app.resources.getXml(app.packageManager.getActivityInfo(app.componentName,android.content.pm.PackageManager.GET_META_DATA).metaData.getInt("android.app.shortcuts"))
+  val ns="http://schemas.android.com/apk/res/android";var label=""
+  while(x.next()!=org.xmlpull.v1.XmlPullParser.END_DOCUMENT)if(x.eventType==org.xmlpull.v1.XmlPullParser.START_TAG)when(x.name){
+   "shortcut"->{label=app.getString(x.getAttributeResourceValue(ns,"shortcutShortLabel",0));Assert.assertNotNull(app.getDrawable(x.getAttributeResourceValue(ns,"icon",0)))}
+   "intent"->note("SHORTCUT $label | ${x.getAttributeValue(ns,"action")} ${x.getAttributeValue(ns,"targetPackage")}/${x.getAttributeValue(ns,"targetClass")}")
+  }
  }
 }
 

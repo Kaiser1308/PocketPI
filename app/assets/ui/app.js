@@ -330,6 +330,7 @@ function receive({type,v}){
  case 'files':files(v);break
  case 'saved':closePanel();toast('Đã lưu cấu hình');break
  case 'attach':attach(v);break
+ case 'quick':quick(v);break
  case 'toast':toast(v);break
  case 'rejected':busy=false;toast(v);break
  case 'notice':if(v.trim())append(el('div','notice',v.trim()));break
@@ -345,6 +346,15 @@ function receive({type,v}){
  case 'delta':if(!live){group=null;statusText='Đang trả lời…';live=append(el('div','answer'));live.style.whiteSpace='pre-wrap'}let follow=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<130;if(live.lastChild)live.lastChild.appendData(v);else live.append(document.createTextNode(v));if(follow)bottom();break
  case 'answer':answer(v.text,v.usage,v.thought);break
  }
+}
+// Mở từ widget hoặc lối tắt. App đã chọn phiên trước khi gọi.
+function quick(v){
+ if(voiceMode)return
+ if(v==='settings')return settings()
+ if(v==='files')return post('files')
+ closePanel()
+ if(v==='mic')return mic.onclick()
+ box.focus();box.setSelectionRange(box.value.length,box.value.length);post('keyboard')
 }
 function setPerm(){const [name,icon]=perms[cfg.perm||'ask'],b=id('perm');b.innerHTML=ico(icon);b.dataset.mode=cfg.perm||'ask';b.setAttribute('aria-label','Quyền: '+name)}
 function resize(){box.style.height='auto';box.style.height=box.scrollHeight+'px'}

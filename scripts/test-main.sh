@@ -20,7 +20,7 @@ P
 shard(){ java -Drobolectric.offline=true -Drobolectric.dependency.dir="$r/sdk" -Djava.io.tmpdir="$o" \
  -cp "$o/cfg:$o/test.jar:$cp$KOTLIN/lib/kotlin-stdlib.jar:$ANDROID_JAR:$SSH_JAR" vn.pocketpi.lab.Shard "$@" 2>&1; }
 # Mỗi test trong TestMain.kt phải có mặt đúng một lần ở đây.
-groups=("chat customServerWithoutApproval" "network startup" "chatErrors folders" "warmProcess history" "settings checkAndUpdate" servers "workspace backup")
+groups=("chat customServerWithoutApproval" "network startup quickHome quickOpen" "chatErrors folders quickSafe" "warmProcess history" "settings checkAndUpdate quickBusy" servers "workspace backup quickCold")
 [[ $(printf '%s\n' ${groups[@]} | sort) == $(sed -n 's/^ @Test fun \([A-Za-z]*\).*/\1/p' tests/TestMain.kt | sort) ]] || { echo "Danh sách test trong test-main.sh chưa khớp"; exit 1; }
 [[ $# -gt 0 ]] && groups=("$*")
 pids=(); for g in "${groups[@]}"; do shard $g & pids+=($!); done

@@ -1,0 +1,5 @@
+WIDGET widget_text | Việc mới | vn.pocketpi.lab.NEW vn.pocketpi.lab.Quick
+WIDGET widget_mic | Nói với Pi | vn.pocketpi.lab.MIC vn.pocketpi.lab.Quick
+SHORTCUT Việc mới | vn.pocketpi.lab.NEW vn.pocketpi.lab/vn.pocketpi.lab.Quick
+SHORTCUT Nói | vn.pocketpi.lab.MIC vn.pocketpi.lab/vn.pocketpi.lab.Quick
+SHORTCUT Tệp | vn.pocketpi.lab.FILES vn.pocketpi.lab/vn.pocketpi.lab.Quick

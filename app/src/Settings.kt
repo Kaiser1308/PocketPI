@@ -52,7 +52,9 @@ fun Main.options(){
  val skillNames=skillsDir.listFiles().orEmpty().filter{it.name.matches(Regex("[a-z0-9-]{1,48}"))&&File(it,"SKILL.md").isFile}.map{it.name}
  val o=obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"keep" to keep,"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"retiring" to (retiring?.isAlive==true),"shareNetwork" to shareNetwork,"ram" to 0,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)}))
  // Đo PSS bắt nhân duyệt hết bộ nhớ của app nên không làm ở luồng giao diện.
- thread{emit("options",o.put("ram",android.os.Debug.getPss()/1024))}
+ // Bật tắt nhanh thì chỉ gửi bản mới nhất, bản cũ về sau không được đè lên.
+ val ticket=++optionsSeq
+ thread{val json=obj("type" to "options","v" to o.put("ram",android.os.Debug.getPss()/1024)).toString();runOnUiThread{if(ticket==optionsSeq)show(json)}}
 }
 fun Main.editGuide(o:JSONObject){
  val name=o.optString("name")

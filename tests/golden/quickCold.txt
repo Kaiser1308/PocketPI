@@ -1,0 +1,89 @@
+— key=true phiên cũ có nội dung=false
+TAP NEW
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"new"}
+{"type":"history","v":[]}
+— key=true phiên cũ có nội dung=true
+TAP NEW
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"new"}
+{"type":"history","v":[]}
+— key=true phiên cũ có nội dung=false
+TAP MIC
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"mic"}
+{"type":"history","v":[]}
+— key=true phiên cũ có nội dung=true
+TAP MIC
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"mic"}
+{"type":"history","v":[]}
+— key=true phiên cũ có nội dung=false
+TAP FILES
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"files"}
+{"type":"history","v":[]}
+— key=true phiên cũ có nội dung=true
+TAP FILES
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"files"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=false
+TAP NEW
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"settings"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=true
+TAP NEW
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"settings"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=false
+TAP MIC
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"settings"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=true
+TAP MIC
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"settings"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=false
+TAP FILES
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"files"}
+{"type":"history","v":[]}
+— key=false phiên cũ có nội dung=true
+TAP FILES
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"<SID>","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"quick","v":"files"}
+{"type":"history","v":[]}
+PREFS {sid=<SID>}

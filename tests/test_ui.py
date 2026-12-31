@@ -110,3 +110,17 @@ with sync_playwright() as w:
  emit('saved','');emit('history',[]);emit('busy',True);emit('tool',dict(id='s',name='ssh',args='{"server":2,"command":"tail log"}'));emit('result',dict(id='s',out='ok'));emit('busy',False)
  assert 'SSH mẫu 2 · tail log' in p.locator('.steps>summary').inner_text()
  print('Servers and permissions UI OK')
+
+ # Gọi nhanh từ widget và lối tắt
+ calls=lambda:p.evaluate('calls.splice(0)')
+ focus=lambda:p.evaluate('document.activeElement.id')
+ emit('config',dict(cfg,sid='p1111111111111'));emit('history',[]);p.click('#profile');p.evaluate('document.activeElement.blur()');p.evaluate('box.value="nháp"');calls()
+ emit('quick','new');assert focus()=='prompt' and not p.locator('aside').is_visible() and calls()==[{'a':'keyboard'}]
+ assert p.input_value('#prompt')=='nháp' and p.evaluate('box.selectionStart')==4
+ emit('quick','files');assert calls()==[{'a':'files'}];emit('files',dict(path='',items=[]));assert p.locator('aside').is_visible()
+ emit('quick','mic');assert calls()==[{'a':'listen'}] and not p.locator('aside').is_visible() and p.locator('#voiceBar').is_visible() and focus()!='prompt'
+ for v in ('mic','new','files','settings'):emit('quick',v)
+ assert calls()==[] and p.locator('#voiceBar').is_visible()
+ emit('voice',dict(event='denied'));assert not p.locator('#voiceBar').is_visible() and calls()==[{'a':'cancelVoice'}]
+ emit('config',dict(cfg,has=False));calls();emit('quick','settings');assert p.locator('#secret').is_visible() and calls()==[]
+ print('Quick UI OK')
