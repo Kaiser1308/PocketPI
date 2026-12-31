@@ -5,14 +5,14 @@ with sync_playwright() as w:
  p=b.new_page(viewport=dict(width=360,height=760))
  p.on('pageerror',lambda x:print('ERROR',x));p.on('console',lambda x:print(x.text[:150]))
  p.add_init_script('window.calls=[];window.store={};window.Native={post(s){calls.push(JSON.parse(s))},voiceData(id,i){return store[i].shift()}}')
- p.goto(pathlib.Path('assets/ui/index.html').resolve().as_uri())
+ p.goto(pathlib.Path('app/assets/ui/index.html').resolve().as_uri())
  def emit(t,v):p.evaluate('x=>receive(x)',dict(type=t,v=v))
  for lang in ('vi','en'):
   emit('config',dict(speech=lang,reply='mic',model='deepseek-flash',has=True))
   p.fill('#prompt','Test')
   p.click('#mic');assert p.evaluate('calls.at(-1).a')=='listen'
-  for i,name in enumerate(['tinyasr.wasm','vi.tzf.gz' if lang=='vi' else 'en-ru-uk.tzf.gz','vad.gz','sample.pcm' if lang=='vi' else 'english.pcm']):
-   buf=pathlib.Path(('assets/voice/' if i!=3 else '')+name).read_bytes()
+  for i,name in enumerate(['tinyasr.wasm','vi.tzf.gz' if lang=='vi' else 'en-ru-uk.tzf.gz','vad.gz','vi.pcm' if lang=='vi' else 'en.pcm']):
+   buf=pathlib.Path(('app/assets/voice/' if i!=3 else 'tests/fixtures/')+name).read_bytes()
    if name.endswith('.gz'):buf=gzip.decompress(buf)
    p.evaluate('i=>store[i]=[]',i)
    for start in range(0,len(buf),196608*8):

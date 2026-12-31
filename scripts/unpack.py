@@ -1,7 +1,7 @@
 import gzip,os,struct,pathlib
-base=pathlib.Path('root')
+base=pathlib.Path('.runtime')
 base.mkdir(exist_ok=True)
-with gzip.open('assets/base.gz') as r:
+with gzip.open('app/assets/base.gz') as r:
  while True:
   typ=r.read(1)[0]
   if not typ:break

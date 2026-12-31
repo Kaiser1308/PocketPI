@@ -6,7 +6,7 @@ with sync_playwright() as w:
  p.on('pageerror',lambda x:print('ERROR',x));p.on('console',lambda x:print(x.text[:150]))
  p.set_default_timeout(2000)
  p.add_init_script('window.calls=[]; window.Native={post(s){calls.push(JSON.parse(s))}}')
- p.goto(pathlib.Path('assets/ui/index.html').resolve().as_uri())
+ p.goto(pathlib.Path('app/assets/ui/index.html').resolve().as_uri())
  def emit(t,v):p.evaluate('x=>receive(x)',dict(type=t,v=v))
  cfg=dict(sid='pocket',url='https://api.deepseek.com',model='deepseek-flash',has=True,saved=True)
  emit('config',cfg);emit('history',[])

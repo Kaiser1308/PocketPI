@@ -5,7 +5,7 @@ fun main(){
  val tmp=Files.createTempDirectory("pi-test").toFile()
  val root=File(tmp,"debian")
  val stage=File(tmp,"stage")
- val src={File("assets/base.gz").inputStream()}
+ val src={File("app/assets/base.gz").inputStream()}
  try{
   check(runCatching{Debian.install(root,src,{false},{},{10})}.exceptionOrNull()?.message?.contains("Thiếu dung lượng")==true)
   var stop=false
