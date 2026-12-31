@@ -110,3 +110,67 @@ with sync_playwright() as w:
  emit('saved','');emit('history',[]);emit('busy',True);emit('tool',dict(id='s',name='ssh',args='{"server":2,"command":"tail log"}'));emit('result',dict(id='s',out='ok'));emit('busy',False)
  assert 'SSH mẫu 2 · tail log' in p.locator('.steps>summary').inner_text()
  print('Servers and permissions UI OK')
+ # Mở/đóng/mở lại nhanh, không chặn thao tác khi đang đóng
+ p.set_viewport_size(dict(width=375,height=750))
+ p.wait_for_timeout(300)
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.click('#profile')
+ assert p.evaluate("panelOpen && side.classList.contains('open') && id('title').textContent==='Cài đặt'")
+ p.click('#close')
+ assert p.evaluate("!panelOpen && getComputedStyle(side).pointerEvents==='none' && getComputedStyle(id('shade')).pointerEvents==='none'")
+ # Mở lại ngay lập tức khi bảng cũ đang đóng dở
+ p.click('#perm')
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('title').textContent==='Quyền của Pi'")
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('panel').querySelectorAll('.perm-card').length===3")
+ # Chuỗi đóng/mở nhanh nhiều lần liên tiếp
+ for _ in range(3):
+  p.evaluate('closePanel()')
+  p.wait_for_timeout(20)
+  p.evaluate('permView()')
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open') && id('title').textContent==='Quyền của Pi'")
+ p.click('#close')
+ p.wait_for_timeout(320)
+ assert p.evaluate("side.hidden && id('shade').hidden && id('panel').childElementCount===0")
+ # Nút Back của Android
+ assert p.evaluate('back()') is False
+ emit('sessions',[dict(id='pocket',title='Phiên 1')])
+ assert p.evaluate("panelOpen && side.classList.contains('drawer')")
+ assert p.evaluate('back()') is True
+ assert p.evaluate('back()') is False
+ p.wait_for_timeout(320)
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.evaluate("setVoice('listen','Đang nghe · VI · 1/45 s')")
+ assert p.evaluate("document.body.classList.contains('voice-listen')")
+ assert p.evaluate('back()') is True
+ assert last()=={'a':'cancelVoice'}
+ assert p.evaluate("!document.body.classList.contains('listening') && id('voiceBar').hidden")
+ assert p.evaluate('back()') is False
+ # Reduced motion
+ p.emulate_media(reduced_motion='reduce')
+ assert p.evaluate("getComputedStyle(side).transitionDuration") in ('0s','0s, 0s')
+ p.click('#profile')
+ assert p.evaluate("panelOpen && !side.hidden && side.classList.contains('open')")
+ assert p.evaluate('back()') is True
+ assert p.evaluate("side.hidden && id('shade').hidden")
+ p.emulate_media(reduced_motion='no-preference')
+ # Lịch sử 200 tin không chạy animation từng tin và không có animation khi rảnh
+ rows=[]
+ for i in range(100):
+  rows.append(dict(role='user',content='Tin '+str(i)))
+  rows.append(dict(role='assistant',content=[dict(type='text',text='Đáp '+str(i))]))
+ emit('history',rows)
+ assert p.locator('#feed .enter').count()==0
+ assert p.evaluate("document.getAnimations().length")==0
+ # Vùng chạm tối thiểu 44 px ở 320 và 375 px
+ for w in (320,375):
+  p.set_viewport_size(dict(width=w,height=700))
+  assert p.evaluate('document.body.scrollWidth')<=w
+  small=p.evaluate("""() => {
+   const ids=['menu','profile','folder','fresh','add','place','perm','language','mic','send'];
+   return ids.map(k => { const r = id(k).getBoundingClientRect(); return [k, Math.round(r.width), Math.round(r.height)]; })
+    .filter(([,w,h]) => w < 44 || h < 44);
+  }""")
+  assert small==[], f'Touch target < 44px at {w}px: {small}'
+ print('Animation, Back, Reduced-motion and Touch targets OK')
