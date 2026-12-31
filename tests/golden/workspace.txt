@@ -14,11 +14,11 @@
 {"type":"files","v":{"path":"không","items":[]}}
 SCAN {a.xlsx=11, b/x.py=1}
 >> view {"path":"a.xlsx"}
-{"type":"view","v":{"path":"a.xlsx","size":11,"text":"dữ liệu","cut":false}}
+{"type":"view","v":{"path":"a.xlsx","size":11,"error":"Không đọc được tệp này, có thể tệp hỏng."}}
 >> view {"path":"b\/x.py"}
 {"type":"view","v":{"path":"b\/x.py","size":1,"text":"1","cut":false}}
 >> view {"path":"nhi"}
-{"type":"view","v":{"path":"nhi","size":3,"cut":false}}
+{"type":"view","v":{"path":"nhi","size":3}}
 >> view {"path":"to.txt"}
 {"type":"view","v":{"path":"to.txt","size":400000,"text":"<ă*150000>","cut":true}}
 >> view {"path":"b"}

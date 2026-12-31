@@ -268,6 +268,7 @@ function hidePanelNow(seq){
  panel.replaceChildren()
 }
 function closePanel(){
+ wanted=''
  if(!panelOpen&&side.hidden)return
  const seq=++panelSeq
  panelOpen=false;tab=''
@@ -311,6 +312,7 @@ function finishDrag(e){
 side.addEventListener('pointerup',finishDrag)
 side.addEventListener('pointercancel',finishDrag)
 function sheet(t,drawer=false){
+ wanted=''
  const seq=++panelSeq
  clearTimeout(closeTimer);closeTimer=0
  resetDrag()
@@ -359,7 +361,7 @@ function settings(){
  panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10.2 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10.3 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function fresh(){if(!busy){closePanel();post('new')}}
@@ -374,12 +376,12 @@ function updateSendState(){
 }
 function attach(f){if(!attached.includes(f))attached.push(f);closePanel();chips()}
 function chips(){id('chips').replaceChildren(...attached.map((f,i)=>btn(f.split('/').pop(),'x',()=>{attached.splice(i,1);chips()})));updateSendState()}
-// Tệp không phải chữ: thẻ kết quả lưu thẳng ra điện thoại, trong /work thì hiện nút đính kèm và lưu.
-const opaque=p=>/\.(xlsx?|docx?|pptx?|pdf|zip|gz|tar|7z|apk|png|jpe?g|gif|webp|mp[34]|wav|sqlite|db)$/i.test(p)
-let viewing='',cameFrom=''
+// Những loại app chưa xem được: thẻ kết quả lưu thẳng ra điện thoại.
+const opaque=p=>/\.(xls|doc|ppt|odt|ods|odp|gz|tar|7z|rar|apk|mp[34]|m4a|wav|ogg|mov|webm|sqlite|db)$/i.test(p)
+let viewing='',cameFrom='',wanted='',waiting=0
 function openFile(p,from=''){
  cameFrom=from
- if(!opaque(p))return post('view',{path:p})
+ if(!opaque(p)){wanted=p;clearTimeout(waiting);waiting=setTimeout(()=>{if(wanted===p)toast('Đang mở…')},500);return post('view',{path:p})}
  if(panelOpen)fileView({path:p,text:null});else post('export',{path:p})
 }
 function noteLink(href){
@@ -391,12 +393,61 @@ function noteLink(href){
  const to=parts.join('/')
  if(!to||raw.endsWith('/'))post('files',{path:to});else openFile(to,viewing)
 }
+// Chạm ảnh hoặc trang PDF để phóng to, chạm lần nữa để thu lại.
+function shot(src,name){
+ const w=el('div','shot'),i=el('img');i.alt=name;i.src=src
+ i.onclick=()=>{const x=i.offsetWidth?event.offsetX/i.offsetWidth:.5,big=w.classList.toggle('big');if(big)w.scrollLeft=x*w.scrollWidth-w.clientWidth/2}
+ w.append(i);return w
+}
+function pdfView(v){
+ if(!v.pages)return panel.append(el('p','callout','PDF không có trang nào.'))
+ const seen=new IntersectionObserver(list=>{for(const e of list)if(e.isIntersecting){seen.unobserve(e.target);post('page',{path:v.path,n:+e.target.dataset.n})}},{root:panel,rootMargin:'600px 0px'})
+ for(let n=0;n<Math.min(v.pages,300);n++){const d=el('div','pdf-page');d.dataset.n=n;d.style.aspectRatio='1 / '+v.ratio;d.append(el('small','','Trang '+(n+1)+'/'+v.pages));panel.append(d);seen.observe(d)}
+ if(v.pages>300)panel.append(el('p','callout warn','Chỉ hiện 300 trang đầu.'))
+}
+function pdfPage(v){
+ if(!panelOpen||viewing!==v.path)return
+ const d=panel.querySelector('.pdf-page[data-n="'+Number(v.n)+'"]');if(!d)return
+ d.style.aspectRatio='';d.replaceChildren(shot(v.src,'Trang '+(v.n+1)))
+}
+function grid(rows,head=true){
+ const t=el('table','grid'),h=el('thead'),b=el('tbody')
+ rows.forEach((r,n)=>{const tr=el('tr');for(const c of r){const d=el(head&&!n?'th':'td',/^-?[\d.,]+ ?[%₫đ$€]?$/.test(c)?'num':'',c);tr.append(d)};(head&&!n?h:b).append(tr)})
+ t.append(h,b);return t
+}
+function sheetsView(list){
+ const tabs=el('div','tabs'),body=el('div')
+ const show=n=>{const s=list[n];[...tabs.children].forEach((b,i)=>b.classList.toggle('active',i===n));body.replaceChildren()
+  if(s.formulas)body.append(el('p','callout','Ô hiện công thức vì tệp chưa lưu kết quả. Mở bằng Excel hoặc Google Trang tính để có số.'))
+  if(s.cut)body.append(el('p','callout warn','Bảng lớn, chỉ hiện 500 dòng và 50 cột đầu.'))
+  body.append(s.rows.length?grid(s.rows):el('p','callout','Trang tính trống.'))}
+ list.forEach((s,n)=>tabs.append(btn(s.name,'',()=>show(n))))
+ if(list.length>1)panel.append(tabs);panel.append(body)
+ if(list.length)show(0);else body.append(el('p','callout','Không có trang tính nào.'))
+}
+function blocksView(list){
+ const box=el('div','answer viewer');panel.append(el('p','callout','Bản xem nhanh: chỉ có chữ và bảng, không có hình và kiểu trình bày.'),box)
+ for(const x of list){
+  if(x.t==='table')box.append(grid(x.rows))
+  else if(x.t==='cut')box.append(el('p','callout warn','Tài liệu dài, chỉ hiện phần đầu.'))
+  else if(x.t==='li'){let u=box.lastElementChild;if(u?.tagName!=='UL'){u=el('ul');box.append(u)};u.append(el('li','',x.s))}
+  else box.append(el(x.t==='h'?'h'+Math.min(4,x.n||1):'p','lines',x.s))
+ }
+ if(!list.length)box.append(el('p','','Không thấy chữ nào.'))
+}
 function fileView(v){
  const name=v.path.split('/').pop(),dir=v.path.split('/').slice(0,-1).join('/')
  sheet(name);viewing=v.path
  panel.append(el('p','mono','/work/'+v.path))
  if(cameFrom){const p=cameFrom;panel.append(btn('Quay lại '+p.split('/').pop(),'corner-left-up',()=>openFile(p)))}
- if(v.text==null)panel.append(el('p','callout','Tệp này không phải chữ nên không xem trong app được. Lưu ra điện thoại rồi mở bằng app khác.'))
+ if(v.html)panel.append(btn('Mở trang','panel-left',()=>post('openPage',{path:v.path}),'outline'))
+ if(v.error)panel.append(el('p','callout warn',v.error+' Lưu ra điện thoại rồi mở bằng app khác.'))
+ else if(v.image)panel.append(shot(v.image,name))
+ else if(v.pages!=null)pdfView(v)
+ else if(v.sheets)sheetsView(v.sheets)
+ else if(v.blocks)blocksView(v.blocks)
+ else if(v.entries){panel.append(el('p','callout','Tệp nén có '+(v.entries.length>=500?'hơn 500':v.entries.length)+' tệp. Muốn mở tệp bên trong thì nhờ Pi giải nén.'));for(const f of v.entries){const r=el('div','file zip-row');r.append(el('span','',f.name),el('small','',Math.ceil(Math.max(0,f.size)/1024)+' KB'));panel.append(r)}}
+ else if(v.text==null)panel.append(el('p','callout','App chưa xem được loại tệp này. Lưu ra điện thoại rồi mở bằng app khác.'))
  else if(!v.text)panel.append(el('p','callout','Tệp trống.'))
  else{
   if(v.cut)panel.append(el('p','callout warn','Tệp dài, chỉ hiện phần đầu. Lưu ra điện thoại để xem hết.'))
@@ -575,7 +626,8 @@ function receive({type,v}){
  case 'sessions':sessions(v);break
  case 'history':historyRows(v);break
  case 'files':files(v);break
- case 'view':fileView(v);break
+ case 'view':if(v.path===wanted)fileView(v);break // tệp chậm về sau thì bỏ
+  case 'page':pdfPage(v);break
   case 'saved':closePanel();toast('Đã lưu cấu hình');break
  case 'attach':attach(v);break
  case 'quick':quick(v);break

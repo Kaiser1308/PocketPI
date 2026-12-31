@@ -2,7 +2,11 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## 0.10.2 (chưa phát hành)
+## 0.10.3 (chưa phát hành)
+- Xem trong app thêm: Excel, Word, PowerPoint, PDF, ảnh, danh sách tệp trong zip, trang HTML. Word và PowerPoint chỉ hiện chữ và bảng. Ô Excel chưa có kết quả thì hiện công thức.
+- Trang HTML chạy ở màn hình riêng, không ra mạng và không gọi được app.
+
+## 0.10.2 (bản thử)
 - Gọi nhanh: gõ và nói từ màn hình chính tiếp tục phiên đang dùng. Chỉ **Việc mới** tạo phiên mới.
 
 ## 0.10.1 (bản thử)

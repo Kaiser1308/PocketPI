@@ -24,6 +24,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Thông tin mạng Android, chia sẻ cho Pi | `app/src/Network.kt` |
 | Cài gói Debian giúp Pi | `app/assets/ui/pocket-install` |
 | Sao lưu, phục hồi | `app/src/Backup.kt` |
+| Xem tệp trong app | `app/src/Viewer.kt`, `app/src/Office.kt`, `fileView()` trong `app.js` |
 | Kho ghi chú, đồng bộ GitHub | `app/src/Notes.kt`, `notesView()` trong `app.js` |
 | Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
 | Thông báo khi đang chạy | `app/src/Runner.kt` |
@@ -108,6 +109,11 @@ API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Andro
 4. Server lạ thì hỏi vân tay **trước khi** gửi mật khẩu, ở mọi mức quyền. Khóa server đổi thì chặn.
 
 Mật khẩu và khóa mã hóa bằng Android Keystore như API key, không gửi về WebView và không vào Debian. `ssh.jar` do `scripts/setup-ssh.sh` tạo: JSch cộng phần Bouncy Castle nó dùng, đã bỏ `META-INF/versions` để test trên máy tính chạy đúng những lớp Android chạy.
+
+## Xem tệp
+`view` trả về đúng một loại: `text`, `image`, `pages`, `sheets`, `blocks`, `entries` hoặc `error`. Ảnh và trang PDF gửi dưới dạng `data:`, CSP của giao diện không cho ảnh từ mạng. PDF chỉ vẽ trang sắp cuộn tới. `Office.kt` đọc XML trong zip và giới hạn 80 MB mỗi mục để tránh bom nén.
+
+HTML mở bằng `Page`, Activity không exported với WebView riêng **không có** `Native`: gắn cầu nối vào đó là trang lạ ra lệnh được cho app. Nó tự trả lời mọi yêu cầu nên không có gì ra mạng, chỉ đưa ra tệp cùng thư mục, và `connect-src 'none'` không cho script đọc nội dung tệp khác.
 
 ## Kho ghi chú
 `/work/kho` khớp với nhánh chính của một repo riêng tư. App gọi API GitHub, Pi chỉ đọc ghi tệp; `start` nhận `NOTES=1` để biết có kho.

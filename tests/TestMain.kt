@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.*
 
 // Robolectric bỏ qua các lệnh này, trong khi app cần tác dụng thật.
@@ -424,6 +425,33 @@ class TestMain{
   post("editGuide","name" to "");post("editGuide","name" to "","body" to "hướng dẫn");post("editGuide","name" to "")
   post("editGuide","name" to "ky-nang");post("editGuide","name" to "ky-nang","body" to "abc");post("editGuide","name" to "../x");post("editGuide","name" to "","body" to "x".repeat(30000))
   post("options")
+ }
+ // PdfRenderer không chạy được trong Robolectric, chỉ thử được trên điện thoại.
+ @GraphicsMode(GraphicsMode.Mode.NATIVE)
+ @Test fun viewer(){
+  boot();debian();post("ready")
+  Assert.assertEquals(0,ProcessBuilder("uv","run","-q","--no-project","--with","openpyxl","--with","xlsxwriter","--with","python-docx","--with","python-pptx","--with","pillow","python","tests/office_files.py",app.work.path).inheritIO().start().waitFor())
+  for(f in listOf("openpyxl.xlsx","writer.xlsx","a.docx","a.pptx","a.zip","bom.xlsx","hong.docx","gia.xlsx","xxe.svg")){post("view","path" to f,wait=false);pump{"\"view\"" in trace.last()&&f in trace.last()&&!trace.last().startsWith(">>")}}
+  for((f,w,h) in listOf(Triple("to.png",2048,1024),Triple("nho.webp",10,20))){
+   val n=trace.size;post("view","path" to f,wait=false);pump{trace.size==n+2};val src=JSONObject(trace.last()).getJSONObject("v").getString("image")
+   Assert.assertTrue(src.startsWith("data:image/webp;base64,"));val b=java.util.Base64.getDecoder().decode(src.substringAfter(','))
+   val o=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeByteArray(b,0,b.size,o)
+   Assert.assertEquals(w to h,o.outWidth to o.outHeight);while(trace.size>n+1)trace.removeAt(trace.size-1);note("ẢNH $f ${o.outWidth}x${o.outHeight}")
+  }
+  for((v,c) in listOf("1234567.891" to "#,##0.00","0.5" to "0%","46387" to "yyyy-mm-dd","46387.75" to "dd/mm/yyyy hh:mm","0.25" to "h:mm AM/PM","1500" to "[\$₫-42A]#,##0","-5" to "#,##0;[Red]-#,##0","12" to "General","x" to "0","0.1" to null,"1E+3" to "0.00E+00","46387" to "\"Ngày\" d"))note("SỐ $v | $c | "+Office.number(v,c))
+  note("— HTML mở ở màn hình riêng")
+  File(app.work,"web/con").mkdirs();File(app.work,"web/a b.html").writeText("<h1>chào</h1>");File(app.work,"web/con/x.js").writeText("1");File(app.work,"bi-mat.txt").writeText("x")
+  Files.createSymbolicLink(File(app.work,"web/noi.txt").toPath(),File(app.work,"bi-mat.txt").toPath())
+  post("view","path" to "web/a b.html");val i=shadowOf(app).nextStartedActivity;Assert.assertEquals(Page::class.java.name,i.component!!.className)
+  val c=Robolectric.buildActivity(Page::class.java,i).create();val page=c.get();val w=shadowOf(page.web);note("URL "+w.lastLoadedUrl)
+  Assert.assertNull("Có cầu nối",w.getJavascriptInterface("Native"));Assert.assertFalse(page.web.settings.allowFileAccess)
+  for(u in listOf(w.lastLoadedUrl,"https://work.pocketpi.invalid/web/con/x.js","https://work.pocketpi.invalid/bi-mat.txt","https://work.pocketpi.invalid/web/../bi-mat.txt","https://work.pocketpi.invalid/web/%2e%2e/bi-mat.txt","https://work.pocketpi.invalid/web/noi.txt","https://cdn.vn/x.js","file:///etc/passwd")){
+   val q=object:WebResourceRequest{override fun getUrl()=Uri.parse(u);override fun isForMainFrame()=false;override fun isRedirect()=false;override fun hasGesture()=false;override fun getMethod()="GET";override fun getRequestHeaders()=mapOf<String,String>()}
+   val a=w.webViewClient.shouldInterceptRequest(page.web,q)!!;note("TẢI $u -> ${a.statusCode} ${a.mimeType} ${a.data.readBytes().size} csp=${a.responseHeaders.containsKey("Content-Security-Policy")} rời=${w.webViewClient.shouldOverrideUrlLoading(page.web,q)}")
+  }
+  c.destroy()
+  for(p in listOf("../root/x.html","link.html",""))Assert.assertTrue(Robolectric.buildActivity(Page::class.java,Intent().putExtra("path",p)).create().get().isFinishing||p=="link.html")
+  Assert.assertFalse(app.packageManager.getActivityInfo(ComponentName(app,Page::class.java),0).exported)
  }
  @Test fun folders(){
   boot();debian();post("ready")

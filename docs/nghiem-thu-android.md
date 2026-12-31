@@ -14,7 +14,8 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Quyền:** Hết lượt này, Cho phép hết lượt tới, Toàn quyền. Lượt sau hỏi lại đúng như đã chọn.
 - [ ] **SSH:** thử đăng nhập bằng mật khẩu và bằng khóa, vân tay khớp với `ssh-keygen -lf` trên server. Nhờ Pi xem một thư mục, tải một tệp về, bấm Dừng khi lệnh đang chạy. Đóng mở lại app vẫn dùng được mẫu.
 - [x] **Kho ghi chú, nối và lưu:** 31/12/2026, bản 0.10.0: nối bằng fine-grained token, tải 7 tệp về, Pi lưu một ghi chú, commit lên GitHub đúng nội dung.
-- [ ] **Xem tệp:** chạm thẻ `.md` sau lượt chat, chạm đường dẫn trong `INDEX.md`, lưu ra điện thoại.
+- [ ] **Xem tệp:** chạm thẻ `.md`, chạm đường dẫn trong `INDEX.md`, lưu ra điện thoại. Mở Excel, Word, ảnh.
+- [ ] **PDF và HTML** (không thử được trên máy tính): PDF nhiều trang, cuộn nhanh, chạm phóng to, PDF có mật khẩu. HTML có JavaScript chạy được, nút Back về lại app, trang dùng CDN báo đã chặn.
 - [ ] **Kho ghi chú, hai chiều:** sửa một ghi chú trên máy tính, bấm Đồng bộ ngay, điện thoại có bản mới. Tắt mạng, nhờ Pi lưu tiếp, bật mạng, lượt sau tự đẩy lên.
 - [ ] **Gọi nhanh khi đang bận:** đang chạy việc dài, rồi lần nữa khi đang chờ xác nhận, về màn hình chính và thử ba lối tắt, hai vùng widget. Tác vụ và hộp xác nhận phải còn.
 - [ ] **Gọi nhanh khi rảnh:** Việc mới hiện bàn phím, cả khi app chưa chạy lẫn ở nền. Bấm mic lần đầu hỏi quyền, cho phép xong thì nghe luôn. Nói hai lần liên tiếp từ widget vẫn chung một phiên; chỉ Việc mới đổi phiên.
