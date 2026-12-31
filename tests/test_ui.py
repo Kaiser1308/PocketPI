@@ -123,6 +123,7 @@ with sync_playwright() as w:
  assert calls()==[] and p.locator('#voiceBar').is_visible()
  emit('voice',dict(event='denied'));assert not p.locator('#voiceBar').is_visible() and calls()==[{'a':'cancelVoice'}]
  emit('config',dict(cfg,has=False));calls();emit('quick','settings');assert p.locator('#secret').is_visible() and calls()==[]
+ emit('config',cfg);p.evaluate('closePanel()')
  print('Quick UI OK')
 
  # Mở/đóng/mở lại nhanh, không chặn thao tác khi đang đóng
