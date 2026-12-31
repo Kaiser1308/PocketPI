@@ -173,4 +173,65 @@ with sync_playwright() as w:
     .filter(([,w,h]) => w < 44 || h < 44);
   }""")
   assert small==[], f'Touch target < 44px at {w}px: {small}'
- print('Animation, Back, Reduced-motion and Touch targets OK')
+ # Tự cuộn khi stream nhanh không đều, ngừng bám khi cuộn lên, bám lại khi cuộn về cuối
+ p.set_viewport_size(dict(width=375,height=750))
+ emit('history',[]);emit('busy',True)
+ gap=p.evaluate("""async () => {
+  const s=('dòng mã nguồn ví dụ\\n').repeat(40).slice(0,250);
+  for(let i=0;i<35;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,3+i%23))}
+  await new Promise(r=>setTimeout(r,150));
+  const m=id('scroll');return m.scrollHeight-m.scrollTop-m.clientHeight;
+ }""")
+ assert gap<=40, f'Lost auto-scroll during fast irregular deltas: gap={gap}'
+ # Người dùng cuộn lên giữa stream thì không bị kéo xuống (cả wheel và cuộn quán tính)
+ p.mouse.move(180,350)
+ p.mouse.wheel(0,-400)
+ p.wait_for_timeout(80)
+ pos_up=p.evaluate("id('scroll').scrollTop")
+ assert pos_up<p.evaluate("id('scroll').scrollHeight-id('scroll').clientHeight-200")
+ p.evaluate("""async () => {
+  const s=('dòng mới sau khi cuộn lên\\n').repeat(12);
+  for(let i=0;i<10;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,12))}
+  await new Promise(r=>setTimeout(r,120));
+ }""")
+ pos_after=p.evaluate("id('scroll').scrollTop")
+ assert abs(pos_after-pos_up)<=2, f'Pulled back down after user scrolled up: {pos_up} -> {pos_after}'
+ # Cuộn về cuối thì tự bám lại
+ p.evaluate("""async () => {
+  const m=id('scroll');
+  m.scrollTop=m.scrollHeight;
+  await new Promise(r=>setTimeout(r,80));
+  const s=('dòng bám lại cuối trang\\n').repeat(15);
+  for(let i=0;i<10;i++){receive({type:'delta',v:s});await new Promise(r=>setTimeout(r,10))}
+  await new Promise(r=>setTimeout(r,120));
+ }""")
+ gap_reattach=p.evaluate("id('scroll').scrollHeight-id('scroll').scrollTop-id('scroll').clientHeight")
+ assert gap_reattach<=40, f'Did not re-attach auto-scroll at bottom: gap={gap_reattach}'
+ emit('answer',dict(text='xong'));emit('busy',False)
+ # Kéo thanh nắm đầu bảng trượt để đóng (không cản cuộn nội dung, không áp dụng cho ngăn kéo)
+ p.click('#profile');p.wait_for_timeout(280)
+ body_box=p.locator('#panel').bounding_box()
+ p.mouse.move(body_box['x']+body_box['width']/2,body_box['y']+40)
+ p.mouse.down()
+ p.mouse.move(body_box['x']+body_box['width']/2,body_box['y']+190,steps=6)
+ p.mouse.up()
+ p.wait_for_timeout(260)
+ assert p.evaluate("panelOpen && !side.hidden"), 'Dragging inside panel content should not dismiss sheet'
+ bar=p.locator('aside>.bar').bounding_box()
+ p.mouse.move(bar['x']+bar['width']/2,bar['y']+10)
+ p.mouse.down()
+ p.mouse.move(bar['x']+bar['width']/2,bar['y']+150,steps=8)
+ p.mouse.up()
+ p.wait_for_timeout(320)
+ assert p.evaluate("!panelOpen && side.hidden"), 'Sheet did not close after dragging header down'
+ # Kéo trên ngăn kéo không đóng ngăn kéo
+ emit('sessions',[dict(id='pocket',title='Phiên 1')]);p.wait_for_timeout(280)
+ dbar=p.locator('aside>.bar').bounding_box()
+ p.mouse.move(dbar['x']+dbar['width']/2,dbar['y']+10)
+ p.mouse.down()
+ p.mouse.move(dbar['x']+dbar['width']/2,dbar['y']+150,steps=8)
+ p.mouse.up()
+ p.wait_for_timeout(320)
+ assert p.evaluate("panelOpen && !side.hidden"), 'Drawer should not dismiss on vertical drag'
+ p.click('#close');p.wait_for_timeout(300)
+ print('Animation, Back, Reduced-motion, Auto-scroll, Drag-sheet and Touch targets OK')

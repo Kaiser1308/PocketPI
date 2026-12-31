@@ -637,6 +637,9 @@ aside.closing{
  pointer-events:none;
  transition:transform 200ms var(--ease-out),opacity 180ms ease;
 }
+aside.dragging,#shade.dragging{transition:none!important}
+aside:not(.drawer){touch-action:none}
+aside:not(.drawer) #panel{touch-action:auto}
 aside.drawer{
  top:0;
  right:auto;

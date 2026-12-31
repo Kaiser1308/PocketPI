@@ -155,7 +155,8 @@ const $=s=>document.querySelector(s),id=s=>document.getElementById(s),el=(t,c=''
 const ico=glyph,post=(a,b={})=>Native.post(JSON.stringify({a,...b}));
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cfg={},busy=false,attached=[],live=null,tools=new Map(),timer,hideTimer,path='',tab='',ticks=0,paid=0,lastPerm='';
-let panelOpen=false,panelSeq=0,closeTimer=0,followStream=true,scrollRaf=0,autoScrolling=false;
+let panelOpen=false,panelSeq=0,closeTimer=0,followStream=true,scrollRaf=0,lastTop=0,touchY=null;
+let dragId=null,dragY0=0,dragT0=0,dragDy=0,dragging=false;
 const feed=id('feed'),box=id('prompt'),panel=id('panel'),main=id('scroll'),side=$('aside');
 function btn(text,icon,fn,c=''){let b=el('button',c);if(icon)b.innerHTML=ico(icon);b.append(el('span','cut',text));b.onclick=fn;return b}
 function toast(t){
@@ -180,23 +181,47 @@ let drawing=false
 function bottom(){
  if(drawing||document.hidden)return
  if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0}
- autoScrolling=true;main.scrollTop=main.scrollHeight;autoScrolling=false
+ main.scrollTop=main.scrollHeight
+ lastTop=main.scrollTop
 }
 function scheduleBottom(){
  if(!followStream||drawing||document.hidden||scrollRaf)return
  scrollRaf=requestAnimationFrame(()=>{
   scrollRaf=0
-  if(followStream&&!drawing&&!document.hidden){autoScrolling=true;main.scrollTop=main.scrollHeight;autoScrolling=false}
+  if(followStream&&!drawing&&!document.hidden){main.scrollTop=main.scrollHeight;lastTop=main.scrollTop}
  })
 }
+function stopFollow(){
+ followStream=false
+ if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0}
+}
+main.addEventListener('touchstart',e=>{if(e.touches.length===1)touchY=e.touches[0].clientY},{passive:true})
+main.addEventListener('touchmove',e=>{
+ if(touchY===null||e.touches.length!==1)return
+ const y=e.touches[0].clientY,dy=y-touchY
+ if(dy>4&&main.scrollTop>0){stopFollow();touchY=y}
+ else if(dy<-4)touchY=y
+},{passive:true})
+main.addEventListener('touchend',()=>{touchY=null},{passive:true})
+main.addEventListener('touchcancel',()=>{touchY=null},{passive:true})
+main.addEventListener('wheel',e=>{if(e.deltaY<0&&main.scrollTop>0)stopFollow()},{passive:true})
+window.addEventListener('keydown',e=>{
+ if(e.target===box||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName))return
+ if((e.key==='ArrowUp'||e.key==='PageUp'||e.key==='Home')&&main.scrollTop>0)stopFollow()
+})
 main.addEventListener('scroll',()=>{
- if(autoScrolling||drawing)return
- followStream=main.scrollHeight-main.scrollTop-main.clientHeight<135
+ const top=main.scrollTop
+ if(drawing){lastTop=top;return}
+ const gap=main.scrollHeight-top-main.clientHeight
+ if(top<lastTop-1&&gap>24)stopFollow()
+ else if(!followStream&&top>=lastTop-1&&gap<80)followStream=true
+ lastTop=top
 },{passive:true})
 function trimFeed(){
  if(feed.childElementCount<=240)return
  while(feed.childElementCount>200)feed.firstElementChild.remove()
  while(feed.firstElementChild&&!feed.firstElementChild.classList.contains('user')&&feed.childElementCount>180)feed.firstElementChild.remove()
+ lastTop=main.scrollTop
 }
 function onceAnim(node,cls){
  if(reducedMotion())return
@@ -207,16 +232,21 @@ function onceAnim(node,cls){
 }
 function append(e){
  if(drawing){feed.append(e);return e}
- let follow=main.scrollHeight-main.scrollTop-main.clientHeight<135
  id('empty').hidden=true
  onceAnim(e,'enter')
  feed.append(e)
- if(follow)bottom()
+ if(followStream)bottom()
  return e
+}
+function resetDrag(){
+ dragId=null;dragDy=0;dragging=false
+ side.classList.remove('dragging');id('shade').classList.remove('dragging')
+ side.style.transform='';id('shade').style.opacity=''
 }
 function hidePanelNow(seq){
  if(seq!==panelSeq||panelOpen)return
  clearTimeout(closeTimer);closeTimer=0
+ resetDrag()
  side.hidden=id('shade').hidden=true
  side.classList.remove('closing')
  panel.replaceChildren()
@@ -226,6 +256,7 @@ function closePanel(){
  const seq=++panelSeq
  panelOpen=false;tab=''
  clearTimeout(closeTimer);closeTimer=0
+ resetDrag()
  side.classList.remove('open')
  id('shade').classList.remove('open')
  if(reducedMotion()){hidePanelNow(seq);return}
@@ -235,9 +266,38 @@ function closePanel(){
 side.addEventListener('transitionend',e=>{
  if(e.target===side&&e.propertyName==='transform'&&!panelOpen)hidePanelNow(panelSeq)
 })
+side.addEventListener('pointerdown',e=>{
+ if(!panelOpen||side.classList.contains('drawer')||e.button>0)return
+ if(panel.contains(e.target)||id('close').contains(e.target))return
+ dragId=e.pointerId;dragY0=e.clientY;dragT0=performance.now();dragDy=0;dragging=false
+ try{side.setPointerCapture(dragId)}catch{}
+})
+side.addEventListener('pointermove',e=>{
+ if(e.pointerId!==dragId)return
+ const dy=Math.max(0,e.clientY-dragY0)
+ if(!dragging&&dy<6)return
+ if(!dragging){dragging=true;side.classList.add('dragging');id('shade').classList.add('dragging')}
+ dragDy=dy
+ side.style.transform='translateY('+dy+'px)'
+ id('shade').style.opacity=String(Math.max(0,1-dy/Math.max(220,side.offsetHeight)))
+})
+function finishDrag(e){
+ if(e.pointerId!==dragId)return
+ const was=dragging,dy=dragDy,dt=performance.now()-dragT0
+ try{side.releasePointerCapture(e.pointerId)}catch{}
+ dragId=null;dragDy=0;dragging=false
+ if(!was)return
+ side.classList.remove('dragging');id('shade').classList.remove('dragging')
+ void side.offsetWidth
+ side.style.transform='';id('shade').style.opacity=''
+ if(e.type==='pointerup'&&(dy>80||(dy>36&&dt<220)))closePanel()
+}
+side.addEventListener('pointerup',finishDrag)
+side.addEventListener('pointercancel',finishDrag)
 function sheet(t,drawer=false){
  const seq=++panelSeq
  clearTimeout(closeTimer);closeTimer=0
+ resetDrag()
  const wasOpen=panelOpen
  const modeChanged=side.classList.contains('drawer')!==drawer
  panelOpen=true;tab=t
@@ -385,7 +445,7 @@ function updateClock(){if(document.hidden)return;id('progress').textContent=stat
 function resetTurn(){turnTokens=turnCost=0;group=null}
 function num(n){return Number(n).toLocaleString('vi-VN')}
 function finish(v){
- const near=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<250
+ const near=!drawing&&followStream
  endSteps()
  for(let f of v.files||[]){
   const b=btn('','file-down',()=>post('export',{path:f.path}),'artifact')
@@ -407,7 +467,7 @@ function answer(text,u,thought,recorded=false){
  if(u){turnTokens+=Number(u.totalTokens||0);turnCost+=Number(u.cost?.total||0)}
  if(thought)note(thought,live)
  if(text||live)group=null
- let follow=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<150
+ let follow=!drawing&&followStream
  if(u){ticks+=Number(u.totalTokens||0);paid+=Number(u.cost?.total||0)}
  if(!text&&!live)return
  const e=live||append(el('div','answer'));text=text||e.textContent;live=null
@@ -415,7 +475,7 @@ function answer(text,u,thought,recorded=false){
  for(const pre of e.querySelectorAll('pre')){let code=pre.textContent;pre.after(btn('Sao chép mã','copy',()=>post('copy',{text:code}),'copy-code'))}
  const meta=el('div','meta');const cp=btn('','copy',()=>{post('copy',{text});toast('Đã sao chép')});cp.setAttribute('aria-label','Sao chép');meta.append(cp)
  if(ticks&&!recorded&&!started&&!busy)meta.append(el('span','',ticks.toLocaleString('vi')+' token'+(paid?' · ≈ $'+paid.toFixed(5):'')))
- ticks=paid=0;e.after(meta);if(follow)bottom()
+ ticks=paid=0;e.after(meta);if(follow)bottom();else lastTop=main.scrollTop
 }
 const textOf=m=>typeof m.content==='string'?m.content:(m.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('')
 function historyRows(rows){
@@ -486,7 +546,6 @@ function receive({type,v}){
  case 'delta':
   if(!live){
    group=null;statusText='Đang trả lời…';updateClock()
-   followStream=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<135
    live=append(el('div','answer'));live.style.whiteSpace='pre-wrap'
   }
   if(live.lastChild)live.lastChild.appendData(v);else live.append(document.createTextNode(v))
