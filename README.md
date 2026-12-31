@@ -13,6 +13,7 @@ Cần Linux, JDK 17 trở lên, Node 22.19 trở lên, `uv`, và APK 0.7 đặt 
 ```sh
 scripts/setup-toolchain.sh   # tải Kotlin và Android build-tools, một lần
 scripts/fetch-runtime.sh     # lấy Debian và model giọng nói từ APK, một lần
+scripts/setup-robolectric.sh # tải công cụ test Android, một lần
 scripts/test.sh              # chạy mọi test
 scripts/build.sh --check     # biên dịch thử, không ký
 ```
@@ -36,6 +37,6 @@ scripts/build.sh --check     # biên dịch thử, không ký
 - [Phát triển](docs/phat-trien.md): build, test, khóa ký
 - [Tồn đọng](docs/ton-dong.md): lỗi và giới hạn đã biết
 - [Lộ trình](docs/lo-trinh.md): việc sẽ làm
-- [Kế hoạch tách Main.kt](docs/ke-hoach-tach-main.md): chờ duyệt
+- [Kế hoạch tách Main.kt](docs/ke-hoach-tach-main.md): đã xong, chờ thử trên điện thoại
 - [Lịch sử thay đổi](docs/lich-su-thay-doi.md)
 - [README gốc của bản 0.7](docs/luu-tru/README-0.7.md)

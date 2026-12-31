@@ -30,12 +30,15 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 | `rpc` | Pi thật với API giả lập: chat, gọi tool, mở lại phiên |
 | `warm` | Dùng lại tiến trình Pi |
 | `deny` | Từ chối lệnh thì lệnh không chạy |
+| `main` | Code Android qua Robolectric, với PRoot giả |
 | `runtime` | Cài Debian: thiếu chỗ, ngắt, sửa khối hỏng, cài tiếp |
 
-**Chưa có test tự động cho `Main.kt` và `Voice.kt`.** Test chạy trên máy tính, không qua PRoot. Thay đổi ở hai tệp này phải thử trên điện thoại.
+Bộ `main` cần chạy `scripts/setup-robolectric.sh` một lần. Nó bấm từng chức năng qua `Bridge`, ghi lại mọi thứ app phát ra rồi so với `tests/golden/`. Chạy riêng một test: `scripts/test-main.sh chat`. Khi cố ý đổi hành vi, ghi lại mốc bằng `GOLDEN=write scripts/test-main.sh` và **đọc kỹ `git diff tests/golden`** trước khi commit.
+
+**Chưa kiểm được trên máy tính:** PRoot thật, Keystore, ghi âm, cài Debian qua giao diện, Android tự đóng app. Phần này phải thử trên điện thoại.
 
 ## Kiểm tra dọn code không đổi hành vi
-Nếu chỉ di chuyển tệp, `classes.dex` phải giữ nguyên mã băm. Mốc bản 0.7:
+Nếu sửa code Kotlin, bộ `main` phải xanh mà không ghi lại mốc. Nếu chỉ di chuyển tệp, `classes.dex` phải giữ nguyên mã băm. Mã băm của bản 0.7 phát hành, trước khi tách `Main.kt`:
 
 ```
 8e84d125383e9d81df1e46e98ea3cf3ac1f65906c01a29f0c27f8f3e78df7a91

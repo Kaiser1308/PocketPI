@@ -3,7 +3,8 @@
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
 ## Chưa phát hành
-- Sắp xếp lại source, script và tài liệu. Code app không đổi.
+- Sắp xếp lại source, script và tài liệu. 
+- Tách `Main.kt` thành 8 tệp, không đổi hành vi. Thêm test cho phần Android.
 
 ## 0.7.0
 - Cài tiếp Debian khi bị ngắt, kiểm tra tệp hệ thống.

@@ -4,7 +4,7 @@
 WebView (app.js)
    │ Native.post({a: ...})        ▲ receive({type, v})
    ▼                              │
-Main.kt ─ phiên, key, tệp, xác nhận, vòng đời tiến trình
+Main.kt ─ nhận lệnh từ giao diện, chia cho các tệp bên dưới
    │ stdin                        ▲ stdout, JSON từng dòng
    ▼                              │
 PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
@@ -15,14 +15,23 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Muốn sửa | Tệp |
 |---|---|
 | Giao diện | `app/assets/ui/index.html`, `app.css`, `app.js` |
-| Phiên, cài đặt, tệp, sao lưu, chạy Pi | `app/src/Main.kt` |
+| Lệnh từ giao diện (`Bridge`), vòng đời màn hình | `app/src/Main.kt` |
+| Chuẩn bị, chạy, dừng, giữ tiến trình Pi, hộp xác nhận | `app/src/PiProcess.kt` |
+| Tùy chọn, API key, hồ sơ, AGENTS.md và skills | `app/src/Settings.kt` |
+| Danh sách phiên, đọc lịch sử chat | `app/src/History.kt` |
+| Tệp trong `/work`, nhập và xuất | `app/src/Workspace.kt` |
+| Thư mục Android đã cấp quyền | `app/src/Folders.kt` |
+| Sao lưu, phục hồi | `app/src/Backup.kt` |
+| Thông báo khi đang chạy | `app/src/Runner.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |
 | Nhận dạng giọng nói | `app/assets/ui/asr.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
-| Hỏi trước khi chạy lệnh | `app/assets/ui/approve.mjs` và `approve()` trong `Main.kt` |
+| Hỏi trước khi chạy lệnh | `app/assets/ui/approve.mjs` và `approve()` trong `PiProcess.kt` |
 | Bỏ API key khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
+
+Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Main.kt`. `retire()` và `launch()` phải cùng khóa trên `Main` khi đụng tới `idle`.
 
 `marked`, `purify` và `lucide` trong `app/assets/ui/` là thư viện đóng gói sẵn, không sửa tay.
 

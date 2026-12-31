@@ -71,6 +71,48 @@ fun Main.approve(o:JSONObject):Boolean{
   return false
  }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
 }
+// Chép script khởi động từ APK vào Debian nếu khác bản đang có.
+fun Main.copyBootFiles(){
+ for(name in listOf("start","guard2.cjs","approve.mjs")){
+  val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
+  require(f.canonicalFile==f.absoluteFile)
+  val bytes=assets.open("ui/$name").use{it.readBytes()}
+  if(f.length()!=bytes.size.toLong()||!f.readBytes().contentEquals(bytes)){
+   val t=File.createTempFile("boot",".tmp",f.parentFile);t.writeBytes(bytes);check(t.renameTo(f))
+  }
+ }
+}
+fun Main.writeModels(provider:String,selected:String){
+ val agent=File(home,".pocket-v2");agent.mkdirs()
+ val settings=File(agent,"models.json")
+ require(settings.canonicalFile==settings.absoluteFile)
+ if(provider=="pocketcustom"){
+  val p=obj("baseUrl" to url,"api" to "openai-completions","apiKey" to "POCKET_KEY","models" to JSONArray().put(obj("id" to selected)))
+  val config=obj("providers" to obj("pocketcustom" to p)).toString()
+  if(!settings.exists()||settings.length()>65536||settings.readText()!=config)settings.writeText(config)
+ }else if(settings.exists())settings.delete()
+}
+// PRoot không thấy DNS của Android nên phải ghi lại trước mỗi lần chạy.
+fun Main.writeDns(){
+ val net=getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+ val dns=net.getLinkProperties(net.activeNetwork)?.dnsServers?.mapNotNull{it.hostAddress?.substringBefore('%')}?.take(3).orEmpty()
+ if(dns.isNotEmpty()){
+  val f=File(root,"etc/resolv.conf")
+  val content=dns.joinToString(""){"nameserver $it\n"}
+  if(f.canonicalFile==f.absoluteFile&&(!f.exists()||f.length()>4096||f.readText()!=content))f.writeText(content)
+ }
+}
+// action: chat, test hoặc update.
+fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuilder{
+ val lib=applicationInfo.nativeLibraryDir
+ val tmp=File(cacheDir,"proot");tmp.mkdirs()
+ val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
+ for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
+ args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","ASK="+if(ask)"1" else "0","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
+ val pb=ProcessBuilder(args).directory(filesDir)
+ pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
+ return pb
+}
 fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  install();check(!cancel)
  inspectRuntime()
@@ -86,37 +128,11 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  if(test&&!update)say("Kiểm tra offline · Debian ARM64")
  val selected=if(test)"deepseek-flash" else model
  val provider=if(test||url==endpoint&&selected in listOf("deepseek-flash","deepseek-v4-pro"))"deepseek" else "pocketcustom"
- for(name in listOf("start","guard2.cjs","approve.mjs")){
-  val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
-  require(f.canonicalFile==f.absoluteFile)
-  val bytes=assets.open("ui/$name").use{it.readBytes()}
-  if(f.length()!=bytes.size.toLong()||!f.readBytes().contentEquals(bytes)){
-   val t=File.createTempFile("boot",".tmp",f.parentFile);t.writeBytes(bytes);check(t.renameTo(f))
-  }
- }
- val agent=File(home,".pocket-v2");agent.mkdirs()
- val settings=File(agent,"models.json")
- require(settings.canonicalFile==settings.absoluteFile)
- if(provider=="pocketcustom"){
-  val p=obj("baseUrl" to url,"api" to "openai-completions","apiKey" to "POCKET_KEY","models" to JSONArray().put(obj("id" to selected)))
-  val config=obj("providers" to obj("pocketcustom" to p)).toString()
-  if(!settings.exists()||settings.length()>65536||settings.readText()!=config)settings.writeText(config)
- }else if(settings.exists())settings.delete()
+ copyBootFiles()
+ writeModels(provider,selected)
  state(if(update)"Chuẩn bị cập nhật…" else "Đang khởi động Pi…")
- val lib=applicationInfo.nativeLibraryDir
- val net=getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
- val dns=net.getLinkProperties(net.activeNetwork)?.dnsServers?.mapNotNull{it.hostAddress?.substringBefore('%')}?.take(3).orEmpty()
- if(dns.isNotEmpty()){
-  val f=File(root,"etc/resolv.conf")
-  val content=dns.joinToString(""){"nameserver $it\n"}
-  if(f.canonicalFile==f.absoluteFile&&(!f.exists()||f.length()>4096||f.readText()!=content))f.writeText(content)
- }
- val tmp=File(cacheDir,"proot");tmp.mkdirs()
- val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
- for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
- args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","ASK="+if(ask)"1" else "0","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",if(update)"update" else if(test)"test" else "chat",sid))
- val pb=ProcessBuilder(args).directory(filesDir)
- pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
+ writeDns()
+ val pb=prootCommand(if(update)"update" else if(test)"test" else "chat",provider,selected)
  check(!cancel)
  val warm=synchronized(this){val old=idle;idle=null;idleTimer.removeCallbacksAndMessages(null);old?.takeIf{it.id==sid&&it.p.isAlive&&!test}}
  val p=warm?.p?:pb.start();proc=p;check(!cancel)
