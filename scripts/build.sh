@@ -5,14 +5,17 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 out=$PWD/out; mkdir -p "$out"
-manifest=app/AndroidManifest.xml suffix=
+manifest=app/AndroidManifest.xml res=app/res suffix=
 if [[ ${1:-} == --preview ]]; then
  suffix=-preview
  sed -e 's/package="vn.pocketpi.lab"/package="vn.pocketpi.lab.preview"/' -e 's/android:label="PocketPi"/android:label="PocketPi Preview"/' \
-  -e 's/android:name="\.\(Runner\|Main\)"/android:name="vn.pocketpi.lab.\1"/g' "$manifest" >"$out/preview-manifest.xml"
+  -e 's/android:name="\./android:name="vn.pocketpi.lab./g' "$manifest" >"$out/preview-manifest.xml"
  manifest=$out/preview-manifest.xml
+ # Lối tắt ghi thẳng tên gói. Tên lớp (targetClass) không đổi giữa hai bản.
+ res=$out/preview-res; rm -rf "$res"; cp -r app/res "$res"
+ sed -i 's/android:targetPackage="vn.pocketpi.lab"/android:targetPackage="vn.pocketpi.lab.preview"/' "$res/xml/shortcuts.xml"
 fi
-"$TOOLS/aapt2" compile --dir app/res -o "$out/res.zip"
+"$TOOLS/aapt2" compile --dir "$res" -o "$out/res.zip"
 "$TOOLS/aapt2" link -o "$out/base.apk" -I "$ANDROID_JAR" --manifest "$manifest" "$out/res.zip"
 "$KOTLIN/bin/kotlinc" -jvm-target 1.8 -cp "$ANDROID_JAR:$SSH_JAR" app/src/*.kt -d "$out/code.jar"
 rm -f "$out"/classes*.dex

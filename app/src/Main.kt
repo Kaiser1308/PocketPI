@@ -30,6 +30,7 @@ class Main:Activity(){
  var export:File?=null
  @Volatile var ready=false
  @Volatile var seq=0
+ var asked:String?=null
  fun emit(type:String,value:Any="")=runOnUiThread{
   if(ready&&!isDestroyed)web.evaluateJavascript("window.receive("+obj("type" to type,"v" to value).toString().replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")",null)
  }
@@ -96,7 +97,8 @@ class Main:Activity(){
      "factory"->{retire();prefs.edit().remove("engine").apply();options()}
      "backup"->startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"PocketPi-"+System.currentTimeMillis()+".pp4"),4)
      "restore"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),5)
-     "ready"->{ready=true;config();history()}
+     "ready"->{ready=true;config();history();quick()}
+     "keyboard"->keyboard()
      "theme"->{val dark=o.optBoolean("dark");val c=if(dark)0xff171819.toInt() else -1;window.statusBarColor=c;window.navigationBarColor=c;window.decorView.systemUiVisibility=if(dark)0 else 8208}
      "save"->settings(o)
      "list"->sessions()
@@ -157,7 +159,8 @@ class Main:Activity(){
  }
  override fun onBackPressed(){web.evaluateJavascript("window.back ? back() : false"){if(it!="true")moveTaskToBack(true)}}
  override fun onStart(){super.onStart();appInFront=true}
- override fun onStop(){appInFront=false;if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))};retire();super.onStop()}
+ override fun onResume(){super.onResume();Quick.take()?.let{asked=it};quick()}
+ override fun onStop(){appInFront=false;asked=null;if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))};retire();super.onStop()}
  override fun onTrimMemory(level:Int){
   super.onTrimMemory(level)
   if(level>=10)retire()
