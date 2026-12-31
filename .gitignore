@@ -1,0 +1,14 @@
+*.apk
+*.zip
+*.p12
+password
+out/
+root/
+__pycache__/
+node_modules/
+*.webp
+base.gz
+*.tzf.gz
+vad.gz
+tinyasr.wasm
+lib/

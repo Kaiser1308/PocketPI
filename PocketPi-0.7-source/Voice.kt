@@ -1,0 +1,102 @@
+package vn.pocketpi.lab
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.*
+import android.util.Base64
+import java.io.*
+import java.util.zip.GZIPInputStream
+import kotlin.concurrent.thread
+
+class Voice(private val app:Main){
+ @Volatile private var session=0
+ @Volatile private var running=false
+ @Volatile private var recording=false
+ private var stream:InputStream?=null
+ private var asset=-1
+ private var audio:ByteArray?=null
+ private var language="vi"
+ var waiting=false
+ val active get()=running||waiting
+ private val buffer=ByteArray(196608)
+ private val names=arrayOf("tinyasr.wasm","vi.tzf.gz","vad.gz")
+ private fun tell(event:String,n:Int=0){
+  app.emit("voice",obj("event" to event,"n" to n,"lang" to language,"id" to session))
+ }
+ fun begin(){
+  if(active||!app.appInFront||app.busy){tell("reset");return}
+  if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+   waiting=true
+   app.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),66);return
+  }
+  app.retire()
+  language=app.speech
+  names[1]=if(language=="en")"en-ru-uk.tzf.gz" else "vi.tzf.gz"
+  val token=++session
+  running=true;recording=true
+  thread(name="PocketPi microphone"){
+   var mic:AudioRecord?=null
+   try{
+    val min=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT)
+    require(min>0)
+    val rec=AudioRecord(MediaRecorder.AudioSource.MIC,16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,maxOf(min*2,16000))
+    mic=rec
+    check(rec.state==AudioRecord.STATE_INITIALIZED)
+    if(token!=session||!recording)return@thread
+    rec.startRecording();check(rec.recordingState==AudioRecord.RECORDSTATE_RECORDING)
+    if(token!=session)return@thread
+    tell("listen")
+    val bytes=ByteArray(16000*2*45+16000)
+    var off=6400
+    var last=0
+    while(recording&&token==session&&off<bytes.size-9600){
+     val n=rec.read(bytes,off,minOf(3200,bytes.size-9600-off),AudioRecord.READ_BLOCKING)
+     check(n>0);off+=n
+     val sec=(off-6400)/32000
+     if(sec!=last&&token==session){last=sec;tell("tick",sec)}
+    }
+    rec.stop();rec.release();mic=null
+    synchronized(this){
+     if(token==session){
+      recording=false
+      if(off<12800){tell("short");cancel()}
+      else{audio=bytes.copyOf(off+9600);tell("audio",off+9600)}
+     }
+    }
+    bytes.fill(0)
+   }catch(e:Exception){
+    if(token==session){tell("error");cancel()}
+   }finally{runCatching{mic?.release()}}
+  }
+ }
+ fun permission(granted:Boolean){
+  if(!waiting)return
+  waiting=false
+  if(granted)begin() else tell("denied")
+ }
+ fun stop(){recording=false}
+ @Synchronized fun cancel(){
+  waiting=false;session++;running=false;recording=false
+  runCatching{stream?.close()};stream=null;asset=-1
+  audio?.fill(0);audio=null;buffer.fill(0)
+ }
+ @Synchronized fun chunk(id:Int,i:Int):String{
+  if(!running||id!=session||i !in 0..3)return ""
+  return try{
+   if(asset!=i){
+    stream?.close()
+    stream=if(i==3)ByteArrayInputStream(checkNotNull(audio)) else{
+     val raw=app.assets.open("voice/"+names[i])
+     if(i==0)raw else GZIPInputStream(raw,65536)
+    }
+    asset=i
+   }
+   var off=0
+   while(off<buffer.size){
+    val n=stream!!.read(buffer,off,buffer.size-off)
+    if(n<1)break
+    off+=n
+   }
+   Base64.encodeToString(buffer,0,off,Base64.NO_WRAP)
+  }catch(_:Exception){""}
+ }
+}

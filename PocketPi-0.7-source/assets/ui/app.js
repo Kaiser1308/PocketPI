@@ -1,0 +1,372 @@
+'use strict';
+let treeExport=null
+function systemView(v){
+ sheet('Hồ sơ và hệ thống')
+ const label=(s)=>panel.append(el('p','section',s))
+ label('Ghi nhớ giữa các phiên')
+ const text=el('textarea','editor');text.id='memo';text.rows=4;text.maxLength=800;text.value=v.profile;text.placeholder='Tên anh, tên trợ lý và cách xưng hô…'
+ panel.append(text,btn('Dùng Kaiser và Drak','user-round',()=>{text.value='Người dùng tên Kaiser, xưng anh. Trợ lý tên Drak, xưng em và gọi người dùng là anh Kaiser.'}),el('p','','Hồ sơ này đi kèm mỗi yêu cầu AI, kể cả khi đổi máy chủ. Xóa nội dung và bấm Lưu để quên. Lịch sử các phiên vẫn riêng.'))
+ function option(k,title){
+  const l=el('label','switch'),c=el('input');c.type='checkbox';c.id='sys-'+k;c.checked=v[k];l.append(c,document.createTextNode(title));panel.append(l)
+ }
+ label('Quyền và hiệu năng')
+ option('ask','Hỏi trước mỗi lệnh Bash, ghi hoặc sửa file')
+ option('eco','Tiết kiệm token · Rút gọn hướng dẫn mặc định')
+ option('small','Ưu tiên ít RAM · Có thể khởi động chậm hơn')
+ option('keep','Giữ Pi 60 giây khi app đang mở')
+ option('guide','Đọc AGENTS.md khi khởi động')
+ option('skills','Nạp Skills đã cài')
+ panel.append(btn('Lưu hồ sơ và tùy chọn','check',()=>{
+  let values={profile:text.value};for(let k of ['ask','keep','guide','skills','eco','small'])values[k]=id('sys-'+k).checked
+  post('prefs',values)
+ },'primary'))
+ label('Hướng dẫn và kỹ năng')
+ panel.append(btn('Sửa /work/AGENTS.md','file-pen',()=>post('editGuide',{name:''})))
+ for(let name of v.list)panel.append(btn(name,'book-open',()=>post('editGuide',{name})))
+ const input=el('input');input.placeholder='Tên skill, ví dụ bao-cao';input.maxLength=48
+ panel.append(input,btn('Tạo hoặc mở skill','plus',()=>{let name=input.value.trim();if(!/^[a-z0-9-]+$/.test(name))return toast('Dùng a–z, 0–9 và dấu gạch ngang');post('editGuide',{name})}))
+ label('Thư mục Android')
+ for(let f of v.trees){
+  let row=el('div','file');row.append(btn(f.name+(f.write?' · Đọc ghi':' · Đọc'),'folder',()=>post('tree',{uri:f.uri})),btn('','unlink',()=>post('tree',{uri:f.uri,forget:true})));panel.append(row)
+ }
+ panel.append(btn('Kết nối chỉ đọc','folder-plus',()=>post('folder',{write:false})),btn('Kết nối đọc và ghi','folder-plus',()=>post('folder',{write:true})),el('p','','Chọn từng thư mục có tệp cần dùng. Nhập tệp vào /work hoặc xuất bản sao. Chạm biểu tượng ngắt liên kết để thu hồi quyền.'))
+ label('Môi trường')
+ panel.append(el('p','', 'Pi '+(v.engine||'1.12.0 · gốc')+' · '+(v.warm?'Đang chờ':'Đã dừng')+'\nRAM tiến trình Android '+v.ram+' MB · Máy còn '+v.free+' MB khả dụng. Không bao gồm tiến trình con.'))
+ if(v.warm)panel.append(btn('Dừng Pi ngay','square',()=>post('release')))
+ panel.append(btn('Cập nhật Pi từ npm','arrow-up-circle',()=>post('update')))
+ if(v.engine)panel.append(btn('Quay về Pi gốc','undo-2',()=>post('factory')))
+ label('Sao lưu Debian')
+ panel.append(el('p','','Bao gồm thư viện, file và hội thoại. Bản sao không mã hóa, có thể chứa thông tin riêng tư. Không gồm key trong Keystore hoặc hồ sơ app.'),btn('Tạo bản sao .pp4','download',()=>post('backup')),btn('Phục hồi từ bản sao','archive-restore',()=>post('restore')))
+
+}
+function folderView(v){
+ sheet(v.name)
+ panel.append(el('p','','Chạm tệp để nhập bản sao vào /work. Chỉ hiển thị tệp trực tiếp trong thư mục.'))
+ for(let f of v.items)panel.append(btn(f.name,'file-plus',()=>{closePanel();post('tree',{uri:v.uri,doc:f.doc})}))
+ if(!v.items.length)panel.append(el('p','','Không thấy tệp.'))
+
+}
+function editView(v){
+ sheet(v.name||'AGENTS.md')
+ let e=el('textarea','editor');e.rows=10;e.maxLength=29999;e.value=v.body
+ panel.append(e,el('p','','Chỉ dùng hướng dẫn tin cậy. Bật tùy chọn tương ứng trong Hồ sơ và hệ thống để áp dụng.'),btn('Lưu tệp','save',()=>{closePanel();post('editGuide',{name:v.name,body:e.value})},'primary'))
+
+}
+function chooseDest(v){
+ const path=treeExport;treeExport=null;sheet('Xuất bản sao')
+ for(const t of v.trees)if(t.write)panel.append(btn(t.name,'folder',()=>{closePanel();post('tree',{uri:t.uri,path})}))
+ panel.append(btn('Chọn vị trí khác','download',()=>{closePanel();post('export',{path})}))
+
+}
+
+const $=s=>document.querySelector(s),id=s=>document.getElementById(s),el=(t,c='',s='')=>{let e=document.createElement(t);e.className=c;e.textContent=s;return e};
+const ico=glyph,post=(a,b={})=>Native.post(JSON.stringify({a,...b}));
+let cfg={},busy=false,attached=[],live=null,tools=new Map(),timer,path='',tab='',ticks=0,paid=0;
+const feed=id('feed'),box=id('prompt'),panel=id('panel'),main=id('scroll'),side=$('aside');
+function btn(text,icon,fn,c=''){let b=el('button',c);if(icon)b.innerHTML=ico(icon);b.append(el('span','cut',text));b.onclick=fn;return b}
+function toast(t){id('toast').textContent=t;id('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>id('toast').hidden=true,3200)}
+let drawing=false
+function bottom(){if(!drawing&&!document.hidden)main.scrollTop=main.scrollHeight}
+function trimFeed(){
+ if(feed.childElementCount<=240)return
+ while(feed.childElementCount>200)feed.firstElementChild.remove()
+ while(feed.firstElementChild&&!feed.firstElementChild.classList.contains('user')&&feed.childElementCount>180)feed.firstElementChild.remove()
+}
+function append(e){if(drawing){feed.append(e);return e}let follow=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<135;id('empty').hidden=true;feed.append(e);if(follow)bottom();return e}
+function closePanel(){side.hidden=id('shade').hidden=true;panel.replaceChildren();tab=''}
+function sheet(t,drawer=false){tab=t;side.classList.toggle('drawer',drawer);id('title').textContent=t;panel.replaceChildren();side.hidden=id('shade').hidden=false}
+function back(){if(voiceMode){endVoice();return true}if(!side.hidden){closePanel();return true}return false}
+function theme(dark){document.documentElement.classList.toggle('dark',dark);try{localStorage.dark=dark?'1':'0'}catch{}post('theme',{dark})}
+function settings(){
+ if(busy)return toast('Hãy chờ Pi hoàn tất')
+ sheet('Cài đặt')
+ panel.innerHTML='<label>Nhà cung cấp<select id="provider"><option>DeepSeek Flash</option><option>DeepSeek V4 Pro</option><option>Tùy chỉnh · OpenAI Chat Completions</option></select></label><div id="custom"><label>Base URL · HTTPS<input id="url" placeholder="https://api.example.com/v1"></label><label>Model ID<input id="mid" placeholder="model-id"></label></div><label>API key<input type="password" id="secret" autocomplete="off"></label><label><input type="checkbox" id="save"> Lưu key bằng Android Keystore</label><p id="warn"></p>'
+ panel.insertAdjacentHTML('afterbegin','<label>Mic · TinyASR ngoại tuyến<select id="spoken"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label><label>Ngôn ngữ trả lời<select id="reply"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="mic">Theo ngôn ngữ mic</option></select></label><p id="langHelp">Thay đổi ngôn ngữ được lưu ngay. Giọng nói được xử lý trên máy.</p>')
+ id('spoken').value=cfg.speech||'vi';id('reply').value=cfg.reply||'vi'
+ id('spoken').onchange=id('reply').onchange=()=>post('language',{lang:id('spoken').value,reply:id('reply').value})
+ const provider=id('provider'),ids=['deepseek-flash','deepseek-v4-pro'],ds='https://api.deepseek.com'
+ provider.selectedIndex=cfg.url===ds&&ids.includes(cfg.model)?ids.indexOf(cfg.model):2
+ id('url').value=provider.selectedIndex===2?cfg.url:''
+ id('mid').value=provider.selectedIndex===2?cfg.model:''
+ id('save').checked=!!cfg.saved
+ function toggle(){const custom=provider.selectedIndex===2;id('custom').hidden=!custom
+ const change=(custom?id('url').value.trim().replace(/\/+$/,''):ds)!==cfg.url
+ id('secret').placeholder=cfg.has&&!change?'Đã nhập · bỏ trống để giữ':'Nhập key mới'
+ id('warn').textContent=change?'Đổi máy chủ sẽ tạo phiên mới. Key cũ không được chuyển sang.':'Pi có thể chạy lệnh và gửi nội dung tệp đến API. Chỉ dùng máy chủ và tệp tin cậy.'}
+ provider.onchange=()=>{id('secret').value='';toggle()};id('url').oninput=toggle;toggle()
+ panel.append(btn('Lưu cấu hình','check',()=>post('save',{url:provider.selectedIndex===2?id('url').value:ds,model:ids[provider.selectedIndex]||id('mid').value,key:id('secret').value,save:id('save').checked}),'primary'))
+ if(cfg.has)panel.append(btn('Xóa key','key-round',()=>post('save',{url:cfg.url,model:cfg.model,clear:true})))
+ panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')))
+ panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
+ if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','','PocketPi 0.7 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+
+}
+function fresh(){if(!busy){closePanel();post('new')}}
+function sessions(rows){
+ sheet('PocketPi',true)
+ panel.append(btn('Trò chuyện mới','square-pen',fresh),btn('Không gian làm việc','folder',()=>post('files')),btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Cài đặt','settings-2',settings),el('p','','LỊCH SỬ'))
+ rows.forEach(r=>panel.append(btn(r.title,'message-square',()=>{closePanel();post('select',{id:r.id})},cfg.sid===r.id?'active':'')))
+
+}
+function attach(f){if(!attached.includes(f))attached.push(f);closePanel();chips()}
+function chips(){id('chips').replaceChildren(...attached.map((f,i)=>btn(f.split('/').pop(),'x',()=>{attached.splice(i,1);chips()})))}
+function files(v){
+ sheet('Workspace');path=v.path
+ panel.append(btn('Nhập tệp từ điện thoại','plus',pick,'primary'),el('p','','/work/'+path))
+ if(path)panel.append(btn('Thư mục cha','corner-left-up',()=>post('files',{path:path.split('/').slice(0,-1).join('/')})))
+ if(!v.items.length)panel.append(el('p','','Thư mục trống. Tệp Pi tạo sẽ hiện ở đây.'))
+ for(let f of v.items){
+  let row=el('div','file'),p=(path?path+'/':'')+f.name
+  row.append(btn(f.name,f.dir?'folder':'file-text',()=>f.dir?post('files',{path:p}):attach(p)))
+  if(!f.dir){let save=btn('','download',()=>post('export',{path:p}));save.title='Xuất file';row.append(el('small','',Math.ceil(f.size/1024)+' KB'),btn('','folder-output',()=>{treeExport=p;post('options')}),save)}
+  panel.append(row)
+ }
+ panel.append(el('p','','Chạm tên để đính kèm. Nút tải xuống lưu bản sao ra điện thoại. Tối đa 500 mục mỗi thư mục.'))
+
+}
+function pick(){closePanel();post('pick')}
+let group=null, started=0, timerRun, statusText='',turnTokens=0,turnCost=0
+function explain(v){
+ let a={}
+ try{a=typeof v.args==='string'?JSON.parse(v.args):v.args||{}}catch{}
+ const path=(a.path||a.file_path||'').split('/').pop(), cmd=(a.command||'').trim()
+ if(v.name==='read')return 'Đọc '+(path||'tệp')
+ if(v.name==='write')return 'Ghi '+(path||'tệp')
+ if(v.name==='edit')return 'Chỉnh sửa '+(path||'tệp')
+ if(v.name==='grep'||v.name==='find')return 'Tìm kiếm trong dự án'
+ if(v.name!=='bash')return 'Dùng '+v.name
+ if(/\bpip3?\s+install|\bnpm (install|i)\b/.test(cmd))return 'Cài thư viện'
+ if(/\bpython(3(\.\d+)?)?\b/.test(cmd)){
+   if(/xlsxwriter|openpyxl/.test(cmd))return 'Xử lý bảng tính bằng Python'
+   const file=cmd.match(/python3?\s+([\w./-]+\.py)\b/)
+   return file?'Chạy '+file[1].split('/').pop():'Chạy đoạn mã Python'
+ }
+ if(/^git clone\b/.test(cmd))return 'Tải kho mã Git'
+ if(/^git\b/.test(cmd))return 'Kiểm tra kho Git'
+ if(/^(pwd|ls|du|find|tree)\b/.test(cmd))return 'Kiểm tra thư mục'
+ if(/^(curl|wget)\b/.test(cmd))return 'Lấy dữ liệu qua mạng'
+ if(/^node\b/.test(cmd))return 'Chạy JavaScript'
+ return 'Chạy lệnh trong Debian'
+}
+function refresh(g){
+ let total=g.items.length, errors=g.items.filter(e=>e.dataset.state==='error').length
+ let running=g.items.filter(e=>!e.dataset.state).length,stopped=g.items.some(e=>e.dataset.state==='stop')
+ g.title.textContent=total===1?g.items[0].dataset.label:running?'Đang thực hiện '+total+' bước':'Đã thực hiện '+total+' bước'
+ g.tag.textContent=running?'Đang chạy':errors?errors+' lỗi':stopped?'Đã dừng':'Xong'
+ g.outer.classList.toggle('bad',!!errors)
+ g.outer.classList.toggle('single',total===1)
+}
+function tool(v){
+ if(!group){
+  let outer=el('details','steps'),s=el('summary'),title=el('span','cut'),tag=el('small')
+  s.innerHTML=ico('terminal');s.append(title,tag);s.insertAdjacentHTML('beforeend',ico('chevron-down'))
+  outer.append(s);group={outer,title,tag,items:[]};append(outer)
+ }
+ const g=group,e=el('details','step'),s=el('summary'),title=explain(v)
+ e.dataset.label=title;s.append(el('span','cut',title),el('small','','Đang chạy'));s.insertAdjacentHTML('beforeend',ico('chevron-down'))
+ let args=v.args||''
+ try{let a=JSON.parse(args);args=a.command||JSON.stringify(a,null,2)}catch{}
+ e.append(s,el('pre','',args))
+ g.outer.append(e);g.items.push(e);tools.set(v.id,{e,g})
+ if(g.items.length===1)e.open=true
+ if(g.items.length===2)g.items[0].open=false
+ refresh(g)
+ if(busy){statusText=title;updateClock()}
+}
+function result(v){
+ const item=tools.get(v.id);if(!item)return
+ const {e,g}=item;e.dataset.state=v.failed?'error':'ok'
+ e.querySelector('small').textContent=v.failed?'Lỗi':'Xong'
+ e.querySelector('pre').textContent+='\n\n'+(v.out||'Đã thực hiện')
+ refresh(g);if(busy)statusText='Pi đang làm việc…'
+}
+function endSteps(){
+ for(let {e,g} of tools.values())if(!e.dataset.state){e.dataset.state='stop';e.querySelector('small').textContent='Đã dừng';refresh(g)}
+ group=null;tools.clear()
+}
+function note(t,before){
+ if(!t?.trim())return
+ const wrap=el('details','thought'),s=el('summary')
+ s.innerHTML=ico('brain')+'<span>Thinking · Từ model</span>'+ico('chevron-down')
+ wrap.append(s,el('div','reason',t));if(before)before.before(wrap);else append(wrap)
+}
+function elapsed(ms){const n=Math.round(ms/1000);return n<60?n+' giây':Math.floor(n/60)+' phút '+(n%60)+' giây'}
+function updateClock(){if(document.hidden)return;id('progress').textContent=statusText+(started?' · '+elapsed(performance.now()-started):'')}
+function resetTurn(){turnTokens=turnCost=0;group=null}
+function num(n){return Number(n).toLocaleString('vi-VN')}
+function finish(v){
+ const near=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<250
+ endSteps()
+ for(let f of v.files||[]){
+  const b=btn('','file-down',()=>post('export',{path:f.path}),'artifact')
+  let title=b.querySelector('span');title.textContent=f.path.split('/').pop();title.append(el('small','',(f.updated?'Đã sửa':'Tệp mới')+' · '+(f.size>=1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB')))
+  b.insertAdjacentHTML('beforeend',ico('download'));b.title='/work/'+f.path;append(b)
+ }
+ const stats=el('details','stats'),s=el('summary'),ctx=v.ctx
+ let labels=[elapsed(v.ms)]
+ if(turnTokens)labels.push(num(turnTokens)+' token')
+ if(ctx&&Number.isFinite(ctx.percent))labels.push('Ngữ cảnh '+(ctx.percent>0&&ctx.percent<0.1?'<0,1':Number(ctx.percent.toFixed(1)).toLocaleString('vi-VN'))+'%')
+ s.innerHTML=ico('clock-3');s.append(el('span','',labels.join(' · ')));s.insertAdjacentHTML('beforeend',ico('chevron-down'))
+ stats.append(s)
+ if(ctx&&ctx.contextWindow&&ctx.tokens!=null)stats.append(el('p','','Ngữ cảnh theo Pi: '+num(ctx.tokens)+' / '+num(ctx.contextWindow)+' token'+(v.custom?' · Giới hạn mặc định của Pi cho model tùy chỉnh.':'')))
+ if(v.startup!=null)stats.append(el('p','',(v.warm?'Dùng lại Pi':'Khởi động Pi')+' · '+num(v.startup)+' ms'))
+ stats.append(el('p','',turnCost?'Chi phí ước tính: $'+turnCost.toFixed(5):'Không có ước tính chi phí cho lượt này.'))
+ append(stats);resetTurn();if(near)bottom()
+}
+function answer(text,u,thought,recorded=false){
+ if(u){turnTokens+=Number(u.totalTokens||0);turnCost+=Number(u.cost?.total||0)}
+ if(thought)note(thought,live)
+ if(text||live)group=null
+ let follow=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<150
+ if(u){ticks+=Number(u.totalTokens||0);paid+=Number(u.cost?.total||0)}
+ if(!text&&!live)return
+ const e=live||append(el('div','answer'));text=text||e.textContent;live=null
+ e.style.whiteSpace='';try{e.innerHTML=DOMPurify.sanitize(marked.parse(text,{breaks:true}),{ALLOWED_TAGS:['p','b','strong','em','del','pre','code','h1','h2','h3','h4','ol','li','ul','table','thead','tr','td','th','tbody','blockquote','hr','br'],ALLOWED_ATTR:[]})}catch{e.style.whiteSpace="pre-wrap";e.textContent=text}
+ for(const pre of e.querySelectorAll('pre')){let code=pre.textContent;pre.after(btn('Sao chép mã','copy',()=>post('copy',{text:code})))}
+ const meta=el('div','meta');meta.append(btn('','copy',()=>{post('copy',{text});toast('Đã sao chép')}))
+ if(ticks&&!recorded&&!started&&!busy)meta.append(el('span','',ticks.toLocaleString('vi')+' token'+(paid?' · ≈ $'+paid.toFixed(5):'')))
+ ticks=paid=0;e.after(meta);if(follow)bottom()
+}
+const textOf=m=>typeof m.content==='string'?m.content:(m.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('')
+function historyRows(rows){
+ drawing=true;feed.hidden=true
+ try{
+ resetTurn();feed.replaceChildren();live=null;tools.clear();ticks=paid=0;id('empty').hidden=false
+ for(let m of rows){
+  let t=textOf(m)
+  if(m.role==='user'){endSteps();resetTurn();append(el('div','user',t))}
+  if(m.role==='assistant'){
+   answer(t,m.usage,m.thought,!!m.run)
+   for(let c of Array.isArray(m.content)?m.content:[])if(c.type==='toolCall')tool({name:c.name,id:c.id,args:c.arguments})
+   if(m.errorMessage)append(el('div','notice',m.errorMessage));if(m.run)finish(m.run)
+  }
+  if(m.role==='toolResult')result({id:m.toolCallId,failed:m.isError,out:t})
+ }
+ endSteps()
+ }finally{drawing=false;feed.hidden=false;id('empty').hidden=!!feed.childElementCount;bottom()}
+}
+document.addEventListener('visibilitychange',()=>{
+ clearInterval(timerRun)
+ if(!document.hidden&&started){updateClock();timerRun=setInterval(updateClock,1000);bottom()}
+})
+function receive({type,v}){
+ switch(type){
+ case 'voice':onVoice(v);break
+ case 'config':id('language').textContent=(v.speech||'vi').toUpperCase();if(cfg.sid&&cfg.sid!==v.sid){attached=[];chips();box.value='';resize()}cfg=v;id('model').textContent=({'deepseek-flash':'DeepSeek Flash','deepseek-v4-pro':'DeepSeek V4 Pro'})[v.model]||v.model;break
+ case 'options':if(treeExport)chooseDest(v);else systemView(v);break
+ case 'tree':folderView(v);break
+ case 'editor':editView(v);break
+ case 'sessions':sessions(v);break
+ case 'history':historyRows(v);break
+ case 'files':files(v);break
+ case 'saved':closePanel();toast('Đã lưu cấu hình');break
+ case 'attach':attach(v);break
+ case 'toast':toast(v);break
+ case 'rejected':busy=false;toast(v);break
+ case 'notice':if(v.trim())append(el('div','notice',v.trim()));break
+ case 'busy':
+  busy=v;id("mic").disabled=id("language").disabled=v;id('progress').hidden=!v;id('send').innerHTML=ico(v?'square':'arrow-up');clearInterval(timerRun)
+  if(v){ticks=paid=0;resetTurn();started=performance.now();statusText='Đang chuẩn bị…';updateClock();if(!document.hidden)timerRun=setInterval(updateClock,1000)}
+  else{if(live)answer('');endSteps();started=0;trimFeed()}
+  break
+ case 'run':finish(v);break
+ case 'status':statusText=v;updateClock();break
+ case 'tool':tool(v);break
+ case 'result':result(v);break
+ case 'delta':if(!live){group=null;statusText='Đang trả lời…';live=append(el('div','answer'));live.style.whiteSpace='pre-wrap'}let follow=!drawing&&main.scrollHeight-main.scrollTop-main.clientHeight<130;if(live.lastChild)live.lastChild.appendData(v);else live.append(document.createTextNode(v));if(follow)bottom();break
+ case 'answer':answer(v.text,v.usage,v.thought);break
+ }
+}
+function resize(){box.style.height='auto';box.style.height=box.scrollHeight+'px'}
+function send(){
+ if(voiceMode)return
+ if(busy)return post('stop')
+ if(!cfg.has)return settings()
+ let msg=[box.value.trim(),...attached.map(f=>'/work/'+f)].filter(Boolean).join('\n')
+ if(!msg)return box.focus()
+ append(el('div','user',msg));box.value='';box.blur();attached=[];chips();resize();bottom();busy=true;post('send',{msg})
+}
+id('menu').onclick=()=>post('list');id('profile').onclick=settings;id('folder').onclick=id('place').onclick=()=>post('files')
+id('fresh').onclick=fresh;id('shade').onclick=id('close').onclick=closePanel;id('add').onclick=pick;id('send').onclick=send
+box.oninput=resize
+document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{box.value=b.dataset.msg;resize();box.focus()})
+let voiceMode='',asr=null,voiceTimer=0,voiceID=0,audioBytes=0,modelReady=false
+const mic=id('mic'),micImage=mic.innerHTML
+function setVoice(mode,label=''){
+ voiceMode=mode
+ id('voiceBar').hidden=!mode
+ id('voiceLabel').textContent=label
+ document.body.classList.toggle('listening',!!mode)
+ mic.innerHTML=mode?ico('square'):micImage
+ mic.disabled=busy||!!mode&&mode!=='listen'
+ mic.setAttribute('aria-label',mode?'Dừng ghi âm':'Nhập giọng nói')
+ for(let n of ['send','add','place','language','menu','profile','folder','fresh'])id(n).disabled=!!mode
+ box.readOnly=!!mode
+}
+function endVoice(message=''){
+ clearTimeout(voiceTimer)
+ if(asr)asr.terminate()
+ asr=null;voiceID=0;modelReady=false;audioBytes=0
+ post('cancelVoice');setVoice('')
+ if(message)toast(message)
+}
+function startDecode(){
+ if(!audioBytes||!modelReady||!asr)return
+ setVoice('decode','Đang chuyển giọng nói thành chữ…')
+ asr.postMessage({pcm:audioBytes})
+}
+function onVoice(v){
+ if(!voiceMode)return
+ switch(v.event){
+ case 'reset':return endVoice()
+ case 'denied':return endVoice('Cần quyền micro. Anh có thể cấp lại trong Cài đặt Android.')
+ case 'error':return endVoice('Không mở được mic. Kiểm tra quyền và ứng dụng ghi âm khác.')
+ case 'short':return endVoice('Đoạn ghi quá ngắn, anh thử lại nhé.')
+ case 'tick':if(voiceMode==='listen'&&v.id===voiceID)id('voiceLabel').textContent='Đang nghe · '+v.lang.toUpperCase()+' · '+v.n+'/45 s';return
+ case 'audio':if(v.id!==voiceID)return;audioBytes=v.n;setVoice('decode','Đang nạp TinyASR…');startDecode();return
+ case 'listen':break
+ default:return
+ }
+ voiceID=v.id
+ setVoice('listen','Đang nghe · '+v.lang.toUpperCase()+' · 0/45 s')
+ clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>endVoice('Hết thời gian nhận giọng nói'),100000)
+ const sizes=[885977,v.lang==='en'?38257705:41179177,2204103]
+ try{
+  const url=URL.createObjectURL(new Blob(['('+recognitionWorker.toString()+')()'],{type:'text/javascript'}))
+  const worker=new Worker(url);asr=worker;URL.revokeObjectURL(url)
+  worker.onerror=()=>{if(asr===worker)endVoice('Không khởi chạy được TinyASR. Kiểm tra Android System WebView.')}
+  worker.onmessage=({data:d})=>{
+   if(asr!==worker)return
+   if(d.error)return endVoice('TinyASR · '+d.error)
+   if(d.get!=null){
+    try{worker.postMessage({index:d.get,chunk:Native.voiceData(v.id,d.get),sizes})}
+    catch{endVoice('Lỗi đọc dữ liệu giọng nói')}
+   }else if(d.ready){modelReady=true;startDecode()}
+   else if(typeof d.text==='string'){
+    endVoice()
+    if(!d.text.trim())return toast('Chưa nghe rõ. Anh kiểm tra VI / EN rồi nói lại nhé.')
+    box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+d.text.trim()
+    resize();box.scrollTop=box.scrollHeight;box.setSelectionRange(box.value.length,box.value.length)
+    toast('Đã nhập giọng nói · Kiểm tra trước khi gửi')
+   }
+  }
+  worker.postMessage({init:true,sizes,language:v.lang})
+ }catch{endVoice('Không khởi chạy được TinyASR')}
+}
+id('language').onclick=()=>{
+ if(voiceMode||busy)return
+ const lang=cfg.speech==='en'?'vi':'en'
+ post('language',{lang});toast('Mic · '+(lang==='vi'?'Tiếng Việt':'English'))
+}
+mic.onclick=()=>{
+ if(busy)return
+ if(voiceMode==='listen'){setVoice('decode','Đang dừng mic…');post('stopVoice');return}
+ if(voiceMode)return
+ box.blur();setVoice('request','Đang mở mic…')
+ voiceTimer=setTimeout(()=>endVoice('Không mở được mic'),60000)
+ post('listen')
+}
+id('discard').onclick=()=>endVoice()
+
+let dark=matchMedia('(prefers-color-scheme: dark)').matches;try{if(localStorage.dark)dark=localStorage.dark==='1'}catch{}theme(dark);post('ready')
