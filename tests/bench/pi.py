@@ -2,7 +2,7 @@
 Mỗi lượt: Pi thật, API giả. Đo tới get_state (ready), tới lúc API nhận yêu cầu (request), tới lúc thoát.
 Dùng: python3 tests/bench/pi.py SỐ_LƯỢT [--strace] tên=đường-dẫn-start[,BIẾN=giá-trị...] ...
 Đặt PROOT=/đường/dẫn/proot để chạy trong PRoot như trên điện thoại (gần thật nhất). Đặt node cùng bản với Debian (22.22.0) ở đầu PATH. PRoot chặn từng syscall, nên --strace đếm chúng."""
-import collections,http.server,json,os,pathlib,re,resource,statistics as st,subprocess,sys,tempfile,threading,time
+import atexit,collections,http.server,json,os,pathlib,re,resource,shutil,statistics as st,subprocess,sys,tempfile,threading,time
 a=sys.argv[1:];n=int(a.pop(0));trace='--strace' in a;a=[x for x in a if x!='--strace']
 base=pathlib.Path(__file__).resolve().parents[2];ui=base/'app/assets/ui'
 hit=[]
@@ -21,7 +21,7 @@ srv=http.server.HTTPServer(('127.0.0.1',0),H);threading.Thread(target=srv.serve_
 class Variant:
  def __init__(s,spec):
   s.name,rest=spec.split('=',1);path,*env=rest.split(',')
-  s.d=tempfile.mkdtemp(prefix='bench-');t=(base/path).read_text().replace('/root/','$HOME/').replace('/opt/pi/node_modules',str(base/'.runtime/opt/pi/node_modules'))
+  s.d=tempfile.mkdtemp(prefix='bench-');atexit.register(shutil.rmtree,s.d,True);t=(base/path).read_text().replace('/root/','$HOME/').replace('/opt/pi/node_modules',str(base/'.runtime/opt/pi/node_modules'))
   for f in ('guard2.cjs','approve.mjs','ssh.mjs'):t=t.replace('/opt/pocket/'+f,str(ui/f))
   open(s.d+'/start','w').write(t);pi=s.d+'/.pocket-v2';os.makedirs(pi)
   json.dump({'providers':{'pocketcustom':{'baseUrl':f'http://127.0.0.1:{srv.server_port}/v1','api':'openai-completions','apiKey':'$POCKET_KEY','models':[{'id':'m'}]}}},open(pi+'/models.json','w'))
