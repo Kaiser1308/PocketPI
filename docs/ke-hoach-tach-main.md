@@ -1,6 +1,8 @@
 # Kế hoạch tách Main.kt
 
-**Trạng thái: chờ duyệt.** Chưa sửa dòng nào.
+**Trạng thái: đã duyệt ngày 31/12/2026.** Test khóa là `tests/TestMain.kt`, mốc ở `tests/golden/`.
+
+Cách tách: mỗi tệp là các hàm mở rộng của `Main` (`fun Main.xxx`), chép nguyên văn. Biến dùng chung vẫn ở `Main`. Cách này ít rủi ro nhất; tách thành lớp riêng để sau.
 
 `Main.kt` dài 641 dòng, viết nén, và lớp `Main` đang ôm gần như mọi việc. Riêng `launch()` dài khoảng 140 dòng. Mục tiêu: mỗi tệp một việc, không đổi hành vi.
 
