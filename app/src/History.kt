@@ -1,0 +1,96 @@
+package vn.pocketpi.lab
+import java.io.*
+import kotlin.concurrent.thread
+import org.json.*
+
+// Danh sách phiên và nội dung hội thoại đọc từ tệp JSONL của Pi.
+fun Main.recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
+fun Main.thinking(a:JSONArray)=buildString{
+ for(i in 0 until a.length()){
+  val c=a.optJSONObject(i)?:continue
+  if(c.optString("type")=="thinking"&&!c.optBoolean("redacted"))append(c.optString("thinking","").take(12000))
+ }
+}.take(12000)
+fun Main.history(){
+ val current=sid
+ val f=session
+ val ticket=++seq
+ emit("history",JSONArray())
+ thread{
+  val items=java.util.ArrayDeque<JSONObject>()
+  var n=0
+  runCatching{
+   if(f.isFile&&f.canonicalFile==f.absoluteFile)newestLines(f){line->
+    if(line.length<4000000&&line.contains("\"message\"")&&!line.contains("\"message\":{\"role\":\"system\"")){
+     val m=runCatching{JSONObject(line).optJSONObject("message")}.getOrNull()
+     if(m!=null&&m.optString("role") in listOf("user","assistant","toolResult")){
+      val content=m.optJSONArray("content")
+      if(m.optString("role")=="assistant"){
+       val record=recordFile(current,m.optLong("timestamp"))
+       if(record.isFile)runCatching{
+        val data=JSONObject(record.readText())
+        val outputs=data.optJSONArray("files")?:JSONArray()
+        for(j in outputs.length()-1 downTo 0){
+         val path=outputs.getJSONObject(j).getString("path")
+         if(!runCatching{local(path).isFile}.getOrDefault(false))outputs.remove(j)
+        }
+        m.put("run",data)
+       }
+       if(content!=null)m.put("thought",thinking(content))
+      }
+      if(content!=null)for(i in content.length()-1 downTo 0){
+       val c=content.optJSONObject(i)?:continue
+       when(c.optString("type")){
+        "text"->c.put("text",c.optString("text").take(if(m.optString("role")=="toolResult")6000 else 60000))
+        "toolCall"->c.put("arguments",(c.opt("arguments")?.toString()?:"").take(4000))
+        else->content.remove(i)
+       }
+      }
+      m.remove("response");m.remove("details")
+      val length=m.toString().length
+      if(length+n>700000)return@newestLines false
+      items.addFirst(m);n+=length
+     }
+    }
+    ticket==seq&&items.size<160&&n<700000
+   }
+  }.onFailure{say("Không đọc được lịch sử")}
+  runOnUiThread{if(ticket==seq&&current==sid&&!busy)emit("history",JSONArray(items))}
+ }
+}
+fun Main.sessions(){
+ val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.sortedByDescending{it.lastModified()}.map{it.nameWithoutExtension}
+ emit("sessions",JSONArray((listOf(sid)+ids).distinct().map{obj("id" to it,"title" to prefs.getString(it,if(it=="pocket")"Hội thoại v0.1" else "Cuộc trò chuyện mới")!!)}))
+}
+
+// Read backwards by block, joining split UTF-8 lines before decoding.
+fun newestLines(f:File, accept:(String)->Boolean){
+ RandomAccessFile(f,"r").use{r->
+  var pos=r.length()
+  val buf=ByteArray(32768)
+  val parts=java.util.ArrayDeque<ByteArray>()
+  var size=0L
+  fun segment(from:Int,to:Int){
+   size+=to-from
+   if(size<=4000000L&&to>from)parts.addFirst(buf.copyOfRange(from,to))
+  }
+  fun finish():Boolean{
+   val ok=if(size in 1..4000000L){
+    val line=if(parts.size==1)parts.first else ByteArray(size.toInt()).also{b->
+     var i=0;for(p in parts){p.copyInto(b,i);i+=p.size}
+    }
+    accept(String(line,Charsets.UTF_8))
+   }else true
+   parts.clear();size=0;return ok
+  }
+  while(pos>0){
+   var end=minOf(buf.size.toLong(),pos).toInt()
+   pos-=end;r.seek(pos);r.readFully(buf,0,end)
+   for(i in end-1 downTo 0)if(buf[i]==10.toByte()){
+    segment(i+1,end);if(!finish())return;end=i
+   }
+   segment(0,end)
+  }
+  finish()
+ }
+}

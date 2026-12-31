@@ -3,7 +3,7 @@
 ## Cài lần đầu
 1. Cài APK, mở app, chạm **PocketPi** ở thanh trên.
 2. Chọn **Cài Debian**. Cần 900 MB trống, chưa cần API key. Bấm nút vuông để tạm dừng, mở lại chọn **Tiếp tục cài Debian**.
-3. Chọn nhà cung cấp, nhập API key, bấm **Lưu cấu hình**. Dùng key riêng, đặt hạn mức thấp (xem T1 trong [Tồn đọng](ton-dong.md)).
+3. Chọn nhà cung cấp, nhập API key, bấm **Lưu cấu hình**. Dùng key riêng, đặt hạn mức thấp (xem T8 trong [Tồn đọng](ton-dong.md)).
 
 Máy chủ tùy chỉnh phải là HTTPS và hỗ trợ OpenAI Chat Completions có stream và gọi tool. Base URL thường kết thúc bằng `/v1`, không thêm `/chat/completions`. Đổi máy chủ thì phải nhập lại key và app tạo phiên mới.
 
@@ -17,6 +17,9 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Luôn đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
+
+## Thông tin mạng
+**Cài đặt → Thông tin mạng Android** cho xem IP, DNS, gateway và loại mạng. Đây không phải danh sách thiết bị trong nhà. Bấm **Cho Pi đọc mạng** nếu muốn Pi dùng thông tin này; khi đó nó có thể được gửi tới máy chủ AI.
 
 ## Hồ sơ và hệ thống
 | Tùy chọn | Mặc định | Tác dụng |

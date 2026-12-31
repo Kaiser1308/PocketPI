@@ -1,0 +1,283 @@
+package vn.pocketpi.lab
+import android.app.*
+import android.content.*
+import android.net.Uri
+import android.os.Looper
+import android.webkit.*
+import java.io.*
+import java.nio.file.Files
+import java.util.Collections
+import org.json.*
+import org.junit.*
+import org.junit.runner.RunWith
+import org.robolectric.*
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.*
+
+// Robolectric bỏ qua các lệnh này, trong khi app cần tác dụng thật.
+@org.robolectric.annotation.Implements(android.system.Os::class)
+class RealOs{
+ companion object{
+  @JvmStatic @org.robolectric.annotation.Implementation fun chmod(p:String,m:Int){Files.setPosixFilePermissions(File(p).toPath(),java.nio.file.attribute.PosixFilePermission.values().filterIndexed{i,_->m shr (8-i) and 1==1}.toSet())}
+  @JvmStatic @org.robolectric.annotation.Implementation fun symlink(a:String,b:String){Files.createSymbolicLink(File(b).toPath(),java.nio.file.Paths.get(a))}
+  @JvmStatic @org.robolectric.annotation.Implementation fun readlink(p:String)=Files.readSymbolicLink(File(p).toPath()).toString()
+  @JvmStatic @org.robolectric.annotation.Implementation fun kill(p:Int,s:Int){ProcessBuilder("kill","-$s","$p").start().waitFor()}
+ }
+}
+
+// Lái app qua Bridge như giao diện thật, ghi lại mọi thứ app phát ra và so với tests/golden.
+// Ghi lại mốc: GOLDEN=write scripts/test.sh main
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[28],shadows=[RealOs::class])
+class TestMain{
+ class Web(c:Context,val sink:(String)->Unit):WebView(c){
+  override fun evaluateJavascript(s:String,cb:ValueCallback<String>?){sink(s)}
+ }
+ val trace=Collections.synchronizedList(mutableListOf<String>())
+ val control=Robolectric.buildActivity(Main::class.java)
+ lateinit var app:Main
+ @get:Rule val name=org.junit.rules.TestName()
+
+ fun boot(front:Boolean=true){
+  app=control.get()
+  val lib=File(app.filesDir,"lib").apply{mkdirs()}
+  File("tests/fake_proot.py").copyTo(File(lib,"libproot.so"),true).setExecutable(true)
+  app.applicationInfo.nativeLibraryDir=lib.path
+  control.create();if(front)control.start().resume()
+  app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))}
+ }
+ fun debian(){
+  for(d in listOf("work","root","opt/pocket","tmp","etc","usr/bin","opt/node/bin","opt/python/bin"))File(app.root,d).mkdirs()
+  for(f in listOf("usr/bin/bash","usr/bin/env","opt/node/bin/node","opt/python/bin/python3"))File(app.root,f).apply{writeText("x");setExecutable(true)}
+  File(app.root,"opt/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js").apply{parentFile!!.mkdirs();writeText("x")}
+ }
+ fun note(s:String)=trace.add(s)
+ fun pump(limit:Long=15000,done:()->Boolean){
+  val end=System.currentTimeMillis()+limit
+  while(true){
+   shadowOf(Looper.getMainLooper()).idle()
+   if(done())return
+   check(System.currentTimeMillis()<end){"Quá giờ. Trace:\n"+trace.joinToString("\n")}
+   Thread.sleep(5)
+  }
+ }
+ fun settle(){
+  var n=-1;var at=0L
+  pump{val now=System.currentTimeMillis();if(trace.size!=n||app.busy){n=trace.size;at=now};!app.busy&&now-at>250}
+ }
+ fun post(a:String,vararg p:Pair<String,Any?>,wait:Boolean=true){
+  note(">> $a "+obj(*p));app.Bridge().post(obj("a" to a,*p).toString())
+  if(wait)settle()
+ }
+ fun dialog(yes:Boolean){
+  var d:AlertDialog?=null
+  pump{d=ShadowAlertDialog.getLatestAlertDialog();d?.isShowing==true}
+  val s=shadowOf(d)
+  note("DIALOG ${s.title} | ${s.message.length} | ${s.message.toString().take(200)} | ${s.message.toString().takeLast(20)}")
+  d!!.getButton(if(yes)DialogInterface.BUTTON_POSITIVE else DialogInterface.BUTTON_NEGATIVE).performClick()
+ }
+ fun intent(){
+  val i=shadowOf(app).nextStartedActivityForResult
+  note(if(i==null)"INTENT none" else "INTENT ${i.requestCode} ${i.intent.action} ${i.intent.type} ${i.intent.flags} ${i.intent.categories} "+i.intent.extras?.let{b->b.keySet().sorted().map{it+"="+b.get(it)}})
+ }
+ fun result(r:Int,i:Intent){
+  Activity::class.java.getDeclaredMethod("onActivityResult",Int::class.java,Int::class.java,Intent::class.java).apply{isAccessible=true}.invoke(app,r,-1,i)
+ }
+ fun key()=post("save","url" to "https://api.deepseek.com","model" to "deepseek-flash","key" to "KEY-1234")
+ fun files(dir:File)=note("FILES "+dir.walkTopDown().filter{it.isFile}.map{it.relativeTo(dir).path+":"+it.length()}.sorted().toList())
+ fun prefs()=note("PREFS "+app.prefs.all.toSortedMap())
+
+ @After fun compare(){
+  val log=File(app.filesDir,"proot.log")
+  if(log.exists())trace.addAll(log.readLines())
+  val text=trace.joinToString("\n",postfix="\n")
+   .replace(app.filesDir.path,"<FILES>").replace(app.filesDir.path.replace("/","\\/"),"<FILES>")
+   .replace(app.cacheDir.path,"<CACHE>")
+   .replace(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),"<UUID>")
+   .replace(Regex("\\b[0-9a-f]{8}-(?=ten)"),"<ID>-")
+   .replace(Regex("\\bp[0-9]{13}\\b"),"<SID>")
+   .replace(Regex("PocketPi-[0-9]{13}"),"PocketPi-<TIME>")
+   .replace(Regex("\"(ms|startup|ram|free)\":[0-9]+"),"\"$1\":<N>")
+   .replace(Regex("\"retiring\":(true|false)"),"\"retiring\":<B>")
+   .replace(Regex("\"capturedAtMs\":[0-9]+"),"\"capturedAtMs\":<N>")
+   .replace(Regex("\"dir\":true,\"size\":[0-9]+"),"\"dir\":true,\"size\":<N>")
+   .replace(Regex("(.)\\1{60,}")){"<"+it.groupValues[1]+"*"+it.value.length+">"}
+   .replace(Regex("Còn trống [0-9]+"),"Còn trống <N>")
+  val gold=File("tests/golden/${name.methodName}.txt")
+  if(System.getenv("GOLDEN")=="write")gold.writeText(text)
+  else if(gold.readText()!=text){
+   File("out/log/${name.methodName}.actual.txt").writeText(text)
+   val a=gold.readLines();val b=text.lines()
+   val i=a.indices.firstOrNull{a[it]!=b.getOrNull(it)}?:a.size
+   Assert.fail("Khác mốc ở dòng ${i+1}\nmốc: ${a.getOrNull(i)?.take(400)}\nnay: ${b.getOrNull(i)?.take(400)}")
+  }
+ }
+
+ @Test fun startup(){
+  boot();post("send","msg" to "sớm");post("ready");post("list");post("theme","dark" to true)
+  note("BAR ${app.window.statusBarColor} ${app.window.decorView.systemUiVisibility}")
+  post("copy","text" to "abc");note("CLIP "+(app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip!!.getItemAt(0).text)
+  post("options");post("khong-co");post("cancelVoice")
+  app.Bridge().post("hỏng");settle()
+ }
+ @Test fun settings(){
+  boot();post("ready")
+  for(u in listOf("http://a.b","https://u@a.b","https://a.b?q=1","https://"))post("save","url" to u,"model" to "m","key" to "k")
+  post("save","url" to "https://a.b/v1/","model" to "xấu !","key" to "k")
+  post("save","url" to "https://a.b/v1/","model" to "x/y:1","key" to "k1");note("KEY ${app.key}");prefs()
+  post("save","url" to "https://a.b/v1","model" to "z");note("KEY ${app.key}")
+  post("save","url" to "https://a.b/v1","model" to "z","clear" to true);note("KEY ${app.key}")
+  key();prefs()
+  post("language","lang" to "en","reply" to "mic");post("language","lang" to "fr")
+  val p=arrayOf<Pair<String,Any?>>("profile" to " Kaiser ","ask" to false,"keep" to true,"skills" to true,"guide" to true,"small" to true,"eco" to false)
+  post("prefs",*p,wait=false);dialog(false);settle();prefs()
+  post("prefs",*p,wait=false);dialog(true);settle();prefs()
+  post("prefs","profile" to "x".repeat(801),"ask" to true,"keep" to false,"skills" to false,"guide" to false)
+  post("factory")
+ }
+ @Test fun chat(){
+  boot();debian();post("ready");key()
+  File(app.work,"old.txt").writeText("cũ")
+  post("send","msg" to "work",wait=false);dialog(true);settle()
+  post("send","msg" to "work",wait=false);dialog(false);settle()
+  files(app.filesDir.resolve("debian/work"));files(File(app.root,"opt/pocket"))
+  note("RECORD "+app.filesDir.list()!!.filter{it.startsWith("run-")}+File(app.filesDir,"run-pocket-1700000000000.json").readText())
+  post("list");prefs()
+ }
+ @Test fun chatErrors(){
+  boot();debian();post("ready");key()
+  for(m in listOf("fail","reject","die"))post("send","msg" to m)
+  post("send","msg" to "hang",wait=false);pump{trace.any{"\"h\"" in it}}
+  post("files",wait=false);pump{trace.last().contains("tác vụ trước")}
+  post("stop");post("send","msg" to "  ")
+  File(app.root,"opt/node/bin/node").delete();post("send","msg" to "x");post("runtime")
+ }
+ @Test fun customServerWithoutApproval(){
+  boot();debian();post("ready")
+  post("save","url" to "https://a.b/v1","model" to "m1","key" to "K2")
+  post("prefs","profile" to "Hồ sơ","ask" to false,"keep" to false,"skills" to true,"guide" to true,"small" to true,"eco" to false,wait=false);dialog(true);settle()
+  post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").readText())
+  key();post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").exists())
+ }
+ @Test fun warmProcess(){
+  boot();debian();post("ready");key()
+  post("prefs","profile" to "","ask" to true,"keep" to true,"skills" to false,"guide" to false)
+  post("send","msg" to "một");note("WARM ${app.idle!=null}")
+  post("send","msg" to "hai");post("release");note("WARM ${app.idle!=null}")
+  post("send","msg" to "ba");val p=app.idle!!.p;control.pause().stop();pump{!p.isAlive};note("WARM ${app.idle!=null}")
+ }
+ @Test fun checkAndUpdate(){
+  boot();debian();post("ready");post("runtime");post("test")
+  post("update",wait=false);dialog(true);settle();prefs()
+  File(app.filesDir,"update-fails").writeText("");post("update",wait=false);dialog(true);settle();post("factory");prefs()
+ }
+ @Test fun history(){
+  boot();debian()
+  fun m(role:String,content:Any,vararg x:Pair<String,Any?>)=obj("type" to "message","message" to obj("role" to role,"content" to content,*x)).toString()+"\n"
+  fun part(t:String,vararg x:Pair<String,Any?>)=obj("type" to t,*x)
+  File(app.home,"p1111111111111.jsonl").writeText("rác\n"+m("system","ẩn")+m("user","chào "+"ế".repeat(40000))+
+   m("assistant",JSONArray(listOf(part("thinking","thinking" to "n".repeat(13000)),part("thinking","thinking" to "bí","redacted" to true),part("text","text" to "t".repeat(61000)),part("toolCall","id" to "c","name" to "bash","arguments" to obj("command" to "k".repeat(5000))),part("image"))),"timestamp" to 5,"response" to "bỏ","details" to "bỏ")+
+   m("toolResult",JSONArray(listOf(part("text","text" to "r".repeat(7000)))),"toolCallId" to "c")+"{hỏng \"message\"\n"+m("user","cuối").trim())
+  File(app.work,"còn.txt").writeText("1")
+  File(app.filesDir,"run-p1111111111111-5.json").writeText(obj("ms" to 3,"files" to JSONArray(listOf(obj("path" to "còn.txt"),obj("path" to "mất.txt"),obj("path" to "../etc/x")))).toString())
+  File(app.home,"p2222222222222.jsonl").writeText((1..200).joinToString(""){m("user","tin $it")})
+  File(app.home,"p1111111111111.jsonl").setLastModified(1000000);File(app.home,"p2222222222222.jsonl").setLastModified(2000000)
+  File(app.home,"la.jsonl").writeText("")
+  post("ready");post("select","id" to "p1111111111111");post("select","id" to "p2222222222222");post("list");post("select","id" to "../x");post("new")
+  val got=mutableListOf<Int>();val big=File(app.filesDir,"big");big.writeText("đầu\n"+"ế".repeat(33000)+"\n\n"+"a".repeat(4000001)+"\ncuối")
+  newestLines(big){got.add(it.length);true};note("LINES $got")
+  got.clear();newestLines(big){got.add(it.length);false};note("LINES $got")
+ }
+ @Test fun workspace(){
+  boot();debian();post("ready")
+  File(app.work,"b/c").mkdirs();File(app.work,"a.xlsx").writeText("dữ liệu");File(app.work,"b/x.py").writeText("1");File(app.work,".an").writeText("")
+  Files.createSymbolicLink(File(app.work,"link").toPath(),File("/etc").toPath())
+  for(p in listOf("","b","../root","link","không"))post("files","path" to p)
+  note("SCAN "+app.scan().mapValues{it.value.first})
+  post("pick");intent();post("export","path" to "a.xlsx");intent()
+  val res=shadowOf(app.contentResolver)
+  val out=ByteArrayOutputStream();val u=Uri.parse("content://t/out");res.registerOutputStream(u,out)
+  result(2,Intent().setData(u));settle();note("OUT $out")
+  post("export","path" to "../etc/x");post("export","path" to "b");result(2,Intent().setData(u));settle()
+  val clip=ClipData.newRawUri("x",Uri.parse("content://t/1")).apply{addItem(ClipData.Item(Uri.parse("content://t/2")));addItem(ClipData.Item(Uri.parse("content://t/3")))}
+  for((i,n) in listOf("tên lạ!.txt","ten.txt","ten.txt").withIndex()){
+   val uri=Uri.parse("content://t/${i+1}");res.registerInputStream(uri,ByteArrayInputStream("tệp $i".toByteArray()))
+   res.setCursor(uri,org.robolectric.fakes.RoboCursor().apply{setColumnNames(listOf("_display_name"));setResults(arrayOf(arrayOf<Any>(n)))})
+  }
+  result(1,Intent().apply{clipData=clip});settle()
+  result(1,Intent().setData(Uri.parse("file:///etc/passwd")));settle()
+  note("WORK "+app.work.list()!!.map{it.replace(Regex("^[0-9a-f]{8}-"),"<ID>-")}.sorted())
+  post("editGuide","name" to "");post("editGuide","name" to "","body" to "hướng dẫn");post("editGuide","name" to "")
+  post("editGuide","name" to "ky-nang");post("editGuide","name" to "ky-nang","body" to "abc");post("editGuide","name" to "../x");post("editGuide","name" to "","body" to "x".repeat(30000))
+  post("options")
+ }
+ @Test fun folders(){
+  boot();debian();post("ready")
+  post("folder","write" to true);intent()
+  val u=android.provider.DocumentsContract.buildTreeDocumentUri("t.docs","primary:Tài liệu")
+  result(3,Intent().setData(u).addFlags(3));settle();post("options")
+  val child=android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(u,"primary:Tài liệu")
+  val res=shadowOf(app.contentResolver)
+  res.setCursor(child,org.robolectric.fakes.RoboCursor().apply{setColumnNames(listOf("document_id","_display_name","mime_type"));setResults(arrayOf(arrayOf<Any>("d1","ten.txt","text/plain"),arrayOf<Any>("d2","con","vnd.android.document/directory")))})
+  post("tree","uri" to u.toString())
+  val doc=android.provider.DocumentsContract.buildDocumentUriUsingTree(u,"d1");res.registerInputStream(doc,ByteArrayInputStream("abc".toByteArray()))
+  res.setCursor(doc,org.robolectric.fakes.RoboCursor().apply{setColumnNames(listOf("_display_name"));setResults(arrayOf(arrayOf<Any>("ten.txt")))})
+  post("tree","uri" to u.toString(),"doc" to "d1");files(app.work)
+  post("tree","uri" to u.toString(),"path" to "ten.txt",wait=false);dialog(false);settle()
+  post("tree","uri" to u.toString(),"path" to "../etc");post("tree","uri" to u.toString(),"forget" to true);post("tree","uri" to "content://la")
+ }
+ @Test fun network(){
+  boot();debian();post("ready");key()
+  val shadow=shadowOf(app.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager)
+  val net=app.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork!!
+  fun ip(s:String)=java.net.InetAddress.getByName(s)
+  val link=android.net.LinkProperties()
+  fun hidden(name:String,vararg a:Any){android.net.LinkProperties::class.java.methods.first{it.name==name&&it.parameterTypes.size==a.size&&it.parameterTypes.indices.all{i->it.parameterTypes[i].isInstance(a[i])}}.invoke(link,*a)}
+  fun make(c:Class<*>,types:Array<Class<*>>,vararg a:Any?)=c.getDeclaredConstructor(*types).apply{isAccessible=true}.newInstance(*a)
+  val prefix=make(android.net.IpPrefix::class.java,arrayOf(java.net.InetAddress::class.java,Int::class.java),ip("0.0.0.0"),0)
+  hidden("setInterfaceName","wlan0")
+  hidden("addLinkAddress",make(android.net.LinkAddress::class.java,arrayOf(java.net.InetAddress::class.java,Int::class.java),ip("192.0.2.42"),24))
+  hidden("addDnsServer",ip("192.0.2.1"));hidden("addDnsServer",ip("192.0.2.2"))
+  hidden("addRoute",make(android.net.RouteInfo::class.java,arrayOf(android.net.IpPrefix::class.java,java.net.InetAddress::class.java,String::class.java),prefix,ip("192.0.2.1"),"wlan0"))
+  shadow.setLinkProperties(net,link)
+  val file=app.snapshotFile()
+  post("network");post("send","msg" to "chào");note("SNAPSHOT ${file.exists()} DNS "+File(app.root,"etc/resolv.conf").readText())
+  post("networkAccess","enabled" to true,wait=false);dialog(false);settle();prefs()
+  post("networkAccess","enabled" to true,wait=false);dialog(true);settle()
+  post("send","msg" to "chào");note("SNAPSHOT "+file.readText())
+  post("test");note("SNAPSHOT ${file.exists()}")
+  post("send","msg" to "chào");post("networkAccess","enabled" to false);note("SNAPSHOT ${file.exists()}");prefs()
+  shadow.setActiveNetworkInfo(null);post("network")
+ }
+ @Test fun backup(){
+  boot();debian();post("ready")
+  File(app.work,"giữ.txt").writeText("nội dung");File(app.home,".pocket-v2").mkdirs();File(app.home,".pocket-v2/auth.json").writeText("bí mật");File(app.root,"tmp/rác").writeText("x")
+  Files.createSymbolicLink(File(app.root,"etc/link").toPath(),java.nio.file.Paths.get("/khong/co"))
+  post("backup");intent();post("restore");intent()
+  val res=shadowOf(app.contentResolver);val u=Uri.parse("content://t/b");val out=ByteArrayOutputStream();res.registerOutputStream(u,out)
+  result(4,Intent().setData(u));settle()
+  val names=mutableListOf<String>()
+  DataInputStream(java.util.zip.GZIPInputStream(ByteArrayInputStream(out.toByteArray()))).use{i->
+   names.add(i.readUTF());while(true){val t=i.readUnsignedByte();if(t==0)break;val n=i.readUTF();if(t>2){val s=i.readLong();i.skipBytes(s.toInt());names.add("$t $n $s")}else names.add("$t $n"+if(t==1)" -> "+i.readUTF() else "")}
+  }
+  note("BACKUP "+names.sorted())
+  File(app.work,"giữ.txt").writeText("đã đổi");File(app.work,"mới.txt").writeText("x")
+  fun restore(b:ByteArray,yes:Boolean=true){res.registerInputStream(u,ByteArrayInputStream(b));result(5,Intent().setData(u));dialog(yes);settle();files(app.root);note("DIRS "+app.filesDir.list()!!.sorted())}
+  restore(out.toByteArray(),false);restore("hỏng".toByteArray());restore(out.toByteArray().copyOf(out.size()/2));restore(out.toByteArray())
+  note("LINK "+Files.readSymbolicLink(File(app.root,"etc/link").toPath())+" "+File(app.root,"opt/node/bin/node").canExecute());note("SAU "+File(app.work,"giữ.txt").readText());prefs()
+ }
+}
+
+// Chạy các test có tên trong args, để chia ra nhiều tiến trình song song.
+object Shard{
+ @JvmStatic fun main(a:Array<String>){
+  val pick=object:org.junit.runner.manipulation.Filter(){
+   override fun shouldRun(d:org.junit.runner.Description):Boolean=if(d.isTest)d.methodName in a else d.children.any{shouldRun(it)}
+   override fun describe()=a.joinToString()
+  }
+  val r=org.junit.runner.JUnitCore().run(org.junit.runner.Request.aClass(TestMain::class.java).filterWith(pick))
+  r.failures.forEach{println("HỎNG ${it.description.methodName}: ${it.message?.take(3000)?:it.trace.take(3000)}")}
+  println("${r.runCount} test, ${r.failureCount} hỏng");System.exit(if(r.failureCount==0&&r.runCount==a.size)0 else 1)
+ }
+}

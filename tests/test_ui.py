@@ -67,4 +67,18 @@ with sync_playwright() as w:
   p.click('#profile')
   p.get_by_text(label,exact=True).click()
   assert p.evaluate("calls.at(-1).a")=='runtime'
- print('Runtime UI OK')
+ p.click('#profile')
+ p.get_by_text('Thông tin mạng Android',exact=True).click()
+ assert p.evaluate("calls.at(-1).a")=='network'
+ data=dict(status='ok',connected=True,transport=['wifi'],interface='wlan0',addresses=[dict(address='192.0.2.42',prefixLength=24)],dns=['192.0.2.1'],routes=[dict(default=True,gateway='192.0.2.1')],validated=True,metered=False,capturedAtMs=1700000000000,shareNetwork=False)
+ emit('network',data)
+ assert '192.0.2.42/24' in p.locator('#panel').inner_text()
+ p.get_by_text('Cho Pi đọc mạng',exact=True).click()
+ assert p.evaluate('calls.at(-1)')=={'a':'networkAccess','enabled':True}
+ emit('network',dict(data,shareNetwork=True))
+ p.get_by_text('Ngừng cho Pi đọc mạng',exact=True).click()
+ assert p.evaluate('calls.at(-1)')=={'a':'networkAccess','enabled':False}
+ emit('network',dict(status='no_active_network',connected=False,capturedAtMs=1700000000000,shareNetwork=False))
+ assert 'Không rõ' in p.locator('#panel').inner_text()
+ assert '192.0.2.42' not in p.locator('#panel').inner_text()
+ print('Runtime and Network UI OK')

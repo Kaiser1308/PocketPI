@@ -1,0 +1,17 @@
+>> send {"msg":"sớm"}
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":false,"partial":false}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> list {}
+{"type":"sessions","v":[{"id":"pocket","title":"Hội thoại v0.1"}]}
+>> theme {"dark":true}
+BAR -15263719 0
+>> copy {"text":"abc"}
+{"type":"toast","v":"Đã sao chép"}
+CLIP abc
+>> options {}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+>> khong-co {}
+>> cancelVoice {}
+{"type":"toast","v":"Value hỏng of type java.lang.String cannot be converted to JSONObject"}

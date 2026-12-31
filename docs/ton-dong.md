@@ -1,18 +1,20 @@
 # Tồn đọng
 
-Lỗi và giới hạn của bản 0.7. Chưa mục nào được sửa. Số dòng theo bản 0.7.
+Lỗi và giới hạn còn lại tính tới 0.8.0.
 
 | Mã | Mức | Vấn đề | Vị trí | Cách kiểm tra |
 |---|---|---|---|---|
-| T1 | Cao | Pi đọc được API key | `start`, `approve.mjs:3` | Đã tái hiện bằng key giả |
-| T2 | Vừa | Android hủy màn hình chính thì tác vụ dừng | `Main.kt:446` | Đọc code |
-| T3 | Vừa | Hộp xác nhận cắt lệnh dài | `Main.kt:186` | Đọc code |
-| T4 | Vừa | `Main.kt` và `Voice.kt` chưa có test | | |
-| T5 | Vừa | Không có khóa ký gốc | | Không thấy trên máy |
-| T6 | Thấp | Bản cũ sau khi phục hồi không được dọn | `Main.kt:291` | Đọc code |
+| T2 | Vừa | Android hủy màn hình chính thì tác vụ dừng | `onDestroy` trong `Main.kt` | Đọc code |
+| T3 | Vừa | Hộp xác nhận cắt lệnh dài | `approve` trong `PiProcess.kt` | Đọc code |
+| T4 | Vừa | `Voice.kt`, Keystore và PRoot thật chưa có test tự động | | |
+| T5 | Vừa | Không có khóa ký gốc, không cài đè lên 0.7 được | | Không thấy trên máy |
+| T6 | Thấp | Bản cũ sau khi phục hồi không được dọn | `archive` trong `Backup.kt` | Đọc code |
 | T7 | Thấp | `targetSdk` 28 | `AndroidManifest.xml` | |
+| T8 | Vừa | Lệnh `bash` có thể đọc key trong RAM của Node | `guard2.cjs` | Suy luận, chưa thử |
 
-**T1.** `start` đặt key vào biến môi trường của Node. Công cụ `read` không cần xác nhận, nên Pi đọc được `/proc/self/environ`. Key khi đó đi vào nội dung gửi API, tệp hội thoại và bản sao lưu `.pp4`. `guard2.cjs` chỉ bỏ key khỏi tiến trình con. Hướng sửa: không để key trong môi trường của Node, và chặn `read` vào `/proc`.
+**T1 (đã vá ở 0.8.0).** Pi đọc được API key qua `/proc/self/environ`. Cách vá: [Đường đi của API key](kien-truc.md#đường-đi-của-api-key). Key từng dùng với 0.7 trở xuống có thể đã nằm trong hội thoại và bản sao `.pp4` cũ, nên đổi key mới.
+
+**T8.** Node vẫn giữ key trong RAM để gọi API. Lệnh `bash` chạy cùng quyền với Node, nên về lý thuyết đọc được `/proc/<pid>/mem`. Bật hỏi trước thì thấy lệnh trước khi chạy; tắt đi thì không có gì chặn.
 
 **T2.** `onDestroy` gọi `stopRun()`. Service `Runner` chỉ giữ thông báo, không giữ tiến trình Pi.
 

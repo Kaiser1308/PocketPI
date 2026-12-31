@@ -1,0 +1,50 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":false,"partial":false}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> save {"url":"http:\/\/a.b","model":"m","key":"k"}
+{"type":"toast","v":"Cần địa chỉ HTTPS hợp lệ"}
+>> save {"url":"https:\/\/u@a.b","model":"m","key":"k"}
+{"type":"toast","v":"Cần địa chỉ HTTPS hợp lệ"}
+>> save {"url":"https:\/\/a.b?q=1","model":"m","key":"k"}
+{"type":"toast","v":"Cần địa chỉ HTTPS hợp lệ"}
+>> save {"url":"https:\/\/","model":"m","key":"k"}
+{"type":"toast","v":"Expected scheme-specific part at index 6: https:"}
+>> save {"url":"https:\/\/a.b\/v1\/","model":"xấu !","key":"k"}
+{"type":"toast","v":"Tên model không hợp lệ"}
+>> save {"url":"https:\/\/a.b\/v1\/","model":"x\/y:1","key":"k1"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"x\/y:1","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"history","v":[]}
+{"type":"saved","v":""}
+{"type":"history","v":[]}
+KEY k1
+PREFS {model=x/y:1, sid=<SID>, url=https://a.b/v1}
+>> save {"url":"https:\/\/a.b\/v1","model":"z"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"saved","v":""}
+KEY k1
+>> save {"url":"https:\/\/a.b\/v1","model":"z","clear":true}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":false,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"saved","v":""}
+KEY 
+>> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"history","v":[]}
+{"type":"saved","v":""}
+{"type":"history","v":[]}
+PREFS {model=deepseek-flash, sid=<SID>, url=https://api.deepseek.com}
+>> language {"lang":"en","reply":"mic"}
+{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+>> language {"lang":"fr"}
+{"type":"toast","v":"Failed requirement."}
+>> prefs {"profile":" Kaiser ","ask":false,"keep":true,"skills":true,"guide":true,"small":true,"eco":false}
+DIALOG Tắt xác nhận? | 48 | Pi có thể chạy lệnh và sửa dữ liệu mà không hỏi. | ữ liệu mà không hỏi.
+PREFS {model=deepseek-flash, reply=mic, sid=<SID>, speech=en, url=https://api.deepseek.com}
+>> prefs {"profile":" Kaiser ","ask":false,"keep":true,"skills":true,"guide":true,"small":true,"eco":false}
+DIALOG Tắt xác nhận? | 48 | Pi có thể chạy lệnh và sửa dữ liệu mà không hỏi. | ữ liệu mà không hỏi.
+{"type":"saved","v":""}
+PREFS {ask=false, eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> prefs {"profile":"<x*801>","ask":true,"keep":false,"skills":false,"guide":false}
+{"type":"toast","v":"Failed requirement."}
+>> factory {}
+{"type":"options","v":{"profile":"Kaiser","small":true,"eco":false,"ask":false,"keep":true,"guide":true,"skills":true,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}

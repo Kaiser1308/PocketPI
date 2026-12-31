@@ -1,0 +1,68 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> files {"path":""}
+{"type":"files","v":{"path":"","items":[{"name":"b","dir":true,"size":<N>},{"name":".an","dir":false,"size":0},{"name":"a.xlsx","dir":false,"size":11}]}}
+>> files {"path":"b"}
+{"type":"files","v":{"path":"b","items":[{"name":"c","dir":true,"size":<N>},{"name":"x.py","dir":false,"size":1}]}}
+>> files {"path":"..\/root"}
+{"type":"toast","v":"Không mở được thư mục"}
+>> files {"path":"link"}
+{"type":"toast","v":"Không mở được thư mục"}
+>> files {"path":"không"}
+{"type":"files","v":{"path":"không","items":[]}}
+SCAN {a.xlsx=11, b/x.py=1}
+>> pick {}
+INTENT 1 android.intent.action.OPEN_DOCUMENT */* 0 {android.intent.category.OPENABLE} [android.intent.extra.ALLOW_MULTIPLE=true]
+>> export {"path":"a.xlsx"}
+INTENT 2 android.intent.action.CREATE_DOCUMENT application/octet-stream 0 null [android.intent.extra.TITLE=a.xlsx]
+{"type":"busy","v":true}
+{"type":"toast","v":"Đã xuất a.xlsx"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+OUT dữ liệu
+>> export {"path":"..\/etc\/x"}
+{"type":"toast","v":"Đường dẫn không hợp lệ"}
+>> export {"path":"b"}
+{"type":"toast","v":"Tệp không còn trong \/work"}
+{"type":"busy","v":true}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Hãy chọn lại tệp"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"busy","v":true}
+{"type":"attach","v":"t_n_l__.txt"}
+{"type":"attach","v":"ten.txt"}
+{"type":"attach","v":"<ID>-ten.txt"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"busy","v":true}
+{"type":"notice","v":"Lỗi · java.lang.IllegalArgumentException: Failed requirement."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+WORK [.an, <ID>-ten.txt, a.xlsx, b, link, t_n_l__.txt, ten.txt]
+>> editGuide {"name":""}
+{"type":"editor","v":{"name":"","body":""}}
+>> editGuide {"name":"","body":"hướng dẫn"}
+{"type":"busy","v":true}
+{"type":"toast","v":"Đã lưu. Bật tính năng trong Hệ thống để áp dụng."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> editGuide {"name":""}
+{"type":"editor","v":{"name":"","body":"hướng dẫn"}}
+>> editGuide {"name":"ky-nang"}
+{"type":"editor","v":{"name":"ky-nang","body":"---\nname: ky-nang\ndescription: Mô tả khi nào dùng kỹ năng này\n---\n"}}
+>> editGuide {"name":"ky-nang","body":"abc"}
+{"type":"busy","v":true}
+{"type":"toast","v":"Đã lưu. Bật tính năng trong Hệ thống để áp dụng."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> editGuide {"name":"..\/x"}
+{"type":"toast","v":"Failed requirement."}
+>> editGuide {"name":"","body":"<x*30000>"}
+{"type":"busy","v":true}
+{"type":"notice","v":"Lỗi · java.lang.IllegalArgumentException: Failed requirement."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> options {}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":["ky-nang"],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}

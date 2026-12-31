@@ -1,0 +1,80 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"saved","v":""}
+>> send {"msg":"fail"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"answer","v":{"text":"","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"notice","v":"bad ***"}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Kiểm tra mạng, key và hạn mức API"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> send {"msg":"reject"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: không nhận"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> send {"msg":"die"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"notice","v":"\nboom ***\n"}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Pi đã thoát trước khi hoàn tất"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> send {"msg":"hang"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"tool","v":{"name":"bash","id":"h","args":"{\"command\":\"sleep\"}"}}
+>> files {}
+{"type":"toast","v":"Chờ hoặc dừng tác vụ trước"}
+>> stop {}
+{"type":"status","v":"Đang dừng…"}
+{"type":"notice","v":"Đã dừng"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> send {"msg":"  "}
+{"type":"rejected","v":"Failed requirement."}
+>> send {"msg":"x"}
+{"type":"busy","v":true}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Thiếu hoặc không chạy được: opt\/node\/bin\/node. Hãy xuất tệp quan trọng và khôi phục bản sao tốt. Không xóa dữ liệu ứng dụng."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> runtime {}
+{"type":"busy","v":true}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Thiếu hoặc không chạy được: opt\/node\/bin\/node. Hãy xuất tệp quan trọng và khôi phục bản sao tốt. Không xóa dữ liệu ứng dụng."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"fail"}
+IN {"type":"get_session_stats","id":"final-stats"}
+EOF
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"reject"}
+SIGABRT
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"die"}
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"hang"}
+SIGABRT

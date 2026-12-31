@@ -2,8 +2,16 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## Chưa phát hành
-- Sắp xếp lại source, script và tài liệu. Code app không đổi.
+## 0.8.0 (chưa phát hành)
+- Vá lỗi Pi đọc được API key qua `/proc/self/environ`. Pi không còn đọc được `/proc`, `/dev`, `/sys` bằng `read`.
+- Sửa lỗi máy chủ riêng nhận chữ `POCKET_KEY` thay vì key thật.
+- Xem thông tin mạng Android, cho Pi đọc khi được phép.
+- Pi biết tự cài công cụ thiếu qua `pocket-install`, vẫn hỏi trước.
+- Việc mới chờ tiến trình Pi cũ thoát hẳn. Bấm Dừng đóng luôn phiên đang chờ.
+- Khác với source 0.8 gốc: dừng bằng SIGABRT, vì cách của 0.7 và 0.8 gốc đều có thể để lại Node chạy ngầm; bỏ `hasGateway()`, chỉ có chính thức từ Android 10.
+- Có thể build bản thử cài song song.
+- Sắp xếp lại source, script và tài liệu.
+- Tách `Main.kt` thành 8 tệp, không đổi hành vi. Thêm test cho phần Android.
 
 ## 0.7.0
 - Cài tiếp Debian khi bị ngắt, kiểm tra tệp hệ thống.
@@ -20,5 +28,13 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 ## 0.3
 - Gom các bước lệnh, thẻ tệp kết quả, thống kê mỗi lượt, hiện Thinking.
 
+## 0.2
+- Giao diện kiểu ChatGPT và Codex, streaming, nhiều phiên, chọn nhà cung cấp.
+
 ## 0.1
-- Bản đầu tiên.
+- Bản đầu tiên: Debian, Node, Python, Pi, DeepSeek, tạo tệp Excel.
+
+## Đã thử trên điện thoại thật
+Bản 0.8.0 preview: ngày 31/12/2026 anh Kaiser báo cài và chạy được. Chưa có kết quả từng mục nghiệm thu.
+
+Theo bản bàn giao: 0.1 (Debian, chat, công cụ, tạo Excel), 0.2 (giao diện), 0.4 (hồ sơ giữa các phiên). Ảnh chụp ngày 31/12/2026 cho thấy bản có nút giọng nói chat được với DeepSeek. Các phần khác từ 0.5 đến 0.7 mới thử trên máy tính.
