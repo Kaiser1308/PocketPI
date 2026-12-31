@@ -13,7 +13,8 @@ val Main.speech get()=prefs.getString("speech","vi")!!
 val Main.reply get()=prefs.getString("reply","vi")!!
 val Main.url get()=prefs.getString("url",endpoint)!!
 val Main.model get()=prefs.getString("model","deepseek-flash")!!
-val Main.ask get()=prefs.getBoolean("ask",true)
+// ask: hỏi từng lệnh. full: không hỏi. "Hết lượt" chỉ nằm trong grants.
+val Main.full get()=prefs.getString("perm","ask")=="full"
 val Main.keep get()=prefs.getBoolean("keep",false)
 val Main.profile get()=prefs.getString("profile","")!!
 val Main.engine get()=prefs.getString("engine","")!!
@@ -48,7 +49,7 @@ fun Main.options(){
  val mem=ActivityManager.MemoryInfo()
  getSystemService(ActivityManager::class.java).getMemoryInfo(mem)
  val skillNames=skillsDir.listFiles().orEmpty().filter{it.name.matches(Regex("[a-z0-9-]{1,48}"))&&File(it,"SKILL.md").isFile}.map{it.name}
- emit("options",obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"ask" to ask,"keep" to keep,"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"retiring" to (retiring?.isAlive==true),"shareNetwork" to shareNetwork,"ram" to android.os.Debug.getPss()/1024,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)})))
+ emit("options",obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"keep" to keep,"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"retiring" to (retiring?.isAlive==true),"shareNetwork" to shareNetwork,"ram" to android.os.Debug.getPss()/1024,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)})))
 }
 fun Main.editGuide(o:JSONObject){
  val name=o.optString("name")

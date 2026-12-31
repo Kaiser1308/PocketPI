@@ -1,5 +1,5 @@
 >> ready {}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":false,"partial":false,"perm":"ask"}}
 {"type":"history","v":[]}
 {"type":"history","v":[]}
 >> save {"url":"http:\/\/a.b","model":"m","key":"k"}
@@ -13,38 +13,48 @@
 >> save {"url":"https:\/\/a.b\/v1\/","model":"xấu !","key":"k"}
 {"type":"toast","v":"Tên model không hợp lệ"}
 >> save {"url":"https:\/\/a.b\/v1\/","model":"x\/y:1","key":"k1"}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"x\/y:1","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"x\/y:1","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 {"type":"history","v":[]}
 {"type":"saved","v":""}
 {"type":"history","v":[]}
 KEY k1
 PREFS {model=x/y:1, sid=<SID>, url=https://a.b/v1}
 >> save {"url":"https:\/\/a.b\/v1","model":"z"}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 {"type":"saved","v":""}
 KEY k1
 >> save {"url":"https:\/\/a.b\/v1","model":"z","clear":true}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":false,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"z","has":false,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 {"type":"saved","v":""}
 KEY 
 >> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 {"type":"history","v":[]}
 {"type":"saved","v":""}
 {"type":"history","v":[]}
 PREFS {model=deepseek-flash, sid=<SID>, url=https://api.deepseek.com}
 >> language {"lang":"en","reply":"mic"}
-{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false}}
+{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 >> language {"lang":"fr"}
 {"type":"toast","v":"Failed requirement."}
->> prefs {"profile":" Kaiser ","ask":false,"keep":true,"skills":true,"guide":true,"small":true,"eco":false}
-DIALOG Tắt xác nhận? | 48 | Pi có thể chạy lệnh và sửa dữ liệu mà không hỏi. | ữ liệu mà không hỏi.
-PREFS {model=deepseek-flash, reply=mic, sid=<SID>, speech=en, url=https://api.deepseek.com}
->> prefs {"profile":" Kaiser ","ask":false,"keep":true,"skills":true,"guide":true,"small":true,"eco":false}
-DIALOG Tắt xác nhận? | 48 | Pi có thể chạy lệnh và sửa dữ liệu mà không hỏi. | ữ liệu mà không hỏi.
+>> prefs {"profile":" Kaiser ","keep":true,"skills":true,"guide":true,"small":true,"eco":false}
 {"type":"saved","v":""}
-PREFS {ask=false, eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
->> prefs {"profile":"<x*801>","ask":true,"keep":false,"skills":false,"guide":false}
+PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> perm {"mode":"full"}
+DIALOG Bật toàn quyền? | 115 | Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt. | giữ tới khi anh tắt.
+PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> perm {"mode":"full"}
+DIALOG Bật toàn quyền? | 115 | Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt. | giữ tới khi anh tắt.
+{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"full"}}
+PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, perm=full, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> perm {"mode":"turn"}
+{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"turn"}}
+PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, perm=ask, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> perm {"mode":"ask"}
+{"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
+>> perm {"mode":"lạ"}
+{"type":"toast","v":"Failed requirement."}
+>> prefs {"profile":"<x*801>","keep":false,"skills":false,"guide":false}
 {"type":"toast","v":"Failed requirement."}
 >> factory {}
-{"type":"options","v":{"profile":"Kaiser","small":true,"eco":false,"ask":false,"keep":true,"guide":true,"skills":true,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+{"type":"options","v":{"profile":"Kaiser","small":true,"eco":false,"keep":true,"guide":true,"skills":true,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}

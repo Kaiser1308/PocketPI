@@ -29,7 +29,10 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Ghi âm | `app/src/Voice.kt` |
 | Nhận dạng giọng nói | `app/assets/ui/asr.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
-| Hỏi trước khi chạy lệnh | `app/assets/ui/approve.mjs` và `approve()` trong `PiProcess.kt` |
+| Mức quyền, hỏi trước khi chạy lệnh | `approve()` và `question()` trong `PiProcess.kt`, `app/assets/ui/approve.mjs` |
+| Mẫu server, lưu và dùng mật khẩu | `app/src/Servers.kt` |
+| Kết nối SSH (JSch) | `app/src/Ssh.kt` |
+| Công cụ `ssh` cho Pi | `app/assets/ui/ssh.mjs` |
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
@@ -82,7 +85,18 @@ API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Andro
 1. App ghi key vào dòng stdin đầu tiên. `start` đọc bằng biến shell, **không export**, rồi chuyển qua fd 3.
 2. `guard2.cjs` đọc fd 3 rồi đóng ngay, gán vào `process.env` lúc chạy. Nhờ vậy key không có trong `/proc/<pid>/environ`. Nó cũng bỏ key khỏi mọi tiến trình con.
 3. `models.json` của máy chủ riêng chỉ ghi `$POCKET_KEY`. Phải có dấu `$`, nếu không Pi gửi nguyên chữ `POCKET_KEY` làm key.
-4. `read` chạy không cần hỏi, nên `approve.mjs` chặn nó đọc `/proc`, `/dev`, `/sys`, kể cả qua symlink. Tắt hỏi trước thì `approve.mjs` không được nạp, chỉ còn bước 1 và 2.
+4. `read` chạy không cần hỏi, nên `approve.mjs` chặn nó đọc `/proc`, `/dev`, `/sys`, kể cả qua symlink. `approve.mjs` luôn được nạp, kể cả khi toàn quyền.
+
+## Quyền
+`approve.mjs` luôn gửi yêu cầu, app quyết định hỏi hay tự đồng ý, nên đổi mức quyền không phải khởi động lại Pi. `perm=full` lưu trong tùy chọn. "Hết lượt" chỉ nằm trong `grants` (`all`, `local`, `ssh<số>`) và bị xóa khi lượt chat kết thúc hoặc bấm Dừng.
+
+## SSH
+1. `start` nhận `SERVERS`: số, tên, địa chỉ, tài khoản, ghi chú. Có mẫu thì mới nạp `ssh.mjs`.
+2. Pi gọi công cụ `ssh`, `ssh.mjs` gửi yêu cầu qua `ctx.ui.input` với tiêu đề `pocket-ssh`. Không có cổng localhost.
+3. `sshCall` kiểm tra tham số, hỏi theo mức quyền, giải mã mật khẩu, chạy lệnh, che mật khẩu trong kết quả rồi trả lời. Kết nối được dùng lại trong một lượt.
+4. Server lạ thì hỏi vân tay **trước khi** gửi mật khẩu, ở mọi mức quyền. Khóa server đổi thì chặn.
+
+Mật khẩu và khóa mã hóa bằng Android Keystore như API key, không gửi về WebView và không vào Debian. `ssh.jar` do `scripts/setup-ssh.sh` tạo: JSch cộng phần Bouncy Castle nó dùng, đã bỏ `META-INF/versions` để test trên máy tính chạy đúng những lớp Android chạy.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

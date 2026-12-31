@@ -1,0 +1,299 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"saved","v":""}
+>> serverSave {"label":"Tạm","host":"127.0.0.1","port":<PORT0>,"user":"demo","kind":"password","password":"MatKhau-xyz789"}
+{"type":"servers","v":[{"n":1,"label":"Tạm","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"","kind":"password","trusted":false}]}
+{"type":"toast","v":"Đã lưu mẫu 1"}
+>> serverSave {"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","kind":"password","password":"MatKhau-xyz789","note":"source \/var\/www"}
+{"type":"servers","v":[{"n":1,"label":"Tạm","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"","kind":"password","trusted":false},{"n":2,"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"source \/var\/www","kind":"password","trusted":false}]}
+{"type":"toast","v":"Đã lưu mẫu 2"}
+>> serverSave {"label":"công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","kind":"password","password":"x"}
+{"type":"toast","v":"Đã có mẫu tên này"}
+>> serverSave {"label":"Không mật khẩu","host":"127.0.0.1","port":<PORT0>,"user":"demo","kind":"password"}
+{"type":"toast","v":"Nhập mật khẩu"}
+>> serverSave {"label":"Xấu","host":"-oProxy","user":"u","kind":"password","password":"x"}
+{"type":"toast","v":"Địa chỉ server không hợp lệ"}
+>> serverSave {"label":"Khóa","host":"127.0.0.1","port":<PORT2>,"user":"demo","kind":"key","key":"<KHÓA>","passphrase":"mo-khoa"}
+{"type":"servers","v":[{"n":1,"label":"Tạm","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"","kind":"password","trusted":false},{"n":2,"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"source \/var\/www","kind":"password","trusted":false},{"n":3,"label":"Khóa","host":"127.0.0.1","port":<PORT2>,"user":"demo","note":"","kind":"key","trusted":false}]}
+{"type":"toast","v":"Đã lưu mẫu 3"}
+>> serverSave {"n":2,"label":"Công ty","host":"khac.vn","port":22,"user":"demo","kind":"password","password":""}
+{"type":"toast","v":"Nhập mật khẩu"}
+>> serverDelete {"n":1}
+DIALOG Xóa mẫu 1? | 42 | Tạm
+Mật khẩu hoặc khóa đã lưu cũng bị xóa. |  đã lưu cũng bị xóa.
+{"type":"servers","v":[{"n":2,"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"source \/var\/www","kind":"password","trusted":false},{"n":3,"label":"Khóa","host":"127.0.0.1","port":<PORT2>,"user":"demo","note":"","kind":"key","trusted":false}]}
+KHÓA vào form
+{"type":"toast","v":"Đây không phải khóa SSH riêng"}
+{"type":"toast","v":"Tệp quá lớn"}
+— thử đăng nhập: từ chối vân tay, rồi đồng ý
+>> serverTest {"n":2}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kết nối Công ty…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Kết nối lần đầu tới mẫu 2? | 135 | Công ty
+127.0.0.1:<PORT0>
+
+Vân tay ssh-ed25519
+SHA256:<VÂN TAY>
+
+Chỉ đồng ý khi đúng là server của anh. | g là server của anh.
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"notice","v":"Lỗi · java.io.IOException: Chưa tin server này nên không kết nối."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> serverTest {"n":2}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kết nối Công ty…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Kết nối lần đầu tới mẫu 2? | 135 | Công ty
+127.0.0.1:<PORT0>
+
+Vân tay ssh-ed25519
+SHA256:<VÂN TAY>
+
+Chỉ đồng ý khi đúng là server của anh. | g là server của anh.
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"toast","v":"✓ Đăng nhập được Công ty"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> serverTest {"n":2}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kết nối Công ty…"}
+{"type":"toast","v":"✓ Đăng nhập được Công ty"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— một lần, rồi từ chối
+>> send {"msg":"ssh [{\"server\":2,\"command\":\"printf Mat; echo Khau-xyz789; exit 3\"},{\"server\":2,\"command\":\"rm -rf \\\/\"},{\"server\":1,\"command\":\"id\"},{\"server\":2,\"command\":\"<x*8001>\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 2? | 66 | Công ty
+demo@127.0.0.1:<PORT0>
+
+printf Mat; echo Khau-xyz789; exit 3 |  Khau-xyz789; exit 3
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 2? | 38 | Công ty
+demo@127.0.0.1:<PORT0>
+
+rm -rf / | .0.1:<PORT0>
+
+rm -rf /
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— hết lượt cho mẫu 2 không lan sang lệnh trên máy và mẫu 3
+>> send {"msg":"ssh [{\"server\":2,\"command\":\"echo 1\"},{\"server\":2,\"command\":\"echo 2\"},{\"command\":\"ls\"},{\"server\":3,\"command\":\"echo 3\"},{\"server\":2,\"command\":\"echo 4\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 2? | 36 | Công ty
+demo@127.0.0.1:<PORT0>
+
+echo 1 | .0.0.1:<PORT0>
+
+echo 1
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Cho phép chạy lệnh? | 2 | ls | ls
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 3? | 33 | Khóa
+demo@127.0.0.1:<PORT2>
+
+echo 3 | .0.0.1:<PORT2>
+
+echo 3
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— lượt sau hỏi lại
+>> send {"msg":"ssh [{\"server\":2,\"command\":\"echo 5\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 2? | 36 | Công ty
+demo@127.0.0.1:<PORT0>
+
+echo 5 | .0.0.1:<PORT0>
+
+echo 5
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— cho phép hết lượt tới, mẫu 3 vẫn hỏi vân tay
+>> perm {"mode":"turn"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"turn"}}
+>> send {"msg":"ssh [{\"server\":3,\"command\":\"echo 6\"},{\"command\":\"ls\"},{\"server\":3,\"command\":\"echo 7\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Khóa…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Kết nối lần đầu tới mẫu 3? | 132 | Khóa
+127.0.0.1:<PORT2>
+
+Vân tay ssh-ed25519
+SHA256:<VÂN TAY>
+
+Chỉ đồng ý khi đúng là server của anh. | g là server của anh.
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Khóa…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> send {"msg":"ssh [{\"server\":3,\"command\":\"echo 8\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Chạy lệnh trên mẫu 3? | 33 | Khóa
+demo@127.0.0.1:<PORT2>
+
+echo 8 | .0.0.1:<PORT2>
+
+echo 8
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+— toàn quyền, tải lên và tải về
+>> perm {"mode":"full"}
+DIALOG Bật toàn quyền? | 115 | Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt. | giữ tới khi anh tắt.
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"full"}}
+>> send {"msg":"ssh [{\"server\":2,\"command\":\"cat\",\"stdin_file\":\"\\\/work\\\/gui.txt\",\"stdout_file\":\"\\\/work\\\/nhan.txt\"},{\"server\":2,\"command\":\"cat\",\"stdout_file\":\"nhan.txt\"},{\"server\":2,\"command\":\"cat\",\"stdin_file\":\"..\\\/etc\\\/x\"},{\"server\":2,\"command\":\"cat\",\"stdout_file\":\"\\\/etc\\\/x\"},{\"server\":2,\"command\":\"sleep 9\",\"timeout\":1,\"stdout_file\":\"cham.txt\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[{"path":"nhan.txt","size":10,"updated":false}],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"full"}}
+NHẬN nội dung [gui.txt, nhan.txt]
+— dừng giữa lệnh
+>> send {"msg":"ssh [{\"server\":2,\"command\":\"sleep 30\"}]"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"status","v":"Đang chạy trên Công ty…"}
+>> stop {}
+{"type":"status","v":"Đang dừng…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"notice","v":"Đã dừng"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"full"}}
+— khóa server đổi
+>> serverTest {"n":2}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kết nối Công ty…"}
+{"type":"notice","v":"Lỗi · java.io.IOException: Khóa của server đã đổi so với lần trước nên không kết nối. Nếu đúng là server vừa cài lại, sửa mẫu và chọn Quên khóa server."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"full"}}
+>> serverSave {"n":2,"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","kind":"password","password":"","forget":true}
+{"type":"servers","v":[{"n":2,"label":"Công ty","host":"127.0.0.1","port":<PORT0>,"user":"demo","note":"","kind":"password","trusted":false}]}
+{"type":"toast","v":"Đã lưu mẫu 2"}
+>> serverTest {"n":2}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang kết nối Công ty…"}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Kết nối lần đầu tới mẫu 2? | 135 | Công ty
+127.0.0.1:<PORT0>
+
+Vân tay ssh-ed25519
+SHA256:<VÂN TAY>
+
+Chỉ đồng ý khi đúng là server của anh. | g là server của anh.
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"toast","v":"✓ Đăng nhập được Công ty"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"full"}}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":2,\"command\":\"printf Mat; echo Khau-xyz789; exit 3\"},{\"server\":2,\"command\":\"rm -rf \\\/\"},{\"server\":1,\"command\":\"id\"},{\"server\":2,\"command\":\"<x*8001>\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"***\\n\\n[exit 3]\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s1","value":"{\"text\":\"Người dùng không cho phép. Dừng thao tác này.\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s2","value":"{\"text\":\"Không có mẫu số 1.\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s3","value":"{\"text\":\"Lệnh quá dài. Ghi script vào \\\/work rồi gửi bằng stdin_file.\",\"failed\":true}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":2,\"command\":\"echo 1\"},{\"server\":2,\"command\":\"echo 2\"},{\"command\":\"ls\"},{\"server\":3,\"command\":\"echo 3\"},{\"server\":2,\"command\":\"echo 4\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"1\\n\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"extension_ui_response","id":"s1","value":"{\"text\":\"2\\n\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"extension_ui_response","id":"s2","confirmed":false,"cancelled":true}
+IN {"type":"extension_ui_response","id":"s3","value":"{\"text\":\"Người dùng không cho phép. Dừng thao tác này.\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s4","value":"{\"text\":\"4\\n\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":2,\"command\":\"echo 5\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"Người dùng không cho phép. Dừng thao tác này.\",\"failed\":true}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":3,\"command\":\"echo 6\"},{\"command\":\"ls\"},{\"server\":3,\"command\":\"echo 7\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"6\\n\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"extension_ui_response","id":"s1","confirmed":true,"cancelled":false}
+IN {"type":"extension_ui_response","id":"s2","value":"{\"text\":\"7\\n\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":3,\"command\":\"echo 8\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"Người dùng không cho phép. Dừng thao tác này.\",\"failed\":true}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":2,\"command\":\"cat\",\"stdin_file\":\"\\\/work\\\/gui.txt\",\"stdout_file\":\"\\\/work\\\/nhan.txt\"},{\"server\":2,\"command\":\"cat\",\"stdout_file\":\"nhan.txt\"},{\"server\":2,\"command\":\"cat\",\"stdin_file\":\"..\\\/etc\\\/x\"},{\"server\":2,\"command\":\"cat\",\"stdout_file\":\"\\\/etc\\\/x\"},{\"server\":2,\"command\":\"sleep 9\",\"timeout\":1,\"stdout_file\":\"cham.txt\"}]"}
+IN {"type":"extension_ui_response","id":"s0","value":"{\"text\":\"\\nĐã lưu 10 byte vào \\\/work\\\/nhan.txt\\n[exit 0]\",\"failed\":false}"}
+IN {"type":"extension_ui_response","id":"s1","value":"{\"text\":\"Đã có tệp nhan.txt. Chọn tên khác.\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s2","value":"{\"text\":\"Đường dẫn không hợp lệ\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s3","value":"{\"text\":\"Tệp phải nằm trong \\\/work\",\"failed\":true}"}
+IN {"type":"extension_ui_response","id":"s4","value":"{\"text\":\"Quá thời gian. Lệnh có thể vẫn chạy trên server.\",\"failed\":true}"}
+IN {"type":"get_session_stats","id":"final-stats"}
+SERVERS=[{\"n\":2,\"label\":\"Công ty\",\"address\":\"demo@127.0.0.1:<PORT0>\",\"note\":\"source \\/var\\/www\"},{\"n\":3,\"label\":\"Khóa\",\"address\":\"demo@127.0.0.1:<PORT2>\",\"note\":\"\"}]
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"ssh [{\"server\":2,\"command\":\"sleep 30\"}]"}

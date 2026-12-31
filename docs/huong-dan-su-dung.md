@@ -12,11 +12,24 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 
 ## Hằng ngày
 - **Chat:** gõ hoặc nói, bấm gửi. Nút vuông để dừng. Mỗi tác vụ tối đa 10 phút.
-- **Xác nhận:** app hỏi trước mỗi lệnh Bash và mỗi lần ghi, sửa tệp. Quá 120 giây coi như từ chối. Đọc tệp thì không hỏi.
+- **Xác nhận:** mặc định app hỏi trước mỗi lệnh Bash và mỗi lần ghi, sửa tệp. Quá 120 giây coi như từ chối. Đọc tệp thì không hỏi. Xem [Quyền của Pi](#quyền-của-pi).
 - **Tệp:** dấu cộng để nhập bản sao vào `/work`. Mở `/work` để đính kèm hoặc xuất ra điện thoại. Các phiên dùng chung `/work`.
 - **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Luôn đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
+
+## Quyền của Pi
+Bấm nút khiên ở ô chat:
+- **Hỏi từng lệnh:** mặc định. Trong hộp hỏi có nút **Hết lượt này**, chỉ áp dụng cho điện thoại hoặc cho đúng server đang hỏi.
+- **Cho phép hết lượt tới:** lượt chat tới không hỏi gì, xong thì quay lại hỏi.
+- **Toàn quyền:** không hỏi tới khi anh tắt, kể cả lệnh xóa trên server.
+
+## Server SSH
+1. **Cài đặt → Server SSH đã lưu → Thêm server.** Điền tên, địa chỉ, tài khoản, rồi mật khẩu hoặc khóa SSH riêng. Ghi chú như "source ở /var/www/abc" giúp Pi đỡ phải tìm.
+2. Mở lại mẫu, bấm **Thử đăng nhập**. Lần đầu app hiện vân tay của server, chỉ đồng ý khi đúng server của anh.
+3. Trong chat: "dùng mẫu 2 xem log lỗi hôm nay". Pi cũng tải tệp lên và về `/work` được.
+
+Số mẫu không đổi khi xóa mẫu khác. Pi không thấy mật khẩu hay khóa, nhưng tên, địa chỉ, tài khoản, ghi chú, lệnh và **kết quả lệnh** được gửi tới nhà cung cấp AI. Lệnh cần gõ mật khẩu `sudo` thì không chạy được. Nên dùng tài khoản ít quyền. Bản sao `.pp4` không gồm các mẫu này.
 
 ## Thông tin mạng
 **Cài đặt → Thông tin mạng Android** cho xem IP, DNS, gateway và loại mạng. Đây không phải danh sách thiết bị trong nhà. Bấm **Cho Pi đọc mạng** nếu muốn Pi dùng thông tin này; khi đó nó có thể được gửi tới máy chủ AI.
@@ -24,7 +37,6 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 ## Hồ sơ và hệ thống
 | Tùy chọn | Mặc định | Tác dụng |
 |---|---|---|
-| Hỏi trước mỗi lệnh | Bật | Nên để bật |
 | Tiết kiệm token | Bật | Thay hướng dẫn hệ thống của Pi bằng bản ngắn |
 | Ưu tiên ít RAM | Tắt | Có thể chậm hơn |
 | Giữ Pi 60 giây | Tắt | Tin tiếp theo khởi động nhanh hơn |

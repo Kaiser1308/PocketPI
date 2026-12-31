@@ -45,7 +45,7 @@ with sync_playwright() as w:
  emit('history',[dict(role='user',content='test'),dict(role='assistant',content=[dict(type='text',text='OK')],run=run)])
  assert p.locator('.artifact').count()==1 and p.locator('.stats').count()==1
  assert p.evaluate('document.body.scrollWidth')<=320
- opts=dict(profile='',ask=True,keep=False,guide=False,skills=False,list=['bao-cao'],trees=[dict(name='Tài liệu',write=True,uri='content://provider')],ram=121,free=2000)
+ opts=dict(profile='',keep=False,guide=False,skills=False,list=['bao-cao'],trees=[dict(name='Tài liệu',write=True,uri='content://provider')],ram=121,free=2000)
  emit('options',opts);p.get_by_text('Dùng Kaiser và Drak').click();p.click('#sys-keep');p.click('#panel .primary')
  assert 'Kaiser' in p.evaluate('calls.at(-1).profile') and p.evaluate('calls.at(-1).keep')
  emit('saved','');emit('editor',dict(name='bao-cao',body='hello'));p.click('#panel .primary');assert p.evaluate('calls.at(-1).body')=='hello'
@@ -82,3 +82,31 @@ with sync_playwright() as w:
  assert 'Không rõ' in p.locator('#panel').inner_text()
  assert '192.0.2.42' not in p.locator('#panel').inner_text()
  print('Runtime and Network UI OK')
+ last=lambda:p.evaluate('calls.at(-1)')
+ # Quyền
+ emit('saved','');p.click('#perm')
+ assert 'Hỏi từng lệnh' in p.locator('#panel .active').inner_text()
+ p.screenshot(path='/tmp/perm.png');p.get_by_text('Toàn quyền',exact=True).click();assert last()=={'a':'perm','mode':'full'}
+ for m in ('ask','turn','full'):
+  emit('config',dict(cfg,perm=m));assert p.locator('#perm').get_attribute('data-mode')==m
+ p.evaluate('theme(false)');p.screenshot(path='/tmp/full.png')
+ assert p.evaluate('document.body.scrollWidth')<=320 and p.evaluate("id('send').getBoundingClientRect().right")<=320
+ emit('busy',True);assert p.locator('#perm').is_disabled();emit('busy',False)
+ # Server
+ one=dict(n=2,label='Công ty <b>x</b>',host='192.0.2.10',port=2222,user='deploy',note='source /var/www',kind='password',trusted=True)
+ emit('servers',[]);p.get_by_text('Thêm server',exact=True).click()
+ p.fill('#sv-label','Nhà');p.fill('#sv-host','a.vn');p.fill('#sv-user','me');p.fill('#sv-password','bí mật');p.click('#panel .primary')
+ v=last();assert v['a']=='serverSave' and v['password']=='bí mật' and v['port']=='22' and 'n' not in v and 'key' not in v
+ p.select_option('#sv-kind','key');assert not p.locator('#sv-password').is_visible()
+ p.get_by_text('Chọn tệp khóa').click();assert last()=={'a':'keyFile'};emit('keyFile','KHOA\nX');p.click('#panel .primary');v=last();assert v['key']=='KHOA\nX' and 'password' not in v
+ p.set_viewport_size(dict(width=375,height=900))
+ emit('servers',[one]);assert p.locator('#panel b').count()==0;p.screenshot(path='/tmp/servers.png')
+ p.locator('.server').click();assert p.locator('#sv-password').get_attribute('placeholder').startswith('Đã lưu')
+ p.screenshot(path='/tmp/server.png')
+ p.fill('#sv-host','khac.vn');assert p.locator('#sv-password').get_attribute('placeholder')=='Nhập mới'
+ p.check('#sv-forget');p.click('#panel .primary');v=last();assert v['n']==2 and v['forget'] and v['password']==''
+ p.get_by_text('Xóa mẫu',exact=True).click();assert last()=={'a':'serverDelete','n':2}
+ p.get_by_text('Thử đăng nhập',exact=True).click();assert last()=={'a':'serverTest','n':2}
+ emit('saved','');emit('history',[]);emit('busy',True);emit('tool',dict(id='s',name='ssh',args='{"server":2,"command":"tail log"}'));emit('result',dict(id='s',out='ok'));emit('busy',False)
+ assert 'SSH mẫu 2 · tail log' in p.locator('.steps>summary').inner_text()
+ print('Servers and permissions UI OK')

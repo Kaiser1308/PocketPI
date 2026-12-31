@@ -127,3 +127,10 @@ details[open]>summary>svg:last-child{transform:rotate(180deg)}
 button:disabled{opacity:.45}
 #langHelp{line-height:1.4}
 @media(max-width:355px){#place{gap:4px;padding:6px}#mic{margin-right:3px}#place svg{display:none}}
+#perm{width:39px;padding:8px}
+#perm svg{width:19px;color:var(--dim)}
+#perm[data-mode=turn] svg{color:var(--green)}
+#perm[data-mode=full]{background:#b3541e22}
+#perm[data-mode=full] svg{color:#c8621f}
+.server small{display:block;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#panel .server small{margin:0}

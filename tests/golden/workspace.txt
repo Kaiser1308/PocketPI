@@ -1,5 +1,5 @@
 >> ready {}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 {"type":"history","v":[]}
 {"type":"history","v":[]}
 >> files {"path":""}
@@ -20,7 +20,7 @@ INTENT 2 android.intent.action.CREATE_DOCUMENT application/octet-stream 0 null [
 {"type":"busy","v":true}
 {"type":"toast","v":"Đã xuất a.xlsx"}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 OUT dữ liệu
 >> export {"path":"..\/etc\/x"}
 {"type":"toast","v":"Đường dẫn không hợp lệ"}
@@ -29,17 +29,17 @@ OUT dữ liệu
 {"type":"busy","v":true}
 {"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Hãy chọn lại tệp"}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 {"type":"busy","v":true}
 {"type":"attach","v":"t_n_l__.txt"}
 {"type":"attach","v":"ten.txt"}
 {"type":"attach","v":"<ID>-ten.txt"}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 {"type":"busy","v":true}
 {"type":"notice","v":"Lỗi · java.lang.IllegalArgumentException: Failed requirement."}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 WORK [.an, <ID>-ten.txt, a.xlsx, b, link, t_n_l__.txt, ten.txt]
 >> editGuide {"name":""}
 {"type":"editor","v":{"name":"","body":""}}
@@ -47,7 +47,7 @@ WORK [.an, <ID>-ten.txt, a.xlsx, b, link, t_n_l__.txt, ten.txt]
 {"type":"busy","v":true}
 {"type":"toast","v":"Đã lưu. Bật tính năng trong Hệ thống để áp dụng."}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 >> editGuide {"name":""}
 {"type":"editor","v":{"name":"","body":"hướng dẫn"}}
 >> editGuide {"name":"ky-nang"}
@@ -56,13 +56,13 @@ WORK [.an, <ID>-ten.txt, a.xlsx, b, link, t_n_l__.txt, ten.txt]
 {"type":"busy","v":true}
 {"type":"toast","v":"Đã lưu. Bật tính năng trong Hệ thống để áp dụng."}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 >> editGuide {"name":"..\/x"}
 {"type":"toast","v":"Failed requirement."}
 >> editGuide {"name":"","body":"<x*30000>"}
 {"type":"busy","v":true}
 {"type":"notice","v":"Lỗi · java.lang.IllegalArgumentException: Failed requirement."}
 {"type":"busy","v":false}
-{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
 >> options {}
-{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":["ky-nang"],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"guide":false,"skills":false,"list":["ky-nang"],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}

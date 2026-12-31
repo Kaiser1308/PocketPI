@@ -2,6 +2,11 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.9.0 (chưa phát hành)
+- Lưu sẵn server SSH trong app, bảo Pi dùng mẫu nào. App tự đăng nhập, Pi không thấy mật khẩu hay khóa.
+- Ba mức quyền: hỏi từng lệnh, cho phép hết lượt, toàn quyền. Thay cho công tắc "Hỏi trước mỗi lệnh". Ai đang tắt công tắc cũ sẽ được hỏi lại, muốn thì bật Toàn quyền.
+- `read` vẫn bị chặn với `/proc` khi toàn quyền; trước đây tắt hỏi trước là mất lớp chặn này.
+
 ## 0.8.0 (chưa phát hành)
 - Vá lỗi Pi đọc được API key qua `/proc/self/environ`. Pi không còn đọc được `/proc`, `/dev`, `/sys` bằng `read`.
 - Sửa lỗi máy chủ riêng nhận chữ `POCKET_KEY` thay vì key thật.
