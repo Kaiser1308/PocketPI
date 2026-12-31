@@ -1,0 +1,47 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> runtime {}
+{"type":"busy","v":true}
+{"type":"notice","v":"✓ Có đủ tệp chính của Debian, Bash, Python, Node và Pi. Còn trống <N> MB. Chọn Kiểm tra ngoại tuyến để thử chạy."}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> test {}
+{"type":"busy","v":true}
+{"type":"notice","v":"Kiểm tra offline · Debian ARM64"}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"notice","v":"12.0\n"}
+{"type":"notice","v":"✓ Pi RPC · DeepSeek Flash\n✓ Excel sẵn sàng. Mở \/work để tải xuống.\n"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> update {}
+DIALOG Cập nhật Pi từ npm? | 87 | Tải @earendil-works/pi-coding-agent từ registry.npmjs.org. Môi trường gốc được giữ lại. | ng gốc được giữ lại.
+{"type":"saved","v":""}
+{"type":"busy","v":true}
+{"type":"status","v":"Chuẩn bị cập nhật…"}
+{"type":"status","v":"Đang tải và kiểm tra Pi…"}
+{"type":"notice","v":"Đã cập nhật Pi 9.9.9"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+PREFS {engine=9.9.9}
+>> update {}
+DIALOG Cập nhật Pi từ npm? | 87 | Tải @earendil-works/pi-coding-agent từ registry.npmjs.org. Môi trường gốc được giữ lại. | ng gốc được giữ lại.
+{"type":"saved","v":""}
+{"type":"busy","v":true}
+{"type":"status","v":"Chuẩn bị cập nhật…"}
+{"type":"status","v":"Đang tải và kiểm tra Pi…"}
+{"type":"notice","v":"Lỗi · java.lang.IllegalStateException: Cập nhật thất bại. npm warn something\n"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false}}
+>> factory {}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"ask":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"ram":<N>,"free":<N>,"trees":[]}}
+PREFS {}
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "test", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+IN {"type":"get_state","id":"check"}
+EOF
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "update", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "ASK=1", "UPDATED=1", "SKILLS=0", "USEGUIDE=0", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "update", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
