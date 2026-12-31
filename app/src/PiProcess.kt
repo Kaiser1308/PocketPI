@@ -102,7 +102,7 @@ fun Main.writeModels(provider:String,selected:String){
  val settings=File(agent,"models.json")
  require(settings.canonicalFile==settings.absoluteFile)
  if(provider=="pocketcustom"){
-  val p=obj("baseUrl" to url,"api" to "openai-completions","apiKey" to "POCKET_KEY","models" to JSONArray().put(obj("id" to selected)))
+  val p=obj("baseUrl" to url,"api" to "openai-completions","apiKey" to "\$POCKET_KEY","models" to JSONArray().put(obj("id" to selected)))
   val config=obj("providers" to obj("pocketcustom" to p)).toString()
   if(!settings.exists()||settings.length()>65536||settings.readText()!=config)settings.writeText(config)
  }else if(settings.exists())settings.delete()

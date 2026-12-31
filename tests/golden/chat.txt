@@ -36,7 +36,7 @@ DIALOG Cho phép chạy lệnh? | 12013 | make <x*195> | xxxxxxx
 {"type":"busy","v":false}
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false}}
 FILES [old.txt:3, sub/new.txt:11]
-FILES [approve.mjs:494, guard2.cjs:275, pocket-install:698, start2:3253]
+FILES [approve.mjs:1166, guard2.cjs:618, pocket-install:698, start2:3343]
 RECORD [run-pocket-1700000000000.json]{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}
 >> list {}
 {"type":"sessions","v":[{"id":"pocket","title":"work"}]}

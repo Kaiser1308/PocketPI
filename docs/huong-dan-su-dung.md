@@ -3,7 +3,7 @@
 ## Cài lần đầu
 1. Cài APK, mở app, chạm **PocketPi** ở thanh trên.
 2. Chọn **Cài Debian**. Cần 900 MB trống, chưa cần API key. Bấm nút vuông để tạm dừng, mở lại chọn **Tiếp tục cài Debian**.
-3. Chọn nhà cung cấp, nhập API key, bấm **Lưu cấu hình**. Dùng key riêng, đặt hạn mức thấp (xem T1 trong [Tồn đọng](ton-dong.md)).
+3. Chọn nhà cung cấp, nhập API key, bấm **Lưu cấu hình**. Dùng key riêng, đặt hạn mức thấp (xem T8 trong [Tồn đọng](ton-dong.md)).
 
 Máy chủ tùy chỉnh phải là HTTPS và hỗ trợ OpenAI Chat Completions có stream và gọi tool. Base URL thường kết thúc bằng `/v1`, không thêm `/chat/completions`. Đổi máy chủ thì phải nhập lại key và app tạo phiên mới.
 

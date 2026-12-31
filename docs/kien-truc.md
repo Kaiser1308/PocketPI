@@ -30,7 +30,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Nhận dạng giọng nói | `app/assets/ui/asr.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
 | Hỏi trước khi chạy lệnh | `app/assets/ui/approve.mjs` và `approve()` trong `PiProcess.kt` |
-| Bỏ API key khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
+| Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
 Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Main.kt`. `retire()` và `launch()` phải cùng khóa trên `Main` khi đụng tới `idle`.
@@ -40,7 +40,7 @@ Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biế
 ## Một lượt chat
 1. `app.js` gửi `send`, `Bridge.post` gọi `launch(msg)`.
 2. `launch` cài Debian nếu thiếu, chép `start`, `guard2.cjs`, `approve.mjs`, `pocket-install` vào `/opt/pocket`, ghi `models.json` và DNS, rồi chạy PRoot.
-3. Key đi qua dòng stdin đầu tiên. `start` đọc key, đặt vào biến môi trường rồi `exec` Node.
+3. Key đi qua dòng stdin đầu tiên, xem [Đường đi của API key](#đường-đi-của-api-key). `start` rồi `exec` Node.
 4. App gửi `get_state`, kiểm tra đúng model và chờ `POCKET_GATE_READY` để chắc bước xác nhận đã nạp, rồi mới gửi `prompt`.
 5. Pi gọi API và công cụ. App đổi sự kiện của Pi thành `delta`, `tool`, `result`, `answer` cho giao diện.
 6. Gặp `agent_settled`, app lấy thống kê, quét `/work` tìm tệp mới rồi gửi `run`.
@@ -77,6 +77,12 @@ Tính từ `filesDir` của app:
 | `stage/`, `restore-*/`, `previous-*/` | Bản cài dở, bản đang phục hồi, bản cũ |
 
 API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Android Keystore. Không chọn lưu thì key chỉ ở trong RAM của app.
+
+## Đường đi của API key
+1. App ghi key vào dòng stdin đầu tiên. `start` đọc bằng biến shell, **không export**, rồi chuyển qua fd 3.
+2. `guard2.cjs` đọc fd 3 rồi đóng ngay, gán vào `process.env` lúc chạy. Nhờ vậy key không có trong `/proc/<pid>/environ`. Nó cũng bỏ key khỏi mọi tiến trình con.
+3. `models.json` của máy chủ riêng chỉ ghi `$POCKET_KEY`. Phải có dấu `$`, nếu không Pi gửi nguyên chữ `POCKET_KEY` làm key.
+4. `read` chạy không cần hỏi, nên `approve.mjs` chặn nó đọc `/proc`, `/dev`, `/sys`, kể cả qua symlink. Tắt hỏi trước thì `approve.mjs` không được nạp, chỉ còn bước 1 và 2.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

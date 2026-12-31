@@ -3,6 +3,8 @@
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
 ## 0.8.0 (chưa phát hành)
+- Vá lỗi Pi đọc được API key qua `/proc/self/environ`. Pi không còn đọc được `/proc`, `/dev`, `/sys` bằng `read`.
+- Sửa lỗi máy chủ riêng nhận chữ `POCKET_KEY` thay vì key thật.
 - Xem thông tin mạng Android, cho Pi đọc khi được phép.
 - Pi biết tự cài công cụ thiếu qua `pocket-install`, vẫn hỏi trước.
 - Việc mới chờ tiến trình Pi cũ thoát hẳn. Bấm Dừng đóng luôn phiên đang chờ.

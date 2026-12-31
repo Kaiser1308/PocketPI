@@ -19,7 +19,7 @@ DIALOG Tắt xác nhận? | 48 | Pi có thể chạy lệnh và sửa dữ liệ
 {"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":true}}
 {"type":"busy","v":false}
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/a.b\/v1","model":"m1","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false}}
-MODELS {"providers":{"pocketcustom":{"baseUrl":"https:\/\/a.b\/v1","api":"openai-completions","apiKey":"POCKET_KEY","models":[{"id":"m1"}]}}}
+MODELS {"providers":{"pocketcustom":{"baseUrl":"https:\/\/a.b\/v1","api":"openai-completions","apiKey":"$POCKET_KEY","models":[{"id":"m1"}]}}}
 >> save {"url":"https:\/\/api.deepseek.com","model":"deepseek-flash","key":"KEY-1234"}
 {"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":true,"partial":false}}
 {"type":"history","v":[]}

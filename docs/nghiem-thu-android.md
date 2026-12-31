@@ -9,7 +9,8 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Chat:** tạo tệp Excel bằng Python, tệp hiện trong `/work` và xuất ra được.
 - [ ] **Xác nhận:** từ chối thì lệnh không chạy.
 - [ ] **Cài thêm công cụ:** `apt update`, cài một gói nhỏ; cài một thư viện Python trong venv. Mở lại app vẫn dùng được.
-- [ ] **API key:** lưu key, đóng hẳn app, mở lại vẫn dùng được.
+- [ ] **API key:** lưu key, đóng hẳn app, mở lại vẫn dùng được. Bảo Pi đọc `/proc/self/environ`: phải bị chặn.
+- [ ] **Máy chủ riêng** (nếu dùng): chat được bằng key thật.
 - [ ] **Mạng:** Wi-Fi, di động, VPN, mất mạng.
 - [ ] **Giọng nói khi tắt mạng:** một câu tiếng Việt, một câu tiếng Anh. Chữ vào ô nháp, không tự gửi.
 - [ ] **Vòng đời:** đang chạy thì chuyển app rồi quay lại. Bấm dừng lúc khởi động và lúc đang chạy. Sau đó PRoot và Node phải thoát hết.

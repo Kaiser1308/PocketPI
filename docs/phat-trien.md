@@ -32,6 +32,7 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 | `rpc` | Pi thật với API giả lập: chat, gọi tool, mở lại phiên |
 | `warm` | Dùng lại tiến trình Pi |
 | `deny` | Từ chối lệnh thì lệnh không chạy |
+| `key` | API key tới được API nhưng không lọt vào tool, hội thoại hay `/proc` |
 | `install` | `pocket-install` với `apt-get` giả |
 | `main` | Code Android qua Robolectric, với PRoot giả |
 | `runtime` | Cài Debian: thiếu chỗ, ngắt, sửa khối hỏng, cài tiếp |

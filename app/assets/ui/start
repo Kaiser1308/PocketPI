@@ -21,8 +21,11 @@ if [[ "$1" == test ]]; then
   python3 /opt/pocket/demo.py
   set -- --no-session
 else
-  IFS= read -r DEEPSEEK_API_KEY
-  if [[ "$provider" == "pocketcustom" ]]; then export POCKET_KEY="$DEEPSEEK_API_KEY"; unset DEEPSEEK_API_KEY; else export DEEPSEEK_API_KEY; fi
+  IFS= read -r key
+  # Không export key: ai đọc /proc/<pid>/environ cũng thấy. guard2.cjs nhận key qua fd 3.
+  exec 3<<<"$key"; unset key
+  export POCKET_KEY_VAR=DEEPSEEK_API_KEY
+  if [[ "$provider" == "pocketcustom" ]]; then POCKET_KEY_VAR=POCKET_KEY; fi
   set -- --session "/root/$2.jsonl"
 fi
 if [[ "${ASK:-1}" == 1 ]];then set -- "$@" -e /opt/pocket/approve.mjs;fi
