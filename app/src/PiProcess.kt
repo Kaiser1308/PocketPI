@@ -10,6 +10,15 @@ import org.json.*
 
 // Vòng đời tiến trình Pi: chuẩn bị, chạy một lượt, xác nhận, giữ lại, dừng.
 data class Warm(val p:Process,val w:BufferedWriter,val r:BufferedReader,val id:String)
+// Process.waitFor(timeout) của Android thăm dò mỗi 100 ms. Hàm này chờ đúng lúc tiến trình thoát.
+fun Process.exits(ms:Long):Boolean{
+ if(!isAlive)return true
+ val gone=java.util.concurrent.CountDownLatch(1)
+ val t=thread(isDaemon=true){try{waitFor();gone.countDown()}catch(_:InterruptedException){}}
+ try{return gone.await(ms,TimeUnit.MILLISECONDS)||!isAlive}finally{t.interrupt()}
+}
+// Sự kiện lớn mà app không dùng: khỏi phân tích JSON.
+private val unused=listOf("tool_execution_update","turn_end","agent_end").map{"{\"type\":\"$it\""}
 fun Main.partial()=!root.exists() && File(filesDir,"stage").isDirectory
 fun Main.install(){
  if(root.isDirectory)return
@@ -48,8 +57,8 @@ fun Main.stopRun(){cancel=true;grants.clear();state("Đang dừng…");retire();
 fun Main.kill(p:Process){
  if(!p.isAlive)return
  try{val pid=Regex("pid=(\\d+)").find(p.toString())?.groupValues?.get(1)?.toInt();if(pid!=null&&p.isAlive)Os.kill(pid,6)}catch(_:Exception){}
- if(!p.waitFor(1500,java.util.concurrent.TimeUnit.MILLISECONDS)){
-  p.destroyForcibly();p.waitFor(1500,TimeUnit.MILLISECONDS)
+ if(!p.exits(1500)){
+  p.destroyForcibly();p.exits(1500)
  }
 }
 // Khóa trên Main, cùng khóa với launch().
@@ -57,14 +66,14 @@ fun Main.retire(){synchronized(this){
  val old=idle?:return;idle=null;idleTimer.removeCallbacksAndMessages(null)
  retiring=old.p
  thread{
-  try{runCatching{old.w.close()};if(!old.p.waitFor(3,TimeUnit.SECONDS))kill(old.p)}
+  try{runCatching{old.w.close()};if(!old.p.exits(3000))kill(old.p)}
   finally{if(!old.p.isAlive)synchronized(this){if(retiring===old.p)retiring=null}}
  }
 }}
 // Tiến trình cũ phải thoát hẳn rồi mới chạy việc mới, tránh hai Pi cùng ghi một phiên.
 fun Main.awaitRetired(){
  val old=retiring?:return
- if(!old.waitFor(6,TimeUnit.SECONDS))kill(old)
+ if(!old.exits(6000))kill(old)
  check(!old.isAlive){"Tiến trình trước chưa dừng; thử lại sau."}
  synchronized(this){if(retiring===old)retiring=null}
 }
@@ -148,6 +157,11 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  var changed=false
  var startup=0L
  fun snapshot(){if(before==null)before=runCatching{scan()}.getOrDefault(emptyMap())}
+ val files by lazy{JSONArray().also{list->
+  if(changed&&before!=null)runCatching{val prior=before!!;scan().filter{prior[it.key]!=it.value}.entries.sortedByDescending{it.value.second}.take(12).forEach{
+   list.put(obj("path" to it.key,"size" to it.value.first,"updated" to prior.containsKey(it.key)))
+  }}
+ }}
  var lastAt=0L
  var context:JSONObject?=null
  if(test&&!update)say("Kiểm tra offline · Debian ARM64")
@@ -173,7 +187,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
- val deadline=thread(isDaemon=true){try{if(!p.waitFor(if(test&&!update)120L else 600L,TimeUnit.SECONDS)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
+ val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else 600000L)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
  if(update){
   state("Đang tải và kiểm tra Pi…")
   var ver=""
@@ -197,6 +211,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
   while(!cancel){
    val s=reader.readLine()?:break
    if(!s.startsWith("{")){if(test)say(s+"\n");continue}
+   if(unused.any{s.startsWith(it)}){flushText();continue}
    val o=JSONObject(s)
    if(o.optString("type")!="message_update")flushText()
    when(o.optString("type")){
@@ -249,17 +264,14 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
      idleTimer.postDelayed({synchronized(this){if(idle===cache)retire()}},60000L)
     }
    }
-   if(proc===p){w.close();p.waitFor(3,TimeUnit.SECONDS)}
+   if(proc===p){w.close();p.exits(3000)}
   }else{
    w.close()
-   if(!p.waitFor(5,TimeUnit.SECONDS))kill(p)
+   if(done&&!test&&!cancel)files // quét trong lúc chờ Pi thoát
+   if(!p.exits(5000))kill(p)
   }
   check(done){"Pi đã thoát trước khi hoàn tất"}
   if(!test&&!cancel){
-   val files=JSONArray()
-   if(changed&&before!=null)runCatching{val prior=before!!;scan().filter{prior[it.key]!=it.value}.entries.sortedByDescending{it.value.second}.take(12).forEach{
-    files.put(obj("path" to it.key,"size" to it.value.first,"updated" to prior.containsKey(it.key)))
-   }}
    val run=obj("startup" to startup,"warm" to (warm!=null),"files" to files,"ms" to (android.os.SystemClock.elapsedRealtime()-started),"ctx" to context,"custom" to (provider=="pocketcustom"))
    if(lastAt>0)runCatching{recordFile(sid,lastAt).writeText(run.toString())}
    emit("run",run)
