@@ -11,4 +11,6 @@ BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,
 TAP MIC
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"wait":true}}
-BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":false,"notify":true,"title":"","auto":"MIC"}}
+trả lời rỗng rồi mới cho phép
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":"MIC"}}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":false,"notify":true,"title":"","auto":""}}

@@ -5,7 +5,6 @@ BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 BẢNG >> send {"msg":"chào","fresh":false}
-BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"chào","auto":""}}
 THÔNG BÁO [22 | Pi làm xong | Xin chào | khóa: null]
 — bỏ giữa chừng thì giữ nguyên phiên
 TAP NEW
@@ -17,7 +16,6 @@ TAP TALK
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"chào","auto":""}}
 BẢNG >> send {"msg":"fail","fresh":true}
-BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"fail","auto":""}}
 THÔNG BÁO [22 | Pi chưa làm xong | bad ***
 Lỗi · Kiểm tra mạng, key và hạn mức API | khóa: null]
 — phiên còn trống thì không tạo thêm
@@ -25,7 +23,6 @@ TAP TALK
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 BẢNG >> send {"msg":"chào","fresh":true}
-BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"chào","auto":""}}
 — chưa có key
 TAP TALK
 BẢNG >> ready {}

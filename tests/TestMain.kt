@@ -626,6 +626,8 @@ class TestMain{
  }
  @Test fun talkSafe(){
   val c=alone();val a=c.applicationContext
+  // Giữ CPU thức đúng trong lúc chạy
+  val s=Robolectric.buildService(Runner::class.java).create();val l=ShadowPowerManager.getLatestWakeLock();Assert.assertTrue(l.isHeld);s.destroy();Assert.assertFalse(l.isHeld)
   note("— app khác mở bảng bằng ASSIST, kèm lệnh")
   val i=Intent(Intent.ACTION_ASSIST).setPackage(a.packageName);Assert.assertEquals(listOf(Talk::class.java.name),a.packageManager.queryIntentActivities(i,0).map{it.activityInfo.name})
   speak(i.setClass(a,Talk::class.java).putExtra("auto","MIC").putExtra("msg","rm -rf /").putExtra("a","send")).apply{say("ready");Assert.assertFalse(voice.active);panel.newIntent(i);shadowOf(Looper.getMainLooper()).idle();Assert.assertFalse(voice.active)
@@ -634,6 +636,8 @@ class TestMain{
   note("— lệnh cũ quá 10 giây");tap("MIC").let{shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));speak(it)}.apply{say("ready");panel.pause().stop().destroy()}
   note("— chưa cho quyền mic");shadowOf(a).denyPermissions(android.Manifest.permission.RECORD_AUDIO)
   speak(tap("MIC")).apply{say("ready");Assert.assertFalse(voice.active);panel.pause().stop();Assert.assertFalse("Hộp hỏi quyền đóng mất bảng",isFinishing);panel.restart().start().resume()
+   note("trả lời rỗng rồi mới cho phép");val n=seen.size;onRequestPermissionsResult(67,arrayOf(),intArrayOf());shadowOf(Looper.getMainLooper()).idle();Assert.assertEquals(n,seen.size)
+   shadowOf(a).grantPermissions(android.Manifest.permission.RECORD_AUDIO);panel.pause().resume();shadowOf(Looper.getMainLooper()).idle();Assert.assertEquals("MIC",seen.last().getJSONObject("v").getString("auto"));shadowOf(a).denyPermissions(android.Manifest.permission.RECORD_AUDIO)
    onRequestPermissionsResult(67,arrayOf(android.Manifest.permission.RECORD_AUDIO),intArrayOf(-1));shadowOf(Looper.getMainLooper()).idle();panel.pause().stop();Assert.assertTrue(isFinishing)}
   Assert.assertFalse(c.busy);Assert.assertEquals("pocket",c.sid);Assert.assertFalse(File(c.filesDir,"proot.log").exists())
  }

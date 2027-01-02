@@ -3,7 +3,6 @@ TAP TALK
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 BẢNG >> send {"msg":"work","fresh":false}
-BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 THÔNG BÁO [23 | Pi cần anh duyệt | Cho phép chạy lệnh?
 make xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx | khóa: null]
 — bảng nói lúc Pi bận
@@ -46,7 +45,6 @@ BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 BẢNG >> send {"msg":"chào","fresh":false}
 {"type":"busy","v":true}
-BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
 {"type":"history","v":[]}
 {"type":"history","v":[{"role":"user","content":[{"type":"text","text":"cũ"}]},{"role":"assistant","content":[{"type":"text","text":"xong cũ"}],"thought":""},{"role":"user","content":[{"type":"text","text":"work"}]},{"role":"assistant","content":[{"type":"text","text":"dở dang"}],"thought":""}]}
 {"type":"user","v":"chào"}
