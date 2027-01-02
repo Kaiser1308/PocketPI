@@ -48,8 +48,9 @@ fun Core.job(chat:Boolean=false,fn:()->Unit){
   finally{
    runCatching{proc?.let{kill(it)}};proc=null
    closeLinks();if(chat)grants.clear()
-   runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");val t=turn;if(chat)turn=null;emit("busy",false);config()
-    if(t!=null&&t.quiet&&!cancel&&!front)tell(DONE,if(bad)"Pi chưa làm xong" else "Pi làm xong",(if(bad)t.notices().replace(Regex("Lỗi · [A-Za-z.]+: "),"Lỗi · ") else t.answer().replace(Regex("[*`#]+"),"")).ifBlank{t.msg}.take(1500))}
+   runOnUiThread{busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");val t=turn;if(chat)turn=null;emit("busy",false);config()
+    if(t!=null&&t.quiet&&!cancel&&!front){cue(if(bad)Cue.FAILED else Cue.DONE);tell(DONE,if(bad)"Pi chưa làm xong" else "Pi làm xong",(if(bad)t.notices().replace(Regex("Lỗi · [A-Za-z.]+: "),"Lỗi · ") else t.answer().replace(Regex("[*`#]+"),"")).ifBlank{t.msg}.take(1500))}
+    rest()}
   }
  }
 }
@@ -91,7 +92,7 @@ fun Core.question(title:String,text:String,turn:Boolean):Int{
  val a=Ask(title,text,turn)
  val owner=proc
  val seen=front
- runOnUiThread{if(!cancel){ask=a;ui?.showAsk();if(!front)tell(ASK,"Pi cần anh duyệt",title+"\n"+text.take(300))}}
+ runOnUiThread{if(!cancel){ask=a;ui?.showAsk();if(!front){if(this.turn?.quiet==true)cue(Cue.ASK);tell(ASK,"Pi cần anh duyệt",title+"\n"+text.take(300))}}}
  state("Chờ anh xác nhận…")
  try{
   val until=android.os.SystemClock.elapsedRealtime()+if(seen)120000 else 300000

@@ -29,6 +29,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Trạng thái dùng chung, gửi việc cho Pi | `app/src/Core.kt` |
 | Bảng nói, nút nguồn | `app/src/Talk.kt`, `app/assets/ui/talk.*` |
 | Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
+| Câu xác nhận bằng giọng nói; giữ Runner tới khi đọc xong vì Android 17 tắt tiếng app ở nền | `app/src/Say.kt` |
 | Thông báo khi đang chạy; khi xong, khi cần duyệt | `app/src/Runner.kt`; `app/src/Notify.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |

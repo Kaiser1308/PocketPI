@@ -59,7 +59,7 @@ class Talk:Activity(){
   if(c.busy||c.key.isBlank()||msg.isEmpty()){state();return}
   if(fresh&&(c.prefs.contains(c.sid)||c.session.exists()))c.newSession()
   c.talk=null // đã gửi xong, đừng báo bận lên bảng đang đóng
-  c.send(msg,true)
+  c.send(msg,true);c.cue(Cue.SENT)
   if(c.ui?.ready==true)c.history()
   finish()
  }

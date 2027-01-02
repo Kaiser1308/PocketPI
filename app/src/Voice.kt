@@ -31,7 +31,7 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
    waiting=true
    ask();return
   }
-  app.retire()
+  app.retire();hush() // đừng thu luôn câu xác nhận đang đọc
   language=app.speech
   names[1]=if(language=="en")"en-ru-uk.tzf.gz" else "vi.tzf.gz"
   val token=++session

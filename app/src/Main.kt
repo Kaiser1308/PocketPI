@@ -48,6 +48,7 @@ class Main:Activity(){
     when(a){
      "listen"->voice.begin()
      "ears"->{useGoogle(o.getBoolean("google"));config()}
+     "spoken"->{prefs.edit().putBoolean("spoken",o.getBoolean("on")).apply();if(!spoken)hush();config()}
      "language"->{
       val lang=o.getString("lang");val response=o.optString("reply",reply)
       require(lang in listOf("vi","en")&&response in listOf("vi","en","mic"))

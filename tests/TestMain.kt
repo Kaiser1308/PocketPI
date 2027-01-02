@@ -620,9 +620,39 @@ class TestMain{
   control=Robolectric.buildActivity(Main::class.java);app=control.get();control.create().start().resume();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))}
   Assert.assertNotSame(d,ShadowAlertDialog.getLatestAlertDialog());post("ready",wait=false);pump{trace.count{"\"type\":\"user\"" in it}==2}
   dialog(true);settle();told(c);Assert.assertTrue(File(c.work,"sub/new.txt").exists())
-  note("— gửi từ bảng lúc app đang mở phía sau");away();speak(tap("TALK")).apply{say("ready");ask("chào")};settle();told(c)
+  note("— gửi từ bảng lúc app đang mở phía sau");away();val at=trace.size;speak(tap("TALK")).apply{say("ready");ask("chào")};settle()
+  // Sự kiện tới trước lịch sử sẽ được phát lại sau đó, nhiều hay ít tùy máy nhanh chậm, nên không ghi vào mốc.
+  val from=(at until trace.size).first{trace[it]=="{\"type\":\"history\",\"v\":[]}"};val to=(from+1 until trace.size).first{"\"type\":\"history\"" in trace[it]};trace.subList(from+1,to).clear();told(c)
   note("— quay lại app thì xóa thông báo");control.restart().start().resume();settle();told(c)
   note("— việc gửi trong app vẫn dừng theo app");post("send","msg" to "hang",wait=false);pump{trace.count{"\"h\"" in it}>0};away();control.destroy();Assert.assertTrue(c.cancel);done(c);told(c)
+ }
+ // Câu xác nhận: chỉ cho việc giao từ bảng nói, chỉ câu cố định, im đúng lúc.
+ @Test fun cues(){
+  val c=alone();val a=c.applicationContext;val audio=c.getSystemService(android.media.AudioManager::class.java)
+  ShadowTextToSpeech.reset()
+  fun last()=android.speech.tts.TextToSpeech::class.java.let{ShadowTextToSpeech.getLastTextToSpeechInstance()}?.let{org.robolectric.shadow.api.Shadow.extract<ShadowTextToSpeech>(it)}
+  fun idle(ms:Long=0)=shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
+  fun heard(ok:Int=0):String?{val t=last()!!;t.onInitListener.onInit(ok);idle(1000);return t.lastSpokenText}
+  fun give(m:String){speak(tap("TALK")).apply{say("ready");ask(m)}}
+  c.cue(Cue.DONE);Assert.assertNull("Máy không có giọng nào thì im",heard());Assert.assertTrue(last()!!.isShutdown)
+  ShadowTextToSpeech.addLanguageAvailability(java.util.Locale.US)
+  c.cue(Cue.DONE);Assert.assertEquals("All done.",heard())
+  ShadowTextToSpeech.addLanguageAvailability(java.util.Locale("vi","VN"))
+  val host=shadowOf(a as Application);fun stopped():Boolean{var hit=false;while(true){val i=host.nextStoppedService?:break;if(i.component?.className==Runner::class.java.name)hit=true};return hit}
+  stopped()
+  give("chào");Assert.assertEquals("Vâng, em làm đây.",heard());val sent=last();done(c);idle();Assert.assertNotSame(sent,last());Assert.assertTrue(sent!!.isShutdown)
+  Assert.assertFalse("Runner tắt trước khi đọc xong",stopped())
+  Assert.assertEquals("Xong rồi anh.",heard());Assert.assertTrue("Chưa đóng bộ đọc",last()!!.isShutdown);Assert.assertTrue("Đọc xong phải tắt Runner",stopped());Assert.assertFalse("Còn giữ CPU",ShadowPowerManager.getLatestWakeLock().isHeld)
+  give("fail");done(c);idle();Assert.assertEquals("Em chưa làm xong, anh xem lại nhé.",heard())
+  give("work");pump{ASK in notices(c)};Assert.assertEquals("Em cần anh duyệt.",heard());var n=last();c.stopRun();done(c);idle();Assert.assertSame("Anh tự dừng thì không nói",n,last())
+  c.prefs.edit().putString("reply","mic").putString("speech","en").commit();c.cue(Cue.ASK);Assert.assertEquals("I need your approval.",heard())
+  c.cue(Cue.DONE);Assert.assertNull("Bộ đọc hỏng",heard(-1));Assert.assertTrue(last()!!.isShutdown)
+  c.cue(Cue.DONE);idle(10001);Assert.assertNull("Không đọc muộn",heard())
+  c.cue(Cue.DONE);val v=Voice(c,{},{true}){};c.useGoogle(true);v.begin();Assert.assertTrue("Mở mic thì ngừng đọc",last()!!.isShutdown);c.useGoogle(false)
+  n=last()
+  audio.ringerMode=1;c.cue(Cue.DONE);audio.ringerMode=2;audio.mode=2;c.cue(Cue.DONE);audio.mode=0
+  c.prefs.edit().putBoolean("spoken",false).commit();c.cue(Cue.DONE);c.prefs.edit().remove("spoken").commit();stopped();c.send("chào");done(c);idle();Assert.assertTrue(stopped())
+  Assert.assertSame("Phải im",n,last())
  }
  // Bộ nghe Google giả: nói ngắt quãng, dừng, hủy, mất mạng, máy không có Google.
  @Test fun googleEars(){

@@ -36,6 +36,7 @@ Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, 
 | Nút nguồn qua `ACTION_ASSIST` | Không cần dịch vụ chạy nền chờ sẵn. Không làm nút tròn nổi vì che màn hình và phải chạy thường trực |
 | Giữ CPU thức trong lúc Pi chạy | Tắt màn hình vẫn làm xong và báo được. Tối đa 11 phút, xong việc là nhả |
 | TinyASR trên máy là mặc định | Giọng nói không rời điện thoại |
+| Chỉ nói câu xác nhận, không đọc câu trả lời | Anh chỉ cần biết Pi đã nhận và đã xong. Câu cố định nên nội dung chat không tới bộ đọc của máy |
 | Bộ nghe Google là tùy chọn, mặc định tắt | TinyASR nghe câu ngắn tiếng Việt kém. Đổi lại âm thanh gửi tới Google, nên phải do anh tự bật và luôn ghi rõ |
 | Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
 

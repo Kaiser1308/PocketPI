@@ -81,7 +81,7 @@ class Core(app:Context):ContextWrapper(app){
  }
  fun say(s:String)=emit("notice",s)
  fun state(s:String)=emit("status",s)
- fun config()=emit("config",obj("speech" to speech,"reply" to reply,"url" to url,"model" to model,"has" to key.isNotBlank(),"saved" to prefs.contains("secret"),"sid" to sid,"installed" to root.isDirectory,"partial" to partial(),"ears" to if(googleEars)"google" else null,"perm" to if(full)"full" else if("all" in grants)"turn" else "ask"))
+ fun config()=emit("config",obj("speech" to speech,"reply" to reply,"url" to url,"model" to model,"has" to key.isNotBlank(),"saved" to prefs.contains("secret"),"sid" to sid,"installed" to root.isDirectory,"partial" to partial(),"ears" to if(googleEars)"google" else null,"mute" to if(spoken)null else true,"perm" to if(full)"full" else if("all" in grants)"turn" else "ask"))
  fun good(id:String)=id=="pocket"||Regex("p[0-9]{13}").matches(id)
  fun newSession(){select("p"+System.currentTimeMillis())}
  fun select(id:String){

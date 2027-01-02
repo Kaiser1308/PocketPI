@@ -18,6 +18,7 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Gọi nhanh:** thêm widget PocketPi ra màn hình chính. Chạm ô chữ để mở app và gõ, chạm mic để mở bảng nói. Nhấn giữ icon app có Nói tiếp, Việc mới (cả hai nghe luôn) và Tệp.
 - **Bảng nói:** giữ quả cầu, vuốt vào **Nói tiếp** hoặc **Việc mới** rồi nói, thả tay là thành chữ. Vuốt nhầm thì vuốt sang nút kia, không phải nói lại. Vuốt vào rồi thả ngay thì nghe rảnh tay, chạm quả cầu để xong. Chữ hiện vài giây rồi tự gửi; chạm quả cầu để gửi ngay, nghe sai thì bấm Nói lại hoặc Hủy, rời bảng cũng là hủy. Pi xong việc hoặc cần anh duyệt thì báo qua thông báo. Đang bật Toàn quyền thì nhớ đọc lại chữ, vì gửi là Pi làm luôn. Còn ở mức Hỏi từng lệnh thì việc nào cần chạy lệnh vẫn phải chạm thông báo vào app để duyệt.
+- **Câu xác nhận:** giao việc bằng bảng nói thì Pi nói một câu ngắn lúc nhận việc, lúc xong và lúc cần anh duyệt. Câu trả lời vẫn là chữ. Máy để im lặng thì không nói; tắt hẳn trong Cài đặt.
 - **Bộ nghe:** TinyASR chạy trên máy, không gửi âm thanh đi đâu, nhưng yếu với câu ngắn tiếng Việt. Muốn chuẩn hơn thì chọn Google trong Cài đặt; khi đó âm thanh được gửi tới Google và thường cần mạng.
 - **Giữ nút nguồn:** Cài đặt → Giữ nút nguồn để gọi Pi, rồi chọn PocketPi làm trợ lý mặc định. Nó thay trợ lý đang dùng, ví dụ Gemini.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.

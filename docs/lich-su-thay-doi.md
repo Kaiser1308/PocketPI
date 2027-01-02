@@ -2,7 +2,10 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## 0.11.2 (chưa phát hành)
+## 0.11.3 (bản thử)
+- **Câu xác nhận bằng giọng nói** cho việc giao từ bảng nói: một câu ngắn lúc nhận việc, lúc xong, lúc chưa làm xong và lúc cần anh duyệt. Không đọc câu trả lời. Theo ngôn ngữ trả lời; máy thiếu giọng tiếng Việt thì nói tiếng Anh. Im khi máy để im lặng, rung, Không làm phiền hoặc đang gọi. Tắt được trong Cài đặt.
+
+## 0.11.2 (bản thử)
 - Sửa lỗi báo "Chưa nghe rõ" dù đã nói: TinyASR hay bỏ trắng câu ngắn dưới 2 giây, nay thử giải mã thêm một lượt. Câu rất ngắn vẫn có thể nghe sót hoặc sai.
 - **Bộ nghe Google**, tự chọn trong Cài đặt hoặc ngay lúc nghe hỏng: chuẩn hơn, ra chữ ngay lúc đang nói. Mặc định tắt vì âm thanh được gửi tới Google.
 - Vẽ lại quả cầu: khối sáng mềm, nở theo giọng, xoáy khi đang xử lý, thành nút gửi có vòng đếm ngược. Thêm nút Nói lại. Làm mờ app phía sau nếu máy hỗ trợ.
