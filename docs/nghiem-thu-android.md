@@ -34,4 +34,5 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Thư mục Android:** chỉ đọc, đọc ghi, thu hồi quyền.
 - [ ] **Sao lưu và phục hồi:** tạo `.pp4`, phục hồi, dữ liệu đúng.
 - [ ] **Mục tiêu** (khi đã có giao diện): tạo, tắt hẳn app, mở lại còn nguyên; tắt app lúc đang chạy thì lượt dở còn được ghi nhận. Mới thử trên máy tính bằng Robolectric.
+- [ ] **Chấm mục tiêu** (khi đã nối vào lượt chat): Excel do Pi tạo có tổng đúng thì đạt, sai thì chưa; sửa tệp sau khi đạt thì phải chấm lại. Android đọc XML bằng bộ khác máy tính nên cần thử thật.
 - [ ] **Đổi nhà cung cấp:** tạo phiên mới, key cũ không bị chuyển sang.
