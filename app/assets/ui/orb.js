@@ -1,5 +1,5 @@
 'use strict';
-// Khối sáng của bảng nói, vẽ bằng WebGL (mediump, không atan, làm mượt theo thời gian).
+// Khối sáng của bảng nói, vẽ bằng WebGL (không atan, làm mượt theo thời gian).
 // Không có WebGL thì giữ nền CSS của #orb. state: {level, stir, heat, press, sure} trong [0..1].
 // Lúc đứng yên hoàn toàn: hạ nhịp vẽ xuống ~30 fps để đỡ tốn GPU/pin; chạm hoặc nghe thì lên đầy đủ ngay.
 function orbit(canvas,calm){
@@ -15,7 +15,8 @@ function orbit(canvas,calm){
  gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false})
  if(!gl)return api
  const vs='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}'
- const fs=`precision mediump float;varying vec2 v;uniform float t,level,stir,heat,press,sure;
+ // Phải là highp: GPU Adreno tính mediump bằng số 16 bit, t vượt 16 là mỗi bước to hơn một khung nên chuyển động giật nấc.
+ const fs=`precision highp float;varying vec2 v;uniform float t,level,stir,heat,press,sure;
  void main(){
   vec2 p=v*1.82;float r=length(p);
   vec2 d=p/max(r,.001);
