@@ -172,7 +172,7 @@ const ico=glyph,post=(a,b={})=>Native.post(JSON.stringify({a,...b}));
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cfg={},busy=false,attached=[],live=null,tools=new Map(),timer,hideTimer,path='',tab='',ticks=0,paid=0,lastPerm='';
 let panelOpen=false,panelSeq=0,closeTimer=0,followStream=true,scrollRaf=0,lastTop=0,touchY=null;
-let dragId=null,dragY0=0,dragT0=0,dragDy=0,dragging=false;
+let dragId=null,dragY0=0,dragT0=0,dragDy=0,dragH=220,dragging=false;
 const feed=id('feed'),box=id('prompt'),panel=id('panel'),main=id('scroll'),side=$('aside');
 function btn(text,icon,fn,c=''){let b=el('button',c);if(icon)b.innerHTML=ico(icon);b.append(el('span','cut',text));b.onclick=fn;return b}
 function toast(t){
@@ -286,7 +286,7 @@ side.addEventListener('transitionend',e=>{
 side.addEventListener('pointerdown',e=>{
  if(!panelOpen||side.classList.contains('drawer')||e.button>0)return
  if(panel.contains(e.target)||id('close').contains(e.target))return
- dragId=e.pointerId;dragY0=e.clientY;dragT0=performance.now();dragDy=0;dragging=false
+ dragId=e.pointerId;dragY0=e.clientY;dragT0=performance.now();dragDy=0;dragH=Math.max(220,side.offsetHeight);dragging=false
  try{side.setPointerCapture(dragId)}catch{}
 })
 side.addEventListener('pointermove',e=>{
@@ -295,8 +295,8 @@ side.addEventListener('pointermove',e=>{
  if(!dragging&&dy<6)return
  if(!dragging){dragging=true;side.classList.add('dragging');id('shade').classList.add('dragging')}
  dragDy=dy
- side.style.transform='translateY('+dy+'px)'
- id('shade').style.opacity=String(Math.max(0,1-dy/Math.max(220,side.offsetHeight)))
+ side.style.transform='translate3d(0,'+dy+'px,0)'
+ id('shade').style.opacity=String(Math.max(0,1-dy/dragH))
 })
 function finishDrag(e){
  if(e.pointerId!==dragId)return
@@ -304,10 +304,11 @@ function finishDrag(e){
  try{side.releasePointerCapture(e.pointerId)}catch{}
  dragId=null;dragDy=0;dragging=false
  if(!was)return
+ const dismiss=e.type==='pointerup'&&(dy>80||(dy>36&&dt<220))
  side.classList.remove('dragging');id('shade').classList.remove('dragging')
+ if(dismiss){closePanel();return}
  void side.offsetWidth
  side.style.transform='';id('shade').style.opacity=''
- if(e.type==='pointerup'&&(dy>80||(dy>36&&dt<220)))closePanel()
 }
 side.addEventListener('pointerup',finishDrag)
 side.addEventListener('pointercancel',finishDrag)
@@ -342,8 +343,7 @@ function theme(dark){document.documentElement.classList.toggle('dark',dark);try{
 function settings(){
  if(busy)return toast('Hãy chờ Pi hoàn tất')
  sheet('Cài đặt')
- panel.innerHTML='<label>Nhà cung cấp<select id="provider"><option>DeepSeek Flash</option><option>DeepSeek V4 Pro</option><option>Tùy chỉnh · OpenAI Chat Completions</option></select></label><div id="custom"><label>Base URL · HTTPS<input id="url" placeholder="https://api.example.com/v1"></label><label>Model ID<input id="mid" placeholder="model-id"></label></div><label>API key<input type="password" id="secret" autocomplete="off"></label><label class="switch"><input type="checkbox" id="save"> Lưu key bằng Android Keystore</label><p id="warn" class="callout"></p>'
- panel.insertAdjacentHTML('afterbegin','<label>Bộ nghe giọng nói<select id="ears"><option value="">TinyASR · trên máy</option><option value="google">Google · nghe chuẩn hơn</option></select></label><p id="earsHelp"></p><label>Ngôn ngữ mic<select id="spoken"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label><label>Ngôn ngữ trả lời<select id="reply"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="mic">Theo ngôn ngữ mic</option></select></label><p id="langHelp">Thay đổi ngôn ngữ được lưu ngay.</p><label class="switch"><input type="checkbox" id="cue"> Nói câu xác nhận</label><p id="cueHelp">Chỉ cho việc giao bằng bảng nói: nói một câu ngắn lúc nhận việc, lúc xong và lúc cần anh duyệt. Không đọc câu trả lời. Máy để im lặng thì không nói.</p>')
+ panel.innerHTML='<label>Bộ nghe giọng nói<select id="ears"><option value="">TinyASR · trên máy</option><option value="google">Google · nghe chuẩn hơn</option></select></label><p id="earsHelp"></p><label>Ngôn ngữ mic<select id="spoken"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label><label>Ngôn ngữ trả lời<select id="reply"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="mic">Theo ngôn ngữ mic</option></select></label><p id="langHelp">Thay đổi ngôn ngữ được lưu ngay.</p><label class="switch"><input type="checkbox" id="cue"> Nói câu xác nhận</label><p id="cueHelp">Chỉ cho việc giao bằng bảng nói: nói một câu ngắn lúc nhận việc, lúc xong và lúc cần anh duyệt. Không đọc câu trả lời. Máy để im lặng thì không nói.</p><label>Nhà cung cấp<select id="provider"><option>DeepSeek Flash</option><option>DeepSeek V4 Pro</option><option>Tùy chỉnh · OpenAI Chat Completions</option></select></label><div id="custom"><label>Base URL · HTTPS<input id="url" placeholder="https://api.example.com/v1"></label><label>Model ID<input id="mid" placeholder="model-id"></label></div><label>API key<input type="password" id="secret" autocomplete="off"></label><label class="switch"><input type="checkbox" id="save"> Lưu key bằng Android Keystore</label><p id="warn" class="callout"></p>'
  const about=()=>id('earsHelp').textContent=id('ears').value?'Ra chữ ngay lúc đang nói. Âm thanh được gửi tới Google, thường cần mạng.':'Chạy ngay trên máy, âm thanh không gửi đi đâu. Câu ngắn tiếng Việt hay nghe sót.'
  id('ears').value=cfg.ears||'';about();id('ears').onchange=()=>{about();post('ears',{google:!!id('ears').value})}
  id('cue').checked=!cfg.mute;id('cue').onchange=()=>post('spoken',{on:id('cue').checked})
