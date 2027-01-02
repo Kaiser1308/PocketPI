@@ -3,17 +3,17 @@ import java.io.*
 import org.json.*
 
 // Server SSH đã lưu. Pi chỉ biết số, tên, địa chỉ, tài khoản và ghi chú; mật khẩu và khóa ở lại trong app.
-fun Main.servers():JSONArray=JSONArray(prefs.getString("servers","[]"))
+fun Core.servers():JSONArray=JSONArray(prefs.getString("servers","[]"))
 private fun JSONArray.items()=(0 until length()).map{getJSONObject(it)}
-fun Main.server(n:Int)=servers().items().firstOrNull{it.getInt("n")==n}
-private fun Main.putServer(n:Int,v:JSONObject?){
+fun Core.server(n:Int)=servers().items().firstOrNull{it.getInt("n")==n}
+private fun Core.putServer(n:Int,v:JSONObject?){
  val rest=servers().items().filter{it.getInt("n")!=n}
  prefs.edit().putString("servers",JSONArray((rest+listOfNotNull(v)).sortedBy{it.getInt("n")}).toString()).commit()
 }
 // Những gì được phép đưa cho Pi.
-fun Main.serversForPi()=JSONArray(servers().items().map{s->obj("n" to s.getInt("n"),"label" to s.getString("label"),"address" to s.getString("user")+"@"+s.getString("host")+":"+s.getInt("port"),"note" to s.optString("note"))})
-fun Main.showServers()=emit("servers",JSONArray(servers().items().map{s->JSONObject(s.toString()).apply{remove("secret");put("trusted",s.has("hostKey"));remove("hostKey")}}))
-fun Main.saveServer(o:JSONObject){
+fun Core.serversForPi()=JSONArray(servers().items().map{s->obj("n" to s.getInt("n"),"label" to s.getString("label"),"address" to s.getString("user")+"@"+s.getString("host")+":"+s.getInt("port"),"note" to s.optString("note"))})
+fun Core.showServers()=emit("servers",JSONArray(servers().items().map{s->JSONObject(s.toString()).apply{remove("secret");put("trusted",s.has("hostKey"));remove("hostKey")}}))
+fun Core.saveServer(o:JSONObject){
  val old=if(o.has("n"))server(o.getInt("n"))?:error("Mẫu này không còn") else null
  val label=o.getString("label").trim();val host=o.getString("host").trim();val user=o.getString("user").trim();val note=o.optString("note").trim()
  val port=o.optString("port").trim().ifEmpty{"22"}.toIntOrNull()?:0
@@ -37,8 +37,8 @@ fun Main.saveServer(o:JSONObject){
  if(old==null)prefs.edit().putInt("serverNext",n+1).commit()
  retire();putServer(n,v);showServers();emit("toast","Đã lưu mẫu $n")
 }
-fun Main.deleteServer(n:Int){retire();putServer(n,null);showServers()}
-private fun Main.link(s:JSONObject,secret:JSONObject):SshLink{
+fun Core.deleteServer(n:Int){retire();putServer(n,null);showServers()}
+private fun Core.link(s:JSONObject,secret:JSONObject):SshLink{
  val n=s.getInt("n");val key=s.getString("kind")=="key";val value=secret.getString("value")
  return SshLink(SshAccount(s.getString("host"),s.getInt("port"),s.getString("user"),if(key)null else value,if(key)value.trim()+"\n" else null,secret.optString("passphrase").ifEmpty{null},s.optString("hostKey").ifEmpty{null}),{cancel}){kind,print,entry->
   // Luôn hỏi, kể cả khi toàn quyền: đồng ý nhầm là gửi mật khẩu cho máy lạ.
@@ -47,7 +47,7 @@ private fun Main.link(s:JSONObject,secret:JSONObject):SshLink{
   yes
  }
 }
-fun Main.testServer(n:Int){
+fun Core.testServer(n:Int){
  val s=server(n)?:error("Mẫu này không còn")
  job{
   state("Đang kết nối "+s.getString("label")+"…")
@@ -55,9 +55,9 @@ fun Main.testServer(n:Int){
   emit("toast","✓ Đăng nhập được "+s.getString("label"))
  }
 }
-fun Main.closeLinks(){synchronized(links){links.values.forEach{runCatching{it.first.close()}};links.clear()}}
+fun Core.closeLinks(){synchronized(links){links.values.forEach{runCatching{it.first.close()}};links.clear()}}
 // Pi gọi công cụ ssh. Trả về chữ cho Pi đọc, không ném lỗi ra ngoài.
-fun Main.sshCall(raw:String,touch:()->Unit):JSONObject=try{
+fun Core.sshCall(raw:String,touch:()->Unit):JSONObject=try{
  val o=JSONObject(raw)
  val s=server(o.getInt("server"))?:throw IOException("Không có mẫu số "+o.getInt("server")+".")
  val n=s.getInt("n")
@@ -87,7 +87,7 @@ fun Main.sshCall(raw:String,touch:()->Unit):JSONObject=try{
  for(k in listOf("value","passphrase"))secret.optString(k).let{if(it.length>=4)text=text.replace(it,"***")}
  obj("text" to text+(if(to!=null)"\nĐã lưu ${to.length()} byte vào /work/"+to.relativeTo(work).path else "")+"\n[exit ${r.exit}]","failed" to (r.exit!=0))
 }catch(e:Exception){obj("text" to (e.message?:"Lỗi SSH"),"failed" to true)}finally{state("Pi đang làm việc…")}
-private fun Main.workFile(path:String)=local(path.removePrefix("/work/").also{require(!it.startsWith("/")&&it.isNotBlank()){"Tệp phải nằm trong /work"}})
+private fun Core.workFile(path:String)=local(path.removePrefix("/work/").also{require(!it.startsWith("/")&&it.isNotBlank()){"Tệp phải nằm trong /work"}})
 private class Limited(val o:OutputStream,var left:Long):OutputStream(){
  override fun write(b:Int)=write(byteArrayOf(b.toByte()),0,1)
  override fun write(b:ByteArray,off:Int,len:Int){left-=len;if(left<0)throw IOException("Tệp quá lớn, tối đa 500 MB hoặc hết chỗ trống.");o.write(b,off,len)}

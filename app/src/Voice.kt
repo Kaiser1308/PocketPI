@@ -5,9 +5,11 @@ import android.media.*
 import android.util.Base64
 import java.io.*
 import java.util.zip.GZIPInputStream
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
-class Voice(private val app:Main){
+// front: màn hình đang mở mic còn hiện. Rời màn hình là phải dừng ghi.
+class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val front:()->Boolean,private val ask:()->Unit){
  @Volatile private var session=0
  @Volatile private var running=false
  @Volatile private var recording=false
@@ -20,13 +22,13 @@ class Voice(private val app:Main){
  private val buffer=ByteArray(196608)
  private val names=arrayOf("tinyasr.wasm","vi.tzf.gz","vad.gz")
  private fun tell(event:String,n:Int=0){
-  app.emit("voice",obj("event" to event,"n" to n,"lang" to language,"id" to session))
+  out(obj("event" to event,"n" to n,"lang" to language,"id" to session))
  }
  fun begin(){
-  if(active||!app.appInFront||app.busy){tell("reset");return}
+  if(active||!front()||app.busy){tell("reset");return}
   if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
    waiting=true
-   app.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),66);return
+   ask();return
   }
   app.retire()
   language=app.speech

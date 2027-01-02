@@ -43,7 +43,7 @@ class Widget:AppWidgetProvider(){
 fun Main.quick(){
  if(!ready||!appInFront)return
  val a=asked?:return;asked=null
- when{
+ with(core){when{
   busy->emit("toast","Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé.")
   voice.active->emit("toast","Mic đang dùng, anh dừng mic trước")
   a==Quick.FILES->emit("quick","files")
@@ -53,7 +53,7 @@ fun Main.quick(){
    if(a==Quick.NEW&&(prefs.contains(sid)||session.exists()))newSession()
    emit("quick",a.lowercase())
   }
- }
+ }}
 }
 // WebView không tự mở bàn phím khi focus bằng code, và chỉ mở được khi cửa sổ đã nhận focus.
 fun Main.keyboard(tries:Int=20){

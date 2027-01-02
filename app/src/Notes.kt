@@ -12,14 +12,14 @@ private const val FILE_MAX=5_000_000L
 private const val BATCH=8_000_000L
 private const val MASS=5
 class NotesError(m:String,val stale:Boolean=false):IOException(m){override fun toString()=message!!}
-val Main.notesRepo get()=prefs.getString("notesRepo","")!!
-val Main.notesOn get()=notesRepo.isNotEmpty()&&prefs.contains("notesToken")
-private val Main.notesDir get()=File(work,"kho")
+val Core.notesRepo get()=prefs.getString("notesRepo","")!!
+val Core.notesOn get()=notesRepo.isNotEmpty()&&prefs.contains("notesToken")
+private val Core.notesDir get()=File(work,"kho")
 // Nằm trong Debian để bản sao .pp4 lưu và phục hồi cùng với ghi chú. Để ngoài thì ghi chú cũ vừa phục hồi trông như vừa sửa và đè lên bản mới.
-private val Main.notesBase get()=File(home,".pocket-v2/kho.json")
-fun Main.showNotes()=emit("notes",obj("repo" to notesRepo,"on" to notesOn,"at" to prefs.getLong("notesAt",0),"error" to prefs.getString("notesError","")))
+private val Core.notesBase get()=File(home,".pocket-v2/kho.json")
+fun Core.showNotes()=emit("notes",obj("repo" to notesRepo,"on" to notesOn,"at" to prefs.getLong("notesAt",0),"error" to prefs.getString("notesError","")))
 
-private class GitHub(val app:Main,val repo:String,val token:String,val alive:()->Boolean){
+private class GitHub(val app:Core,val repo:String,val token:String,val alive:()->Boolean){
  fun call(path:String,body:JSONObject?=null,raw:Boolean=false):ByteArray{
   if(!alive())throw NotesError("Đã dừng")
   val c=URL(app.notesApi+path).openConnection() as HttpURLConnection
@@ -68,7 +68,7 @@ private fun safe(p:String)=p.length in 1..200&&p.none{it<' '||it=='\\'}&&p.split
 private class Tree(val files:MutableMap<String,String> =sortedMapOf(),val skip:MutableSet<String> =mutableSetOf(),val big:MutableList<String> =mutableListOf()){
  fun skips(p:String)=p in skip||skip.any{it.endsWith("/")&&p.startsWith(it)}
 }
-private fun Main.localNotes():Tree{
+private fun Core.localNotes():Tree{
  val t=Tree();val top=local("kho")
  fun walk(dir:File,prefix:String){
   for(f in dir.listFiles()?:return){
@@ -83,7 +83,7 @@ private fun Main.localNotes():Tree{
  }
  walk(top,"");return t
 }
-private fun Main.readBase():MutableMap<String,String>{
+private fun Core.readBase():MutableMap<String,String>{
  val m=sortedMapOf<String,String>()
  runCatching{
   val f=notesBase;require(f.canonicalFile==f.absoluteFile&&f.length()<2_000_000)
@@ -92,13 +92,13 @@ private fun Main.readBase():MutableMap<String,String>{
  }
  return m
 }
-private fun Main.place(f:File,b:ByteArray){
+private fun Core.place(f:File,b:ByteArray){
  require(f.canonicalFile==f.absoluteFile);f.parentFile!!.mkdirs()
  val t=File.createTempFile("kho",".part",cacheDir)
  try{t.writeBytes(b);if(!t.renameTo(f))throw NotesError("Không ghi được ${f.name}")}finally{t.delete()}
 }
 // Chữ không được rời máy, dù Pi có lỡ ghi vào ghi chú.
-private fun Main.notesSecrets(token:String):List<String>{
+private fun Core.notesSecrets(token:String):List<String>{
  val list=mutableListOf(key,token);val rows=servers()
  for(i in 0 until rows.length())runCatching{JSONObject(secure(rows.getJSONObject(i).getString("secret"),false)).let{list.add(it.optString("value"));list.add(it.optString("passphrase"))}}
  return list.map{it.trim()}.filter{it.length>=6}
@@ -107,7 +107,7 @@ private class Report{var up=0;var down=0;val notes=mutableListOf<String>()
  fun text()=(listOf(listOfNotNull(if(up>0)"đã lưu $up thay đổi lên GitHub" else null,if(down>0)"đã lấy $down thay đổi về" else null).joinToString(", "))+notes.distinct()).filter{it.isNotEmpty()}.joinToString(". ")}
 
 // So ba bản: lần đồng bộ trước (base), trên máy, trên GitHub. Bên nào đổi thì lấy bên đó, cả hai cùng đổi thì giữ cả hai.
-private fun Main.syncOnce(git:GitHub,r:Report){
+private fun Core.syncOnce(git:GitHub,r:Report){
  val branch=git.branch();var head=git.head(branch)
  val rows=git.json("/repos/${git.repo}/git/trees/$head?recursive=1")
  if(rows.optBoolean("truncated"))throw NotesError("Repo quá lớn để đồng bộ")
@@ -166,7 +166,7 @@ private fun Main.syncOnce(git:GitHub,r:Report){
  }
 }
 // Chạy ở luồng nền. Trả về câu tóm tắt, rỗng nếu không có gì đổi.
-fun Main.syncNotes(repo:String=notesRepo,token:String?=null):String=synchronized(notesLock){
+fun Core.syncNotes(repo:String=notesRepo,token:String?=null):String=synchronized(notesLock){
  val ticket=++notesTicket
  try{
   if(!root.isDirectory)throw NotesError("Cài Debian trước")
@@ -182,12 +182,12 @@ fun Main.syncNotes(repo:String=notesRepo,token:String?=null):String=synchronized
  }
 }
 // Ngắt ngay lần đồng bộ đang chạy, sau đó nó không ghi thêm gì vào /work/kho.
-fun Main.stopNotes(){notesTicket++;val c=notesLink;if(c!=null)thread{runCatching{c.disconnect()}}}
+fun Core.stopNotes(){notesTicket++;val c=notesLink;if(c!=null)thread{runCatching{c.disconnect()}}}
 // Đầu lượt: lấy bản mới trong lúc Pi khởi động, nhiều nhất mỗi giờ một lần.
-fun Main.pullNotes():Thread?=if(!notesOn||System.currentTimeMillis()-prefs.getLong("notesTry",0) in 0..3_600_000)null else thread{runCatching{syncNotes()}}
-fun Main.awaitNotes(t:Thread?){if(t!=null){t.join(6000);if(t.isAlive){stopNotes();t.join(500)}}}
+fun Core.pullNotes():Thread?=if(!notesOn||System.currentTimeMillis()-prefs.getLong("notesTry",0) in 0..3_600_000)null else thread{runCatching{syncNotes()}}
+fun Core.awaitNotes(t:Thread?){if(t!=null){t.join(6000);if(t.isAlive){stopNotes();t.join(500)}}}
 // Cuối lượt: chỉ gọi mạng khi ghi chú có thay đổi.
-fun Main.pushNotes(){
+fun Core.pushNotes(){
  if(!notesOn)return
  try{
   val near=localNotes();val base=readBase()
@@ -196,7 +196,7 @@ fun Main.pushNotes(){
   syncNotes().let{if(it.isNotEmpty()&&!cancel)say("Kho ghi chú: $it.")}
  }catch(e:Exception){if(!cancel)say("Kho ghi chú chưa đồng bộ: "+((e as? NotesError)?.message?:"không đọc được /work/kho")+". Ghi chú vẫn còn trên máy.")}
 }
-fun Main.saveNotes(o:JSONObject){
+fun Core.saveNotes(o:JSONObject){
  val repo=o.getString("repo").trim().removePrefix("https://github.com/").removeSuffix("/").removeSuffix(".git")
  require(repo.matches(Regex("[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}"))&&!repo.endsWith("/..")&&!repo.endsWith("/.")){"Ghi repo dạng tên/repo"}
  val typed=o.optString("token").trim()
@@ -212,5 +212,5 @@ fun Main.saveNotes(o:JSONObject){
   notesNow()
  }
 }
-fun Main.notesNow(){state("Đang đồng bộ kho ghi chú…");val m=syncNotes();say("✓ Kho ghi chú: "+m.ifEmpty{"không có gì mới"}+".")}
-fun Main.forgetNotes(){retire();prefs.edit().remove("notesToken").remove("notesAt").remove("notesTry").remove("notesError").apply();showNotes()}
+fun Core.notesNow(){state("Đang đồng bộ kho ghi chú…");val m=syncNotes();say("✓ Kho ghi chú: "+m.ifEmpty{"không có gì mới"}+".")}
+fun Core.forgetNotes(){retire();prefs.edit().remove("notesToken").remove("notesAt").remove("notesTry").remove("notesError").apply();showNotes()}

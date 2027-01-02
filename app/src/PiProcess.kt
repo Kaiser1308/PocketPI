@@ -19,8 +19,8 @@ fun Process.exits(ms:Long):Boolean{
 }
 // Sự kiện lớn mà app không dùng: khỏi phân tích JSON.
 private val unused=listOf("tool_execution_update","turn_end","agent_end").map{"{\"type\":\"$it\""}
-fun Main.partial()=!root.exists() && File(filesDir,"stage").isDirectory
-fun Main.install(){
+fun Core.partial()=!root.exists() && File(filesDir,"stage").isDirectory
+fun Core.install(){
  if(root.isDirectory)return
  try{
   Debian.install(root,{assets.open("base.gz",android.content.res.AssetManager.ACCESS_STREAMING)},{cancel},{state(it)})
@@ -34,11 +34,11 @@ fun Main.install(){
  }
  say("✓ Đã cài và kiểm tra Debian ARM64")
 }
-fun Main.inspectRuntime(){
+fun Core.inspectRuntime(){
  val bad=Debian.missing(root)
  check(bad.isEmpty()){"Thiếu hoặc không chạy được: "+bad.joinToString()+". Hãy xuất tệp quan trọng và khôi phục bản sao tốt. Không xóa dữ liệu ứng dụng."}
 }
-fun Main.job(chat:Boolean=false,fn:()->Unit){
+fun Core.job(chat:Boolean=false,fn:()->Unit){
  if(!chat)retire()
  busy=true;cancel=false;emit("busy",true)
  runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}
@@ -51,18 +51,18 @@ fun Main.job(chat:Boolean=false,fn:()->Unit){
   }
  }
 }
-fun Main.stopRun(){cancel=true;stopNotes();grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
+fun Core.stopRun(){cancel=true;stopNotes();grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
 // Phải dùng SIGABRT (6) để PRoot dọn hết tiến trình con. PRoot bỏ qua SIGTERM, SIGQUIT bị máy ảo Java chặn
 // và tiến trình con thừa hưởng, còn SIGKILL thì bỏ lại Node chạy ngầm.
-fun Main.kill(p:Process){
+fun Core.kill(p:Process){
  if(!p.isAlive)return
  try{val pid=Regex("pid=(\\d+)").find(p.toString())?.groupValues?.get(1)?.toInt();if(pid!=null&&p.isAlive)Os.kill(pid,6)}catch(_:Exception){}
  if(!p.exits(1500)){
   p.destroyForcibly();p.exits(1500)
  }
 }
-// Khóa trên Main, cùng khóa với launch().
-fun Main.retire(){synchronized(this){
+// Khóa trên Core, cùng khóa với launch().
+fun Core.retire(){synchronized(this){
  val old=idle?:return;idle=null;idleTimer.removeCallbacksAndMessages(null)
  retiring=old.p
  thread{
@@ -71,27 +71,28 @@ fun Main.retire(){synchronized(this){
  }
 }}
 // Tiến trình cũ phải thoát hẳn rồi mới chạy việc mới, tránh hai Pi cùng ghi một phiên.
-fun Main.awaitRetired(){
+fun Core.awaitRetired(){
  val old=retiring?:return
  if(!old.exits(6000))kill(old)
  check(!old.isAlive){"Tiến trình trước chưa dừng; thử lại sau."}
  synchronized(this){if(retiring===old)retiring=null}
 }
 // scope: "local" cho lệnh trên điện thoại, "ssh<số>" cho từng server.
-fun Main.approve(title:String,text:String,scope:String):Boolean{
+fun Core.approve(title:String,text:String,scope:String):Boolean{
  if(full||"all" in grants||scope in grants)return !cancel
  val r=question(title,text,true)
  if(r==2)grants.add(scope)
  return r!=0
 }
 // 0: từ chối, 1: đồng ý một lần, 2: đồng ý hết lượt.
-fun Main.question(title:String,text:String,turn:Boolean):Int{
+fun Core.question(title:String,text:String,turn:Boolean):Int{
  val result=java.util.concurrent.ArrayBlockingQueue<Int>(1)
  var dialog:AlertDialog?=null
  val owner=proc
  runOnUiThread{
-  if(!isDestroyed&&!isFinishing&&!cancel){
-   val b=AlertDialog.Builder(this).setTitle(title).setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
+  val ui=ui
+  if(ui!=null&&!ui.isDestroyed&&!ui.isFinishing&&!cancel){
+   val b=AlertDialog.Builder(ui).setTitle(title).setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
      .setNegativeButton("Từ chối"){_,_->result.offer(0)}.setPositiveButton(if(turn)"Một lần" else "Đồng ý"){_,_->result.offer(1)}.setOnCancelListener{result.offer(0)}
    if(turn)b.setNeutralButton("Hết lượt này"){_,_->result.offer(2)}
    dialog=b.show()
@@ -107,7 +108,7 @@ fun Main.question(title:String,text:String,turn:Boolean):Int{
  }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
 }
 // Chép script khởi động từ APK vào Debian nếu khác bản đang có.
-fun Main.copyBootFiles(){
+fun Core.copyBootFiles(){
  for(name in listOf("start","guard2.cjs","approve.mjs","ssh.mjs","pocket-install")){
   val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
   require(f.canonicalFile==f.absoluteFile)
@@ -117,7 +118,7 @@ fun Main.copyBootFiles(){
   }
  }
 }
-fun Main.writeModels(provider:String,selected:String){
+fun Core.writeModels(provider:String,selected:String){
  val agent=File(home,".pocket-v2");agent.mkdirs()
  val settings=File(agent,"models.json")
  require(settings.canonicalFile==settings.absoluteFile)
@@ -128,7 +129,7 @@ fun Main.writeModels(provider:String,selected:String){
  }else if(settings.exists())settings.delete()
 }
 // PRoot không thấy DNS của Android nên phải ghi lại trước mỗi lần chạy.
-fun Main.writeDns(network:JSONObject){
+fun Core.writeDns(network:JSONObject){
  val rows=network.optJSONArray("dns")?:JSONArray()
  val dns=(0 until minOf(rows.length(),3)).map{rows.getString(it).substringBefore('%')}.filter{it.isNotBlank()}
  if(dns.isNotEmpty()){
@@ -138,7 +139,7 @@ fun Main.writeDns(network:JSONObject){
  }
 }
 // action: chat, test hoặc update.
-fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuilder{
+fun Core.prootCommand(action:String,provider:String,selected:String):ProcessBuilder{
  val lib=applicationInfo.nativeLibraryDir
  val tmp=File(cacheDir,"proot");tmp.mkdirs()
  val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
@@ -150,7 +151,7 @@ fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
 }
-fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
+fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  install();check(!cancel)
  inspectRuntime()
  val test=msg==null
@@ -260,10 +261,10 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
    }
   }
   deadline.interrupt()
-  if(done&&!cancel&&!failed&&keep&&!test&&p.isAlive&&ready&&appInFront&&!isFinishing&&!isDestroyed){
+  if(done&&!cancel&&!failed&&keep&&!test&&p.isAlive&&front){
    val cache=Warm(p,w,reader,sid)
    synchronized(this){
-    if(appInFront&&ready&&!cancel){
+    if(front&&!cancel){
      idle=cache;proc=null
      idleTimer.postDelayed({synchronized(this){if(idle===cache)retire()}},60000L)
     }

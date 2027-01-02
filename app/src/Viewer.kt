@@ -12,7 +12,7 @@ import org.json.*
 // Xem tệp trong app. Tệp có thể do người khác tạo: đọc có giới hạn, không chạy gì trong WebView chính.
 private val IMAGES=setOf("png","jpg","jpeg","gif","webp","bmp","heic","heif")
 private const val TEXT_MAX=300_000
-fun Main.view(path:String){
+fun Core.view(path:String){
  val f=local(path);require(f.isFile){"Tệp không còn trong /work"}
  val o=obj("path" to path,"size" to f.length());val ext=f.extension.lowercase()
  try{when{
@@ -48,7 +48,7 @@ private fun picture(f:File):String{
 // PdfRenderer chỉ cho mở một trang một lúc.
 private val pdfLock=Any()
 private fun pdf(f:File,use:(android.graphics.pdf.PdfRenderer)->Unit)=synchronized(pdfLock){ParcelFileDescriptor.open(f,ParcelFileDescriptor.MODE_READ_ONLY).use{fd->android.graphics.pdf.PdfRenderer(fd).use(use)}}
-fun Main.pdfPage(path:String,n:Int)=pdf(local(path)){r->
+fun Core.pdfPage(path:String,n:Int)=pdf(local(path)){r->
  require(n in 0 until r.pageCount)
  r.openPage(n).use{p->
   val w=1400;val h=(w.toDouble()*p.height/p.width).toInt().coerceIn(1,5000)
@@ -56,7 +56,7 @@ fun Main.pdfPage(path:String,n:Int)=pdf(local(path)){r->
   try{b.eraseColor(Color.WHITE);p.render(b,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);emit("page",obj("path" to path,"n" to n,"src" to webp(b)))}finally{b.recycle()}
  }
 }
-fun Main.openPage(path:String)=runOnUiThread{if(appInFront&&!isDestroyed)startActivity(Intent(this,Page::class.java).putExtra("path",path))}
+fun Core.openPage(path:String)=runOnUiThread{ui?.let{if(it.appInFront&&!it.isDestroyed)it.startActivity(Intent(it,Page::class.java).putExtra("path",path))}}
 
 // Trang HTML chạy ở màn hình riêng: có JavaScript nhưng không có cầu nối Native. Tải trang và gọi mạng thông thường
 // đều bị chặn; chỉ dùng được ảnh, CSS, script cùng thư mục, fetch thì không.

@@ -7,69 +7,32 @@ import java.io.*
 import kotlin.concurrent.thread
 import org.json.*
 
-fun obj(vararg a:Pair<String,Any?>)=JSONObject().apply{a.forEach{put(it.first,it.second)}}
 class Main:Activity(){
  lateinit var web:WebView
- val prefs by lazy{getSharedPreferences("pocket2",0)}
- val root by lazy{File(filesDir,"debian")}
- val work by lazy{File(root,"work")}
- val home by lazy{File(root,"root")}
- val voice by lazy{Voice(this)}
+ val voice by lazy{Voice(core,{emit("voice",it)},{appInFront}){requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO),66)}}
  override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
   super.onRequestPermissionsResult(requestCode,permissions,grantResults)
   if(requestCode==66)voice.permission(grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED)
  }
- val endpoint="https://api.deepseek.com"
- var sid="pocket"
- val session get()=File(home,"$sid.jsonl")
- var key=""
- @Volatile var busy=false
  @Volatile var appInFront=false
- @Volatile var cancel=false
- @Volatile var proc:Process?=null
- var export:File?=null
  @Volatile var ready=false
- @Volatile var seq=0
  var asked:String?=null
- var optionsSeq=0
- var notesApi="https://api.github.com"
- @Volatile var notesTicket=0
- @Volatile var notesLink:java.net.HttpURLConnection?=null
- val notesLock=Any()
- // Đóng gói JSON ở luồng gọi, luồng giao diện chỉ còn việc gửi.
- fun emit(type:String,value:Any="")=show(obj("type" to type,"v" to value).toString())
- fun show(json:String){
-  val js="window.receive("+json.replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")"
-  runOnUiThread{if(ready&&!isDestroyed)web.evaluateJavascript(js,null)}
- }
- fun say(s:String)=emit("notice",s)
- fun state(s:String)=emit("status",s)
- fun config()=emit("config",obj("speech" to speech,"reply" to reply,"url" to url,"model" to model,"has" to key.isNotBlank(),"saved" to prefs.contains("secret"),"sid" to sid,"installed" to root.isDirectory,"partial" to partial(),"perm" to if(full)"full" else if("all" in grants)"turn" else "ask"))
- fun good(id:String)=id=="pocket"||Regex("p[0-9]{13}").matches(id)
- fun newSession(){select("p"+System.currentTimeMillis())}
- fun select(id:String){
-  retire();require(good(id));sid=id;prefs.edit().putString("sid",sid).apply();config();history()
- }
+ fun run(js:String){if(ready&&!isDestroyed)web.evaluateJavascript(js,null)}
+ fun emit(type:String,value:Any="")=core.emit(type,value)
  fun confirm(title:String,msg:String,fn:()->Unit){
-  AlertDialog.Builder(this).setTitle(title).setMessage(msg).setNegativeButton("Hủy",null).setPositiveButton("Đồng ý"){_,_->if(!busy)runCatching{fn()}.onFailure{emit("toast",it.message?:"Lỗi")}}.show()
+  AlertDialog.Builder(this).setTitle(title).setMessage(msg).setNegativeButton("Hủy",null).setPositiveButton("Đồng ý"){_,_->if(!core.busy)runCatching{fn()}.onFailure{emit("toast",it.message?:"Lỗi")}}.show()
  }
- // Quyền chỉ có hiệu lực trong một lượt: "all", "local" hoặc "ssh<số>".
- val grants:MutableSet<String> =java.util.concurrent.ConcurrentHashMap.newKeySet()
- val links=mutableMapOf<Int,Pair<SshLink,String>>()
- @Volatile var idle:Warm?=null
- @Volatile var retiring:Process?=null
- val idleTimer=android.os.Handler(android.os.Looper.getMainLooper())
  inner class Bridge{
   @JavascriptInterface fun voiceData(id:Int,index:Int):String=voice.chunk(id,index)
-  @JavascriptInterface fun post(json:String){runOnUiThread{
+  @JavascriptInterface fun post(json:String){runOnUiThread{with(core){
    var pending=false
    try{
     val o=JSONObject(json)
     val a=o.getString("a");pending=a=="send"
-    if(a=="cancelVoice"){voice.cancel();return@runOnUiThread}
-    if(a=="stopVoice"){voice.stop();return@runOnUiThread}
-    if(voice.active&&a !in listOf("copy","theme")){emit("toast","Dừng mic trước");return@runOnUiThread}
-    if(busy&&a !in listOf("stop","copy","theme")){emit("toast","Chờ hoặc dừng tác vụ trước");return@runOnUiThread}
+    if(a=="cancelVoice"){voice.cancel();return@with}
+    if(a=="stopVoice"){voice.stop();return@with}
+    if(voice.active&&a !in listOf("copy","theme")){emit("toast","Dừng mic trước");return@with}
+    if(busy&&a !in listOf("stop","copy","theme")){emit("toast","Chờ hoặc dừng tác vụ trước");return@with}
     when(a){
      "listen"->voice.begin()
      "language"->{
@@ -136,11 +99,13 @@ class Main:Activity(){
      "copy"->{(getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Pi",o.getString("text")));emit("toast","Đã sao chép")}
     }
    }catch(e:Exception){emit(if(pending)"rejected" else "toast",e.message?:"Có lỗi xảy ra")}
-  }}
+  }}}
  }
  fun deliver(r:Int,c:Int,data:Intent?)=onActivityResult(r,c,data)
  override fun onActivityResult(r:Int,c:Int,data:Intent?){
-  super.onActivityResult(r,c,data);if(data==null||c!=RESULT_OK||busy)return
+  super.onActivityResult(r,c,data);if(data!=null&&c==RESULT_OK&&!core.busy)core.picked(r,data)
+ }
+ private fun Core.picked(r:Int,data:Intent){
   val u=data.data
   if(r==3&&u!=null){
    runCatching{contentResolver.takePersistableUriPermission(u, data.flags and (if(prefs.getBoolean("writeTree",false))3 else 1));options()}.onFailure{emit("toast","Không lưu được quyền")}
@@ -161,24 +126,23 @@ class Main:Activity(){
  }
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
-  prefs.getString("rollback",null)?.let{if(!root.exists())File(filesDir,it).renameTo(root)}
-  sid=prefs.getString("sid","pocket")!!
-  key=runCatching{prefs.getString("secret",null)?.let{secure(it,false)}?:""}.getOrDefault("")
   web=WebView(this)
   web.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=false;allowContentAccess=false;blockNetworkLoads=true}
   web.webViewClient=object:WebViewClient(){
    override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=true
   }
   web.addJavascriptInterface(Bridge(),"Native")
+  core.ui=this
   setContentView(web);web.loadUrl("file:///android_asset/ui/index.html")
  }
  override fun onBackPressed(){web.evaluateJavascript("window.back ? back() : false"){if(it!="true")moveTaskToBack(true)}}
  override fun onStart(){super.onStart();appInFront=true}
  override fun onResume(){super.onResume();Quick.take()?.let{asked=it};quick()}
- override fun onStop(){appInFront=false;asked=null;if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))};retire();super.onStop()}
+ override fun onStop(){appInFront=false;asked=null;if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))};core.retire();super.onStop()}
  override fun onTrimMemory(level:Int){
   super.onTrimMemory(level)
-  if(level>=10)retire()
+  if(level>=10)core.retire()
  }
- override fun onDestroy(){ready=false;voice.cancel();retire();stopRun();web.destroy();super.onDestroy()}
+ // Main mới có thể lên trước khi Main cũ bị hủy.
+ override fun onDestroy(){ready=false;voice.cancel();if(core.ui===this){core.retire();core.stopRun();core.ui=null};web.destroy();super.onDestroy()}
 }

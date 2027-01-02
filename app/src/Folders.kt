@@ -5,8 +5,8 @@ import kotlin.concurrent.thread
 import org.json.*
 
 // Thư mục Android mà người dùng đã cấp quyền.
-val Main.folders get()=contentResolver.persistedUriPermissions.filter{it.isReadPermission&&android.provider.DocumentsContract.isTreeUri(it.uri)}
-fun Main.tree(o:JSONObject){
+val Core.folders get()=contentResolver.persistedUriPermissions.filter{it.isReadPermission&&android.provider.DocumentsContract.isTreeUri(it.uri)}
+fun Core.tree(o:JSONObject){
  val ref=folders.first{it.uri.toString()==o.getString("uri")}
  val u=ref.uri
  val id=android.provider.DocumentsContract.getTreeDocumentId(u)
@@ -25,7 +25,7 @@ fun Main.tree(o:JSONObject){
  val child=android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(u,id)
  if(o.has("doc")){
   val doc=android.provider.DocumentsContract.buildDocumentUriUsingTree(u,o.getString("doc"))
-  deliver(1,Activity.RESULT_OK,Intent().setData(doc));return
+  ui?.deliver(1,Activity.RESULT_OK,Intent().setData(doc));return
  }
  thread{
   runCatching{

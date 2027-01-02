@@ -4,14 +4,14 @@ import kotlin.concurrent.thread
 import org.json.*
 
 // Danh sách phiên và nội dung hội thoại đọc từ tệp JSONL của Pi.
-fun Main.recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
-fun Main.thinking(a:JSONArray)=buildString{
+fun Core.recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
+fun Core.thinking(a:JSONArray)=buildString{
  for(i in 0 until a.length()){
   val c=a.optJSONObject(i)?:continue
   if(c.optString("type")=="thinking"&&!c.optBoolean("redacted"))append(c.optString("thinking","").take(12000))
  }
 }.take(12000)
-fun Main.history(){
+fun Core.history(){
  val current=sid
  val f=session
  val ticket=++seq
@@ -59,7 +59,7 @@ fun Main.history(){
   runOnUiThread{if(ticket==seq&&current==sid&&!busy)show(json)}
  }
 }
-fun Main.sessions(){
+fun Core.sessions(){
  val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.map{it.nameWithoutExtension to it.lastModified()}.sortedByDescending{it.second}.map{it.first}
  emit("sessions",JSONArray((listOf(sid)+ids).distinct().map{obj("id" to it,"title" to prefs.getString(it,if(it=="pocket")"Hội thoại v0.1" else "Cuộc trò chuyện mới")!!)}))
 }

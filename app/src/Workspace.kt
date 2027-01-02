@@ -8,7 +8,7 @@ import org.json.*
 
 // Tệp trong /work: duyệt, tìm tệp thay đổi, nhập và xuất bản sao.
 // Mỗi mục chỉ hỏi hệ thống một lần. Thư mục cha đã là đường dẫn thật nên chỉ cần loại liên kết.
-fun Main.scan():Map<String,Pair<Long,Long>>{
+fun Core.scan():Map<String,Pair<Long,Long>>{
  val results=linkedMapOf<String,Pair<Long,Long>>()
  if(!work.isDirectory||work.canonicalFile!=work.absoluteFile)return results
  var left=2999
@@ -29,21 +29,21 @@ fun Main.scan():Map<String,Pair<Long,Long>>{
  walk(work,"",1)
  return results
 }
-fun Main.copyChecked(input:InputStream,out:OutputStream){
+fun Core.copyChecked(input:InputStream,out:OutputStream){
  val buffer=ByteArray(65536)
  while(true){check(!cancel);val n=input.read(buffer);if(n<0)return;out.write(buffer,0,n)}
 }
-fun Main.local(path:String):File{
+fun Core.local(path:String):File{
  val f=if(path.isEmpty())work else File(work,path)
  require(f.canonicalFile==f.absoluteFile&&(f==work||f.path.startsWith(work.path+"/"))){"Đường dẫn không hợp lệ"}
  return f
 }
-fun Main.files(path:String){
+fun Core.files(path:String){
  val dir=local(path)
  val rows=dir.listFiles().orEmpty().filter{!java.nio.file.Files.isSymbolicLink(it.toPath())&&(it.isFile||it.isDirectory)}.sortedWith(compareBy<File>{!it.isDirectory}.thenBy{it.name}).take(500)
  emit("files",obj("path" to path,"items" to JSONArray(rows.map{obj("name" to it.name,"dir" to it.isDirectory,"size" to it.length())})))
 }
-fun Main.importFiles(data:Intent){
+fun Core.importFiles(data:Intent){
  install();val clips=data.clipData
  val uris=if(clips==null)listOfNotNull(data.data) else (0 until clips.itemCount).mapNotNull{clips.getItemAt(it).uri}
  for(uri in uris){
@@ -56,7 +56,7 @@ fun Main.importFiles(data:Intent){
   emit("attach",f.name)
  }
 }
-fun Main.exportFile(data:Intent){
+fun Core.exportFile(data:Intent){
  val f=export?:error("Hãy chọn lại tệp");export=null;require(f.isFile&&f.canonicalFile==f.absoluteFile)
  f.inputStream().use{a->contentResolver.openOutputStream(data.data!!,"wt")!!.use{copyChecked(a,it)}};emit("toast","Đã xuất "+f.name)
 }

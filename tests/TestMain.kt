@@ -71,6 +71,7 @@ class TestMain{
  val trace=Collections.synchronizedList(mutableListOf<String>())
  var control=Robolectric.buildActivity(Main::class.java)
  lateinit var app:Main
+ val core get()=app.core
  @get:Rule val name=org.junit.rules.TestName()
 
  fun boot(front:Boolean=true){
@@ -82,9 +83,9 @@ class TestMain{
   app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))}
  }
  fun debian(){
-  for(d in listOf("work","root","opt/pocket","tmp","etc","usr/bin","opt/node/bin","opt/python/bin"))File(app.root,d).mkdirs()
-  for(f in listOf("usr/bin/bash","usr/bin/env","opt/node/bin/node","opt/python/bin/python3"))File(app.root,f).apply{writeText("x");setExecutable(true)}
-  File(app.root,"opt/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js").apply{parentFile!!.mkdirs();writeText("x")}
+  for(d in listOf("work","root","opt/pocket","tmp","etc","usr/bin","opt/node/bin","opt/python/bin"))File(core.root,d).mkdirs()
+  for(f in listOf("usr/bin/bash","usr/bin/env","opt/node/bin/node","opt/python/bin/python3"))File(core.root,f).apply{writeText("x");setExecutable(true)}
+  File(core.root,"opt/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js").apply{parentFile!!.mkdirs();writeText("x")}
  }
  fun note(s:String)=trace.add(s)
  fun pump(limit:Long=15000,done:()->Boolean){
@@ -98,7 +99,7 @@ class TestMain{
  }
  fun settle(){
   var n=-1;var at=0L
-  pump{val now=System.currentTimeMillis();if(trace.size!=n||app.busy){n=trace.size;at=now};!app.busy&&now-at>250}
+  pump{val now=System.currentTimeMillis();if(trace.size!=n||core.busy){n=trace.size;at=now};!core.busy&&now-at>250}
  }
  fun post(a:String,vararg p:Pair<String,Any?>,wait:Boolean=true){
   note(">> $a "+obj(*p));app.Bridge().post(obj("a" to a,*p).toString())
@@ -121,7 +122,7 @@ class TestMain{
  }
  fun key()=post("save","url" to "https://api.deepseek.com","model" to "deepseek-flash","key" to "KEY-1234")
  fun files(dir:File)=note("FILES "+dir.walkTopDown().filter{it.isFile}.map{it.relativeTo(dir).path+":"+it.length()}.sorted().toList())
- fun prefs()=note("PREFS "+app.prefs.all.toSortedMap())
+ fun prefs()=note("PREFS "+core.prefs.all.toSortedMap())
 
  @After fun compare(){
   val log=File(app.filesDir,"proot.log")
@@ -160,9 +161,9 @@ class TestMain{
   boot();post("ready")
   for(u in listOf("http://a.b","https://u@a.b","https://a.b?q=1","https://"))post("save","url" to u,"model" to "m","key" to "k")
   post("save","url" to "https://a.b/v1/","model" to "xấu !","key" to "k")
-  post("save","url" to "https://a.b/v1/","model" to "x/y:1","key" to "k1");note("KEY ${app.key}");prefs()
-  post("save","url" to "https://a.b/v1","model" to "z");note("KEY ${app.key}")
-  post("save","url" to "https://a.b/v1","model" to "z","clear" to true);note("KEY ${app.key}")
+  post("save","url" to "https://a.b/v1/","model" to "x/y:1","key" to "k1");note("KEY ${core.key}");prefs()
+  post("save","url" to "https://a.b/v1","model" to "z");note("KEY ${core.key}")
+  post("save","url" to "https://a.b/v1","model" to "z","clear" to true);note("KEY ${core.key}")
   key();prefs()
   post("language","lang" to "en","reply" to "mic");post("language","lang" to "fr")
   val p=arrayOf<Pair<String,Any?>>("profile" to " Kaiser ","keep" to true,"skills" to true,"guide" to true,"small" to true,"eco" to false)
@@ -175,10 +176,10 @@ class TestMain{
  }
  @Test fun chat(){
   boot();debian();post("ready");key()
-  File(app.work,"old.txt").writeText("cũ")
+  File(core.work,"old.txt").writeText("cũ")
   post("send","msg" to "work",wait=false);dialog(true);settle()
   post("send","msg" to "work",wait=false);dialog(false);settle()
-  files(app.filesDir.resolve("debian/work"));files(File(app.root,"opt/pocket"))
+  files(app.filesDir.resolve("debian/work"));files(File(core.root,"opt/pocket"))
   note("RECORD "+app.filesDir.list()!!.filter{it.startsWith("run-")}+File(app.filesDir,"run-pocket-1700000000000.json").readText())
   post("list");prefs()
  }
@@ -188,15 +189,15 @@ class TestMain{
   post("send","msg" to "hang",wait=false);pump{trace.any{"\"h\"" in it}}
   post("files",wait=false);pump{trace.last().contains("tác vụ trước")}
   post("stop");post("send","msg" to "  ")
-  File(app.root,"opt/node/bin/node").delete();post("send","msg" to "x");post("runtime")
+  File(core.root,"opt/node/bin/node").delete();post("send","msg" to "x");post("runtime")
  }
  @Test fun customServerWithoutApproval(){
   boot();debian();post("ready")
   post("save","url" to "https://a.b/v1","model" to "m1","key" to "K2")
   post("prefs","profile" to "Hồ sơ","keep" to false,"skills" to true,"guide" to true,"small" to true,"eco" to false)
   post("perm","mode" to "full",wait=false);dialog(true);settle()
-  post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").readText())
-  key();post("send","msg" to "chào");note("MODELS "+File(app.home,".pocket-v2/models.json").exists())
+  post("send","msg" to "chào");note("MODELS "+File(core.home,".pocket-v2/models.json").readText())
+  key();post("send","msg" to "chào");note("MODELS "+File(core.home,".pocket-v2/models.json").exists())
  }
  // Server SSH thật chạy ở máy này, PRoot và Keystore giả.
  @Test fun servers(){
@@ -218,7 +219,7 @@ class TestMain{
    save("label" to "Khóa","host" to "127.0.0.1","port" to ports[2],"user" to "demo","kind" to "key","key" to File(keys,"locked").readText(),"passphrase" to "mo-khoa")
    save("n" to 2,"label" to "Công ty","host" to "khac.vn","port" to 22,"user" to "demo","kind" to "password","password" to "")
    post("serverDelete","n" to 1,wait=false);dialog(true);settle()
-   Assert.assertFalse("prefs lộ mật khẩu",app.prefs.all.toString().let{"MatKhau" in it||"PRIVATE KEY" in it})
+   Assert.assertFalse("prefs lộ mật khẩu",core.prefs.all.toString().let{"MatKhau" in it||"PRIVATE KEY" in it})
    for((i,t) in listOf(File(keys,"rsa").readText(),"không phải khóa","x".repeat(70000)).withIndex()){
     val u=Uri.parse("content://t/k$i");shadowOf(app.contentResolver).registerInputStream(u,ByteArrayInputStream(t.toByteArray()));result(6,Intent().setData(u));settle()
     if(i==0){Assert.assertTrue("PRIVATE KEY" in trace.last());trace[trace.size-1]="KHÓA vào form"}
@@ -234,14 +235,14 @@ class TestMain{
    ssh(run(3,"echo 6"),obj("command" to "ls"),run(3,"echo 7"));dialog(once);settle()
    ssh(run(3,"echo 8"));dialog(no);settle()
    note("— toàn quyền, tải lên và tải về");post("perm","mode" to "full",wait=false);dialog(true);settle()
-   File(app.work,"gui.txt").writeText("nội dung")
+   File(core.work,"gui.txt").writeText("nội dung")
    ssh(run(2,"cat","stdin_file" to "/work/gui.txt","stdout_file" to "/work/nhan.txt"),run(2,"cat","stdout_file" to "nhan.txt"),run(2,"cat","stdin_file" to "../etc/x"),run(2,"cat","stdout_file" to "/etc/x"),run(2,"sleep 9","timeout" to 1,"stdout_file" to "cham.txt"));settle()
-   note("NHẬN "+File(app.work,"nhan.txt").readText()+" "+app.work.list()!!.sorted())
+   note("NHẬN "+File(core.work,"nhan.txt").readText()+" "+core.work.list()!!.sorted())
    note("— dừng giữa lệnh");ssh(run(2,"sleep 30"));pump{trace.last().contains("Đang chạy trên")};Thread.sleep(400);post("stop")
-   Assert.assertTrue(app.links.isEmpty())
+   Assert.assertTrue(core.links.isEmpty())
    note("— khóa server đổi");
-   val row=app.server(2)!!;val k=java.util.Base64.getDecoder().decode(row.getString("hostKey"));k[k.size-1]=(k.last()+1).toByte()
-   app.prefs.edit().putString("servers",JSONArray(listOf(row.put("hostKey",java.util.Base64.getEncoder().encodeToString(k)))).toString()).commit()
+   val row=core.server(2)!!;val k=java.util.Base64.getDecoder().decode(row.getString("hostKey"));k[k.size-1]=(k.last()+1).toByte()
+   core.prefs.edit().putString("servers",JSONArray(listOf(row.put("hostKey",java.util.Base64.getEncoder().encodeToString(k)))).toString()).commit()
    post("serverTest","n" to 2)
    save("n" to 2,"label" to "Công ty",*a,"password" to "","forget" to true);post("serverTest","n" to 2,wait=false);dialog(once);settle()
   }finally{
@@ -290,8 +291,8 @@ class TestMain{
  @Test fun notes(){
   FakeKeys.install()
   val token="github_pat_"+"T0kenBiMat".repeat(3);val hub=FakeGitHub(token)
-  boot();debian();app.notesApi="http://127.0.0.1:${hub.web.address.port}";post("ready");key()
-  val dir=File(app.work,"kho");val base=File(app.home,".pocket-v2/kho.json")
+  boot();debian();core.notesApi="http://127.0.0.1:${hub.web.address.port}";post("ready");key()
+  val dir=File(core.work,"kho");val base=File(core.home,".pocket-v2/kho.json")
   fun disk()=dir.walkTopDown().filter{Files.isRegularFile(it.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS)}.map{it.relativeTo(dir).path+"="+it.readText()}.sorted().toList()
   fun both(why:String){note("— $why");note("MÁY    "+disk());note("GITHUB "+hub.text());synchronized(hub.log){note("GỌI "+hub.log.filter{"GET" !in it});hub.log.clear()}}
   fun sync(why:String){post("notesSync");both(why)}
@@ -302,12 +303,12 @@ class TestMain{
    post("notes");post("notesSync")
    for((r,t) in listOf("xấu" to token,"u/kho" to "","u/kho" to "ghp_"+"a".repeat(36),"u/khac" to token,"u/kho" to "github_pat_"+"x".repeat(30)))post("notesSave","repo" to r,"token" to t)
    hub.public=true;post("notesSave","repo" to "u/kho","token" to token);hub.public=false
-   Assert.assertFalse(app.notesOn);both("cấu hình sai thì không lưu")
+   Assert.assertFalse(core.notesOn);both("cấu hình sai thì không lưu")
    post("notesSave","repo" to "https://github.com/u/kho.git","token" to token);both("lần đầu tải về");same();post("notes")
    sync("không có gì mới")
    pi("research/a.md" to "ghi chú a","INDEX.md" to "mục lục, a");both("Pi ghi, cuối lượt tự đẩy");same()
    post("send","msg" to "chào");both("lượt không đụng kho thì không gọi mạng");Assert.assertFalse(trace.last{it.startsWith("GỌI")}!="GỌI []")
-   hub.put("research/b.md","từ máy tính");app.prefs.edit().remove("notesTry").commit();post("send","msg" to "chào");both("đầu lượt lấy bản mới");same()
+   hub.put("research/b.md","từ máy tính");core.prefs.edit().remove("notesTry").commit();post("send","msg" to "chào");both("đầu lượt lấy bản mới");same()
    hub.put("research/a.md","a sửa trên máy tính");pi("research/a.md" to "a sửa trên điện thoại");both("sửa hai nơi, giữ cả hai");same()
    Assert.assertEquals(2,hub.text().count{"a sửa trên" in it})
    hub.before={hub.put("docs/c.md","chen ngang")};pi("research/d.md" to "d");both("repo đổi đúng lúc ghi");same()
@@ -325,7 +326,7 @@ class TestMain{
    Files.createSymbolicLink(File(dir,"link.md").toPath(),secret.toPath());Files.createSymbolicLink(File(dir,"noi").toPath(),out.toPath())
    File(dir,"research/b.md").delete();Files.createSymbolicLink(File(dir,"research/b.md").toPath(),secret.toPath())
    hub.put("noi/y.md","ghi ra ngoài");hub.odd=listOf(obj("path" to "../thoat.md","mode" to "100644","type" to "blob","sha" to "0","size" to 1),obj("path" to ".git/config","mode" to "100644","type" to "blob","sha" to "0","size" to 1),obj("path" to "lien-ket","mode" to "120000","type" to "blob","sha" to "0","size" to 1),obj("path" to "to.bin","mode" to "100644","type" to "blob","sha" to "0","size" to 9000000))
-   sync("liên kết và đường dẫn lạ bị bỏ qua");Assert.assertEquals(listOf("x.md"),out.list()!!.toList());Assert.assertFalse(File(app.work,"thoat.md").exists())
+   sync("liên kết và đường dẫn lạ bị bỏ qua");Assert.assertEquals(listOf("x.md"),out.list()!!.toList());Assert.assertFalse(File(core.work,"thoat.md").exists())
    Assert.assertFalse(hub.text().any{"RIENG" in it});Assert.assertTrue("research/b.md=từ máy tính" in hub.text())
    dir.listFiles()!!.filter{Files.isSymbolicLink(it.toPath())}.forEach{it.delete()};File(dir,"research/b.md").delete();hub.put("noi/y.md",null);hub.odd=listOf();base.delete();sync("dọn")
    pi("inbox/key.md" to "key là KEY-1234","inbox/ssh.md" to "-----BEGIN OPENSSH PRIVATE KEY-----","inbox/tot.md" to "ổn");both("không gửi key")
@@ -335,13 +336,13 @@ class TestMain{
    val kept=hub.text()
    hub.truncated=true;sync("cây bị cắt");hub.truncated=false
    for(c in listOf(401,403,404,500)){hub.code=c;post("notesSync")};hub.code=0;both("GitHub báo lỗi")
-   note("— mất mạng: câu trả lời vẫn xong");val api=app.notesApi;app.notesApi="http://127.0.0.1:1";pi("inbox/sau.md" to "để sau");post("notes");app.notesApi=api
+   note("— mất mạng: câu trả lời vẫn xong");val api=core.notesApi;core.notesApi="http://127.0.0.1:1";pi("inbox/sau.md" to "để sau");post("notes");core.notesApi=api
    Assert.assertEquals(kept,hub.text());post("send","msg" to "chào");both("có mạng lại thì đẩy nốt");same()
    note("— bấm Dừng giữa lúc đồng bộ");hub.slow=true;val t=System.currentTimeMillis();post("notesSync",wait=false);Thread.sleep(300);post("stop");Assert.assertTrue("Dừng quá lâu",System.currentTimeMillis()-t<4000)
-   app.prefs.edit().remove("notesTry").commit();note("— GitHub chậm không giữ chân Pi quá lâu");val u=System.currentTimeMillis();post("send","msg" to "chào");Assert.assertTrue("Chờ quá lâu",System.currentTimeMillis()-u<10000);hub.slow=false
-   Assert.assertFalse("prefs lộ token","T0ken" in app.prefs.all.toString())
-   post("notesForget",wait=false);dialog(true);settle();Assert.assertFalse(app.prefs.contains("notesToken"));Assert.assertTrue(File(dir,"INDEX.md").isFile)
-   Assert.assertFalse("token vào Debian",app.root.walkTopDown().filter{it.isFile&&it.length()<100000}.any{"T0ken" in it.readText()})
+   core.prefs.edit().remove("notesTry").commit();note("— GitHub chậm không giữ chân Pi quá lâu");val u=System.currentTimeMillis();post("send","msg" to "chào");Assert.assertTrue("Chờ quá lâu",System.currentTimeMillis()-u<10000);hub.slow=false
+   Assert.assertFalse("prefs lộ token","T0ken" in core.prefs.all.toString())
+   post("notesForget",wait=false);dialog(true);settle();Assert.assertFalse(core.prefs.contains("notesToken"));Assert.assertTrue(File(dir,"INDEX.md").isFile)
+   Assert.assertFalse("token vào Debian",core.root.walkTopDown().filter{it.isFile&&it.length()<100000}.any{"T0ken" in it.readText()})
   }finally{
    hub.web.stop(0)
    File(app.filesDir,"proot.log").let{val t=it.readText();Assert.assertFalse("Pi thấy token","T0ken" in t);Assert.assertTrue("NOTES=1" in t);it.delete()}
@@ -352,9 +353,9 @@ class TestMain{
  @Test fun warmProcess(){
   boot();debian();post("ready");key()
   post("prefs","profile" to "","keep" to true,"skills" to false,"guide" to false)
-  post("send","msg" to "một");note("WARM ${app.idle!=null}")
-  post("send","msg" to "hai");post("release");note("WARM ${app.idle!=null}")
-  post("send","msg" to "ba");val p=app.idle!!.p;control.pause().stop();pump{!p.isAlive};note("WARM ${app.idle!=null}")
+  post("send","msg" to "một");note("WARM ${core.idle!=null}")
+  post("send","msg" to "hai");post("release");note("WARM ${core.idle!=null}")
+  post("send","msg" to "ba");val p=core.idle!!.p;control.pause().stop();pump{!p.isAlive};note("WARM ${core.idle!=null}")
  }
  @Test fun checkAndUpdate(){
   boot();debian();post("ready");post("runtime");post("test")
@@ -365,14 +366,14 @@ class TestMain{
   boot();debian()
   fun m(role:String,content:Any,vararg x:Pair<String,Any?>)=obj("type" to "message","message" to obj("role" to role,"content" to content,*x)).toString()+"\n"
   fun part(t:String,vararg x:Pair<String,Any?>)=obj("type" to t,*x)
-  File(app.home,"p1111111111111.jsonl").writeText("rác\n"+m("system","ẩn")+m("user","chào "+"ế".repeat(40000))+
+  File(core.home,"p1111111111111.jsonl").writeText("rác\n"+m("system","ẩn")+m("user","chào "+"ế".repeat(40000))+
    m("assistant",JSONArray(listOf(part("thinking","thinking" to "n".repeat(13000)),part("thinking","thinking" to "bí","redacted" to true),part("text","text" to "t".repeat(61000)),part("toolCall","id" to "c","name" to "bash","arguments" to obj("command" to "k".repeat(5000))),part("image"))),"timestamp" to 5,"response" to "bỏ","details" to "bỏ")+
    m("toolResult",JSONArray(listOf(part("text","text" to "r".repeat(7000)))),"toolCallId" to "c")+"{hỏng \"message\"\n"+m("user","cuối").trim())
-  File(app.work,"còn.txt").writeText("1")
+  File(core.work,"còn.txt").writeText("1")
   File(app.filesDir,"run-p1111111111111-5.json").writeText(obj("ms" to 3,"files" to JSONArray(listOf(obj("path" to "còn.txt"),obj("path" to "mất.txt"),obj("path" to "../etc/x")))).toString())
-  File(app.home,"p2222222222222.jsonl").writeText((1..200).joinToString(""){m("user","tin $it")})
-  File(app.home,"p1111111111111.jsonl").setLastModified(1000000);File(app.home,"p2222222222222.jsonl").setLastModified(2000000)
-  File(app.home,"la.jsonl").writeText("")
+  File(core.home,"p2222222222222.jsonl").writeText((1..200).joinToString(""){m("user","tin $it")})
+  File(core.home,"p1111111111111.jsonl").setLastModified(1000000);File(core.home,"p2222222222222.jsonl").setLastModified(2000000)
+  File(core.home,"la.jsonl").writeText("")
   post("ready");post("select","id" to "p1111111111111");post("select","id" to "p2222222222222");post("list");post("select","id" to "../x");post("new")
   val got=mutableListOf<Int>();val big=File(app.filesDir,"big");big.writeText("đầu\n"+"ế".repeat(33000)+"\n\n"+"a".repeat(4000001)+"\ncuối")
   newestLines(big){got.add(it.length);true};note("LINES $got")
@@ -381,12 +382,12 @@ class TestMain{
  // Cách quét cũ, chậm nhưng dễ hiểu. scan() phải cho đúng kết quả và thứ tự này.
  fun slowScan():List<String>{
   val r=mutableListOf<String>()
-  app.work.walkTopDown().maxDepth(6).onEnter{!it.name.startsWith(".")&&it.name !in listOf("node_modules","__pycache__","venv")&&it.canonicalFile==it.absoluteFile}.take(3000).forEach{f->
-   if(!f.name.startsWith(".")&&f.isFile&&f.canonicalFile==f.absoluteFile)r.add(f.relativeTo(app.work).path+":"+f.length())}
+  core.work.walkTopDown().maxDepth(6).onEnter{!it.name.startsWith(".")&&it.name !in listOf("node_modules","__pycache__","venv")&&it.canonicalFile==it.absoluteFile}.take(3000).forEach{f->
+   if(!f.name.startsWith(".")&&f.isFile&&f.canonicalFile==f.absoluteFile)r.add(f.relativeTo(core.work).path+":"+f.length())}
   return r
  }
  fun sameScan(){
-  val made=File(app.work,"quet");val r=java.util.Random(7)
+  val made=File(core.work,"quet");val r=java.util.Random(7)
   for(round in 1..6){
    val dirs=mutableListOf(made.apply{mkdirs()})
    repeat(if(round<4)60 else 400){
@@ -394,21 +395,21 @@ class TestMain{
    }
    repeat(if(round<4)300 else 5000){
     val d=dirs[r.nextInt(dirs.size)];val f=File(d,(if(r.nextInt(9)==0)"." else "")+"t$it")
-    if(r.nextInt(12)>0)f.writeText("x".repeat(r.nextInt(5))) else Files.createSymbolicLink(f.toPath(),listOf(d,File(app.work,"mất"),File("/etc/passwd"),dirs[0])[r.nextInt(4)].toPath())
+    if(r.nextInt(12)>0)f.writeText("x".repeat(r.nextInt(5))) else Files.createSymbolicLink(f.toPath(),listOf(d,File(core.work,"mất"),File("/etc/passwd"),dirs[0])[r.nextInt(4)].toPath())
    }
-   Assert.assertEquals(slowScan(),app.scan().map{it.key+":"+it.value.first})
+   Assert.assertEquals(slowScan(),core.scan().map{it.key+":"+it.value.first})
    ProcessBuilder("rm","-rf",made.path).start().waitFor()
   }
  }
  @Test fun workspace(){
   boot();debian();sameScan();post("ready")
-  File(app.work,"b/c").mkdirs();File(app.work,"a.xlsx").writeText("dữ liệu");File(app.work,"b/x.py").writeText("1");File(app.work,".an").writeText("")
-  Files.createSymbolicLink(File(app.work,"link").toPath(),File("/etc").toPath())
+  File(core.work,"b/c").mkdirs();File(core.work,"a.xlsx").writeText("dữ liệu");File(core.work,"b/x.py").writeText("1");File(core.work,".an").writeText("")
+  Files.createSymbolicLink(File(core.work,"link").toPath(),File("/etc").toPath())
   for(p in listOf("","b","../root","link","không"))post("files","path" to p)
-  note("SCAN "+app.scan().mapValues{it.value.first})
-  File(app.work,"to.txt").writeText("ă".repeat(200000));File(app.work,"nhi").writeBytes(byteArrayOf(1,0,2))
+  note("SCAN "+core.scan().mapValues{it.value.first})
+  File(core.work,"to.txt").writeText("ă".repeat(200000));File(core.work,"nhi").writeBytes(byteArrayOf(1,0,2))
   for(p in listOf("a.xlsx","b/x.py","nhi","to.txt","b","link/passwd","../root/x","mất"))post("view","path" to p)
-  File(app.work,"to.txt").delete();File(app.work,"nhi").delete()
+  File(core.work,"to.txt").delete();File(core.work,"nhi").delete()
   post("pick");intent();post("export","path" to "a.xlsx");intent()
   val res=shadowOf(app.contentResolver)
   val out=ByteArrayOutputStream();val u=Uri.parse("content://t/out");res.registerOutputStream(u,out)
@@ -421,7 +422,7 @@ class TestMain{
   }
   result(1,Intent().apply{clipData=clip});settle()
   result(1,Intent().setData(Uri.parse("file:///etc/passwd")));settle()
-  note("WORK "+app.work.list()!!.map{it.replace(Regex("^[0-9a-f]{8}-"),"<ID>-")}.sorted())
+  note("WORK "+core.work.list()!!.map{it.replace(Regex("^[0-9a-f]{8}-"),"<ID>-")}.sorted())
   post("editGuide","name" to "");post("editGuide","name" to "","body" to "hướng dẫn");post("editGuide","name" to "")
   post("editGuide","name" to "ky-nang");post("editGuide","name" to "ky-nang","body" to "abc");post("editGuide","name" to "../x");post("editGuide","name" to "","body" to "x".repeat(30000))
   post("options")
@@ -430,7 +431,7 @@ class TestMain{
  @GraphicsMode(GraphicsMode.Mode.NATIVE)
  @Test fun viewer(){
   boot();debian();post("ready")
-  Assert.assertEquals(0,ProcessBuilder("uv","run","-q","--no-project","--with","openpyxl","--with","xlsxwriter","--with","python-docx","--with","python-pptx","--with","pillow","python","tests/office_files.py",app.work.path).inheritIO().start().waitFor())
+  Assert.assertEquals(0,ProcessBuilder("uv","run","-q","--no-project","--with","openpyxl","--with","xlsxwriter","--with","python-docx","--with","python-pptx","--with","pillow","python","tests/office_files.py",core.work.path).inheritIO().start().waitFor())
   for(f in listOf("openpyxl.xlsx","writer.xlsx","a.docx","a.pptx","a.zip","bom.xlsx","hong.docx","gia.xlsx","xxe.svg")){post("view","path" to f,wait=false);pump{"\"view\"" in trace.last()&&f in trace.last()&&!trace.last().startsWith(">>")}}
   for((f,w,h) in listOf(Triple("to.png",2048,1024),Triple("nho.webp",10,20))){
    val n=trace.size;post("view","path" to f,wait=false);pump{trace.size==n+2};val src=JSONObject(trace.last()).getJSONObject("v").getString("image")
@@ -442,8 +443,8 @@ class TestMain{
   // Tệp mẫu ghi giờ tạo bên trong nên kích thước mỗi lần một khác.
   for(i in trace.indices)trace[i]=trace[i].replace(Regex("(\"path\":\"[^\"]+\\.(?:xlsx|docx|pptx|zip)\",\"size\":)[0-9]+"),"$1<N>")
   note("— HTML mở ở màn hình riêng")
-  File(app.work,"web/con").mkdirs();File(app.work,"web/a b.html").writeText("<h1>chào</h1>");File(app.work,"web/con/x.js").writeText("1");File(app.work,"bi-mat.txt").writeText("x")
-  Files.createSymbolicLink(File(app.work,"web/noi.txt").toPath(),File(app.work,"bi-mat.txt").toPath())
+  File(core.work,"web/con").mkdirs();File(core.work,"web/a b.html").writeText("<h1>chào</h1>");File(core.work,"web/con/x.js").writeText("1");File(core.work,"bi-mat.txt").writeText("x")
+  Files.createSymbolicLink(File(core.work,"web/noi.txt").toPath(),File(core.work,"bi-mat.txt").toPath())
   post("view","path" to "web/a b.html");val i=shadowOf(app).nextStartedActivity;Assert.assertEquals(Page::class.java.name,i.component!!.className)
   val c=Robolectric.buildActivity(Page::class.java,i).create();val page=c.get();val w=shadowOf(page.web);note("URL "+w.lastLoadedUrl)
   Assert.assertNull("Có cầu nối",w.getJavascriptInterface("Native"));Assert.assertFalse(page.web.settings.allowFileAccess);Assert.assertTrue(page.web.settings.domStorageEnabled);Assert.assertNotNull(w.webChromeClient)
@@ -466,7 +467,7 @@ class TestMain{
   post("tree","uri" to u.toString())
   val doc=android.provider.DocumentsContract.buildDocumentUriUsingTree(u,"d1");res.registerInputStream(doc,ByteArrayInputStream("abc".toByteArray()))
   res.setCursor(doc,org.robolectric.fakes.RoboCursor().apply{setColumnNames(listOf("_display_name"));setResults(arrayOf(arrayOf<Any>("ten.txt")))})
-  post("tree","uri" to u.toString(),"doc" to "d1");files(app.work)
+  post("tree","uri" to u.toString(),"doc" to "d1");files(core.work)
   post("tree","uri" to u.toString(),"path" to "ten.txt",wait=false);dialog(false);settle()
   post("tree","uri" to u.toString(),"path" to "../etc");post("tree","uri" to u.toString(),"forget" to true);post("tree","uri" to "content://la")
  }
@@ -484,8 +485,8 @@ class TestMain{
   hidden("addDnsServer",ip("192.0.2.1"));hidden("addDnsServer",ip("192.0.2.2"))
   hidden("addRoute",make(android.net.RouteInfo::class.java,arrayOf(android.net.IpPrefix::class.java,java.net.InetAddress::class.java,String::class.java),prefix,ip("192.0.2.1"),"wlan0"))
   shadow.setLinkProperties(net,link)
-  val file=app.snapshotFile()
-  post("network");post("send","msg" to "chào");note("SNAPSHOT ${file.exists()} DNS "+File(app.root,"etc/resolv.conf").readText())
+  val file=core.snapshotFile()
+  post("network");post("send","msg" to "chào");note("SNAPSHOT ${file.exists()} DNS "+File(core.root,"etc/resolv.conf").readText())
   post("networkAccess","enabled" to true,wait=false);dialog(false);settle();prefs()
   post("networkAccess","enabled" to true,wait=false);dialog(true);settle()
   post("send","msg" to "chào");note("SNAPSHOT "+file.readText())
@@ -495,8 +496,8 @@ class TestMain{
  }
  @Test fun backup(){
   boot();debian();post("ready")
-  File(app.work,"giữ.txt").writeText("nội dung");File(app.home,".pocket-v2").mkdirs();File(app.home,".pocket-v2/auth.json").writeText("bí mật");File(app.root,"tmp/rác").writeText("x")
-  Files.createSymbolicLink(File(app.root,"etc/link").toPath(),java.nio.file.Paths.get("/khong/co"))
+  File(core.work,"giữ.txt").writeText("nội dung");File(core.home,".pocket-v2").mkdirs();File(core.home,".pocket-v2/auth.json").writeText("bí mật");File(core.root,"tmp/rác").writeText("x")
+  Files.createSymbolicLink(File(core.root,"etc/link").toPath(),java.nio.file.Paths.get("/khong/co"))
   post("backup");intent();post("restore");intent()
   val res=shadowOf(app.contentResolver);val u=Uri.parse("content://t/b");val out=ByteArrayOutputStream();res.registerOutputStream(u,out)
   result(4,Intent().setData(u));settle()
@@ -505,10 +506,10 @@ class TestMain{
    names.add(i.readUTF());while(true){val t=i.readUnsignedByte();if(t==0)break;val n=i.readUTF();if(t>2){val s=i.readLong();i.skipBytes(s.toInt());names.add("$t $n $s")}else names.add("$t $n"+if(t==1)" -> "+i.readUTF() else "")}
   }
   note("BACKUP "+names.sorted())
-  File(app.work,"giữ.txt").writeText("đã đổi");File(app.work,"mới.txt").writeText("x")
-  fun restore(b:ByteArray,yes:Boolean=true){res.registerInputStream(u,ByteArrayInputStream(b));result(5,Intent().setData(u));dialog(yes);settle();files(app.root);note("DIRS "+app.filesDir.list()!!.sorted())}
+  File(core.work,"giữ.txt").writeText("đã đổi");File(core.work,"mới.txt").writeText("x")
+  fun restore(b:ByteArray,yes:Boolean=true){res.registerInputStream(u,ByteArrayInputStream(b));result(5,Intent().setData(u));dialog(yes);settle();files(core.root);note("DIRS "+app.filesDir.list()!!.sorted())}
   restore(out.toByteArray(),false);restore("hỏng".toByteArray());restore(out.toByteArray().copyOf(out.size()/2));restore(out.toByteArray())
-  note("LINK "+Files.readSymbolicLink(File(app.root,"etc/link").toPath())+" "+File(app.root,"opt/node/bin/node").canExecute());note("SAU "+File(app.work,"giữ.txt").readText());prefs()
+  note("LINK "+Files.readSymbolicLink(File(core.root,"etc/link").toPath())+" "+File(core.root,"opt/node/bin/node").canExecute());note("SAU "+File(core.work,"giữ.txt").readText());prefs()
  }
  // Gọi nhanh. tap: chạm lối tắt, trả về intent mà Quick gửi cho Main. show: Android đưa Main lên trước.
  fun tap(a:String,saved:android.os.Bundle?=null):Intent{
@@ -526,42 +527,42 @@ class TestMain{
  fun show(i:Intent){control.pause().newIntent(i).resume();settle()}
  fun away()=control.pause().stop()
  fun back(i:Intent){control.restart().start().newIntent(i).resume();settle()}
- fun quiet(){Assert.assertNull(app.proc);Assert.assertNull(app.idle);Assert.assertFalse(app.busy);Assert.assertFalse("Linux đã chạy",File(app.filesDir,"proot.log").exists())}
- fun used(){File(app.home,"${app.sid}.jsonl").writeText("{}\n")}
+ fun quiet(){Assert.assertNull(core.proc);Assert.assertNull(core.idle);Assert.assertFalse(core.busy);Assert.assertFalse("Linux đã chạy",File(app.filesDir,"proot.log").exists())}
+ fun used(){File(core.home,"${core.sid}.jsonl").writeText("{}\n")}
  @Test fun quickCold(){
   for(k in listOf("KEY-1234",""))for(a in listOf("NEW","CHAT","MIC","FILES"))for(old in listOf(false,true)){
    note("— key=${k.isNotEmpty()} phiên cũ có nội dung=$old")
    control=Robolectric.buildActivity(Main::class.java)
-   tap(a);boot();app.key=k;File(app.home,"x").parentFile!!.mkdirs();if(old)used()
-   val sid=app.sid;settle();Assert.assertTrue("Chạy trước ready",trace.last().startsWith("— ")||trace.last()=="TAP $a")
+   tap(a);boot();core.key=k;File(core.home,"x").parentFile!!.mkdirs();if(old)used()
+   val sid=core.sid;settle();Assert.assertTrue("Chạy trước ready",trace.last().startsWith("— ")||trace.last()=="TAP $a")
    post("ready")
-   Assert.assertEquals(old&&k.isNotEmpty()&&a=="NEW",sid!=app.sid);Assert.assertFalse(app.voice.active)
+   Assert.assertEquals(old&&k.isNotEmpty()&&a=="NEW",sid!=core.sid);Assert.assertFalse(app.voice.active)
    away();control.destroy()
   }
   quiet();prefs()
  }
  @Test fun quickOpen(){
-  boot();debian();post("ready");app.key="KEY-1234"
+  boot();debian();post("ready");core.key="KEY-1234"
   post("perm","mode" to "turn")
   for(f in listOf(::show,{i:Intent->away();back(i)})){
    for(a in listOf("NEW","CHAT","MIC","FILES")){show(tap(a))}
-   used();val s=app.sid;for(a in listOf("FILES","CHAT","MIC","MIC")){f(tap(a));Assert.assertEquals("$a đổi phiên",s,app.sid)}
-   f(tap("NEW"));Assert.assertNotEquals(s,app.sid);val n=app.sid
-   f(tap("NEW"));f(tap("MIC"));Assert.assertEquals("Thêm phiên rỗng",n,app.sid)
-   used();f(tap("MIC"));Assert.assertEquals(n,app.sid)
+   used();val s=core.sid;for(a in listOf("FILES","CHAT","MIC","MIC")){f(tap(a));Assert.assertEquals("$a đổi phiên",s,core.sid)}
+   f(tap("NEW"));Assert.assertNotEquals(s,core.sid);val n=core.sid
+   f(tap("NEW"));f(tap("MIC"));Assert.assertEquals("Thêm phiên rỗng",n,core.sid)
+   used();f(tap("MIC"));Assert.assertEquals(n,core.sid)
   }
-  app.key="";used();val s=app.sid;show(tap("NEW"));show(tap("MIC"));Assert.assertEquals(s,app.sid)
-  note("— đang nghe");app.key="KEY-1234";app.voice.waiting=true;show(tap("NEW"));Assert.assertTrue(app.voice.active);app.voice.cancel()
-  Assert.assertEquals(setOf("all"),app.grants.toSet());Assert.assertFalse(app.full);quiet()
+  core.key="";used();val s=core.sid;show(tap("NEW"));show(tap("MIC"));Assert.assertEquals(s,core.sid)
+  note("— đang nghe");core.key="KEY-1234";app.voice.waiting=true;show(tap("NEW"));Assert.assertTrue(app.voice.active);app.voice.cancel()
+  Assert.assertEquals(setOf("all"),core.grants.toSet());Assert.assertFalse(core.full);quiet()
   note("— bàn phím");app.setContentView(app.web);control.visible().windowFocusChanged(true);post("keyboard")
   Assert.assertTrue(shadowOf(app.getSystemService(android.view.inputmethod.InputMethodManager::class.java)).isSoftInputVisible)
  }
  @Test fun quickBusy(){
   boot();debian();post("ready");key()
-  val sid=app.sid
+  val sid=core.sid
   fun all(f:(Intent)->Unit){
-   val p=app.proc!!
-   for(a in listOf("NEW","MIC","FILES")){f(tap(a));Assert.assertTrue(app.busy&&!app.cancel&&p.isAlive&&p===app.proc);Assert.assertEquals(sid,app.sid);Assert.assertFalse(app.voice.active)}
+   val p=core.proc!!
+   for(a in listOf("NEW","MIC","FILES")){f(tap(a));Assert.assertTrue(core.busy&&!core.cancel&&p.isAlive&&p===core.proc);Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active)}
   }
   // settle() chờ hết bận nên ở đây chỉ chờ thông báo.
   fun seen(f:()->Unit){val n=trace.count{"Pi đang làm việc. Chờ xong" in it};f();pump{trace.count{"Pi đang làm việc. Chờ xong" in it}>n}}
@@ -573,18 +574,18 @@ class TestMain{
   pump{ShadowAlertDialog.getLatestAlertDialog()?.isShowing==true}
   val d=ShadowAlertDialog.getLatestAlertDialog()
   all(::front);all(::behind);Assert.assertTrue(d.isShowing);Assert.assertSame(d,ShadowAlertDialog.getLatestAlertDialog())
-  dialog(false);settle();Assert.assertEquals(sid,app.sid)
+  dialog(false);settle();Assert.assertEquals(sid,core.sid)
  }
  @Test fun quickSafe(){
-  boot();debian();post("ready");app.key="KEY-1234";used();val sid=app.sid
-  fun none(why:String,f:()->Unit){note("— $why");val n=trace.size;f();settle();Assert.assertFalse(why,trace.drop(n).any{"\"type\":\"quick\"" in it});Assert.assertEquals(sid,app.sid);Assert.assertFalse(app.voice.active);quiet()}
+  boot();debian();post("ready");core.key="KEY-1234";used();val sid=core.sid
+  fun none(why:String,f:()->Unit){note("— $why");val n=trace.size;f();settle();Assert.assertFalse(why,trace.drop(n).any{"\"type\":\"quick\"" in it});Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active);quiet()}
   none("app khác gửi intent vào Main"){
    for(a in listOf("NEW","MIC","FILES"))show(Intent("vn.pocketpi.lab.$a").setClass(app,Main::class.java).putExtra("a","mic").putExtra("msg","rm -rf /").putExtra("quick","mic"))
   }
   none("lệnh lạ"){show(tap("SEND"))}
   none("Quick được dựng lại"){show(tap("MIC",android.os.Bundle()))}
   none("Main không lên được, anh mở app sau đó"){val i=tap("MIC");shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));show(i)}
-  fun next(){app=control.get();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))};app.key="KEY-1234"}
+  fun next(){app=control.get();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))};core.key="KEY-1234"}
   none("rời app trước khi giao diện nạp xong"){
    val i=tap("MIC");app.ready=false;show(i);Assert.assertEquals("MIC",app.asked);away();control.restart().start().resume();post("ready")
   }
