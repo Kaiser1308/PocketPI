@@ -40,6 +40,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Mẫu server, lưu và dùng mật khẩu, danh sách bí mật cần che (`secrets()`) | `app/src/Servers.kt` |
 | Luật của mục tiêu: trạng thái, phiên bản, điều kiện xong | `app/src/GoalRules.kt` |
 | Lưu mục tiêu, lần thử, bằng chứng, đề xuất | `app/src/GoalStore.kt` |
+| Chấm tiêu chí của mục tiêu; chấm rồi ghi vào store | `app/src/GoalCheck.kt`; `app/src/GoalReview.kt` |
 | Kết nối SSH (JSch) | `app/src/Ssh.kt` |
 | Công cụ `ssh` cho Pi | `app/assets/ui/ssh.mjs` |
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
@@ -135,7 +136,7 @@ HTML mở bằng `Page`, Activity không exported với WebView riêng **không 
 - **Không gửi:** liên kết, tệp trên 5 MB, tệp chứa API key, token, mật khẩu SSH đã lưu hoặc khóa riêng. App chạy ngoài PRoot nên đi theo liên kết là đọc được dữ liệu riêng của app.
 
 ## Mục tiêu
-Mới có phần lưu trữ, gọi qua `core.goals`. Chưa có lệnh `Bridge`, giao diện hay lượt Pi nào dùng tới.
+Mới có phần lưu trữ, gọi qua `core.goals`, và bộ chấm. Chưa có lệnh `Bridge`, giao diện hay lượt Pi nào dùng tới.
 
 - **Theo phiên:** mọi hàm nhận `GoalRef(phiên, id)`. Sai phiên thì như không có.
 - **Ai được sửa:** `create`, `edit`, `accept`, `reject` chỉ gọi từ thao tác của anh. Thứ model viết ra chỉ đi qua `propose`, nằm chờ anh nhận và không mang hạn mức. Đây là quy ước khi gọi trong Kotlin. Lệnh của Pi có cùng quyền với app, nên `goals.db` không được bảo vệ khỏi một lệnh cố ý ra ngoài PRoot.
@@ -145,6 +146,24 @@ Mới có phần lưu trữ, gọi qua `core.goals`. Chưa có lệnh `Bridge`, 
 - **Bí mật:** chữ anh nhập có key hoặc mật khẩu app đang giữ (từ 6 ký tự) thì bị từ chối; chữ của model và ghi chú lượt thì che rồi cắt còn 500 ký tự. Bộ lọc không nhận ra mật khẩu lạ hay kết quả SSH, nên nơi gọi không được đưa lệnh, log hay kết quả SSH vào.
 - **Phục hồi `.pp4`** không đổi mục tiêu, nên có thể còn mục tiêu của phiên không có trong bản sao.
 - Chỉ viết SQL có từ SQLite 3.22 (Android 9). Bản dùng khi test mới hơn nên không bắt được lỗi này.
+
+### Chấm tiêu chí
+`GoalCheck(core.work).judge(...)` chấm **mọi** tiêu chí, mỗi lần gọi: đạt, chưa đạt hoặc chưa đủ bằng chứng, kèm nguồn và dấu của đúng bản đã kiểm. Nó chỉ đọc, không chạy lệnh và không nhận câu trả lời của Pi hay mã thoát.
+
+- **Ba nguồn:** tệp (`Opens`, `Total`), quan sát bên ngoài (`Observed`), xác nhận của anh (`Look`, hoặc chỗ app không tự biết). Tiêu chí không có phép kiểm thì chờ anh.
+- **Ai chọn phép kiểm:** anh hoặc app, không lấy thẳng từ chữ của Pi. `Plan` gắn với bản mục tiêu lúc chọn; sửa tiêu chí hay yêu cầu thì phép kiểm cũ bị bỏ qua.
+- **Tệp:** trong `/work`, không `..`, không liên kết, chỉ tệp thường. Nội dung và dấu SHA-256 lấy từ cùng những byte đã đọc. Trên 16 MB thì không tự mở, trên 200 MB thì không lấy dấu. Tệp sửa lần cuối trước lượt đầu của mục tiêu là tệp cũ, chưa đủ bằng chứng; giờ sửa giả được nên đây chỉ là lớp phụ. Mỗi lần chấm có hạn 30 giây, quá thì chưa đủ bằng chứng.
+- **Mở được:** xlsx, docx, pptx, csv, tsv, md, txt. Loại khác (PDF, ảnh), tệp đặt mật khẩu và tệp không thấy chữ hay hình thì chờ anh.
+- **Tổng:** đọc số gốc trong ô, không dùng `Office.kt` vì nó làm tròn và cắt bớt. Dữ liệu mẫu cũng nằm trong `/work` nên phải ghim bằng `pin`. Các trường hợp sau báo chưa đủ bằng chứng, không đoán:
+  - công thức chưa có kết quả (openpyxl hay để vậy), số như `1.200` không rõ phần nghìn hay phần lẻ;
+  - dòng tổng phụ, hoặc dòng không rõ nhãn mà bằng tổng mọi dòng còn lại, hay bằng tổng khối dòng liền từ đầu hoặc cuối bảng. Dữ liệu thật trùng hợp như 10, 20, 30 cũng phải hỏi anh;
+  - dòng CSV nhiều ô hơn tiêu đề; cột chỉ có ở trang ẩn mà phép kiểm không chỉ rõ trang.
+- **Tổng, chỗ app không thấy:** app không tính lại công thức, nên kết quả lưu sẵn trong ô mà sai (`SUM(B2:B2)` ghi 120) vẫn được tin. Hàng và cột ẩn vẫn được cộng. Tổng phụ nhãn lạ của nhóm chỉ có một dòng, hoặc của nhóm ở giữa bảng, có thể không bị phát hiện.
+- **Quan sát:** đi qua `Watch(stopped, readings)`. `stopped` là lúc Pi dừng hẳn trong lượt (sau `agent_settled`, hoặc lúc tiến trình thoát); chỉ tính lần đọc bắt đầu **sau** lúc đó, vì đọc giữa lượt thì Pi còn đổi được trạng thái. Chỉ tính `Reading` do app tự đọc (`byApp`). Pi kể lại, hay kết quả của lệnh do Pi chọn (kể cả SSH chạy qua app), thì không phải `byApp` và phải chờ anh. Giá trị đọc được chỉ để so, không lưu. Chưa có nguồn đọc nào được viết.
+- **Anh đánh giá:** gắn với đúng bản tệp anh xem. Duyệt thì tệp đổi là hỏi lại; chê thì bản đó bị từ chối mãi, kể cả khi quay lại sau một bản khác, tới khi anh đổi ý. Thứ không nằm trong tệp thì chỉ có giá trị trong lượt đó, với đúng nguồn và giá trị cần; anh đã chê mà app đọc lại ra đúng thì hỏi anh lần nữa. Anh không duyệt đè được thứ app thấy sai.
+- **Đưa tới `DONE`:** chỉ qua `conclude` (kết thúc lượt) hoặc `confirm` (sau khi anh đánh giá). Cả hai chấm lại hết rồi mới ghi, vì `GoalRules` chỉ nhìn kết quả ghi sau cùng: c1 đạt trên tệp cũ cộng c2 đạt trên tệp mới vẫn lọt nếu gọi thẳng `finish` hay `move`. Không ghi cho lượt cũ. Anh đánh giá đúng lúc `confirm` đang chấm thì nó chấm lại. Còn khe nhỏ: tệp đổi sau lần băm cuối và trước khi ghi, khi đó `DONE` là của bản vừa chấm.
+- **Chưa có:** nơi lưu `Plan` và quan sát. Tắt app là mất, khi đó mọi tiêu chí chờ anh chứ không tự đạt; gọi `confirm` thiếu chúng thì mục tiêu đã xong cũng mở lại.
+- `/work` dùng chung mọi phiên, nên giới hạn đường dẫn là `/work`, không phải riêng từng phiên.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

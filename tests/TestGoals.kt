@@ -109,6 +109,79 @@ class TestGoals{
   assertTrue("Đề xuất trên bản cũ không còn chờ",s.proposals(r).isEmpty());no("nhận đề xuất cũ"){s.accept(r,q)};no("nhận hai lần"){s.accept(r,p)}
   val t=s.propose(r,2,"Khác",e.criteria,"");s.reject(r,t);assertTrue(s.proposals(r).isEmpty());no("nhận cái đã bỏ"){s.accept(r,t)};assertEquals(e.spec,s.get(r)!!.spec)
  }
+ // ── Chấm rồi ghi: GoalCheck với store thật và tệp thật ──
+ val work by lazy{File(context.filesDir,"cham/work").canonicalFile.apply{mkdirs()}}
+ fun put(name:String,s:String)=File(work,name).writeText(s)
+ val judge by lazy{GoalCheck(work)}
+ val settled=RunResult(Outcome.SETTLED,1,1,"Em đã làm xong hết!")
+ fun real()=GoalStore(context){hidden}.also{opened.add(it)} // giờ thật, để so được với giờ của tệp
+ // c1: tệp mở được, c2: tổng đúng 120
+ fun plan(g:Goal)=Plan(g.spec,mapOf("c1" to listOf(Check.Opens("/work/a.csv")),"c2" to listOf(Check.Total("/work/b.csv","Tiền",Expect.Fixed(120.toBigDecimal())))))
+ @Test fun goalJudge(){
+  val s=real();val g=s.make();val r=g.ref;val p=plan(g)
+  // Model nói xong mà chưa có gì
+  s.start(r,"run1",1);val (g1,r1)=s.conclude(judge,r,"run1",settled,p,next,null);assertEquals(GoalState.READY,g1.state);assertEquals(2,r1.failed.size);assertEquals("Sửa công thức",g1.next)
+  // Lượt 2 đạt c1, c2 còn sai
+  s.start(r,"run2",1);put("a.csv","Tiền\n1\n");put("b.csv","Tiền\n100\n");assertEquals(GoalState.READY,s.conclude(judge,r,"run2",settled,p,next,null).first.state)
+  // Lượt 3 sửa được c2 nhưng làm hỏng tệp của c1. Bằng chứng c1 của lượt 2 là của bản tệp cũ.
+  s.start(r,"run3",1);put("a.csv","");put("b.csv","Tiền\n120\n")
+  val old=s.evidence(r);val c2=judge.judge(g,"run3",s.attempts(r),old,p).proofs.single{it.criterion=="c2"}
+  assertTrue("Luật của store không tự thấy bằng chứng cũ, nên phải chấm lại hết",s.get(r)!!.unmet(old+Evidence("c2",1,c2.verdict,c2.judge,c2.output,c2.fingerprint,c2.note,"run3",0,false)).isEmpty())
+  val (g3,r3)=s.conclude(judge,r,"run3",settled,p,next,null);assertEquals(GoalState.READY,g3.state);assertEquals(listOf("c1"),r3.failed.map{it.criterion.id})
+  assertEquals(listOf("run3","run3"),s.evidence(r).takeLast(2).map{it.run});no("xong khi c1 hỏng"){s.move(r,GoalState.DONE,"")}
+  // Đủ cả hai trên bản hiện tại, nhưng lượt lỗi thì chưa xong
+  s.start(r,"run4",1);put("a.csv","Tiền\n1\n");assertEquals(GoalState.READY,s.conclude(judge,r,"run4",RunResult(Outcome.ERROR,1,1),p,next,null).first.state)
+  s.start(r,"run5",1);no("tự khai xong"){s.conclude(judge,r,"run5",settled,p,Checkpoint(GoalState.DONE,"",""),null)}
+  val (g5,r5)=s.conclude(judge,r,"run5",settled,p,next,null);assertEquals(GoalState.DONE,g5.state);assertTrue(r5.done)
+  assertEquals(r5.findings.map{it.fingerprint},s.evidence(r).takeLast(2).map{it.fingerprint})
+  // Đã xong mà tệp bị sửa: chấm lại thì mở lại
+  put("b.csv","Tiền\n7\n");assertEquals(GoalState.READY,s.confirm(judge,r,p,null).first.state)
+ }
+ @Test fun goalAsk(){
+  val s=real();val spec=GoalSpec("Viết thư",listOf(Criterion("","Lời thư lịch sự"),Criterion("","Robot đã chạy")),limits);val g=s.create("pocket",spec);val r=g.ref
+  val p=Plan(g.spec,mapOf("c1" to listOf(Check.Look(listOf("/work/thu.md"))),"c2" to listOf(Check.Observed("robot","moving"))))
+  val wait=Checkpoint(GoalState.WAITING,"","Chờ anh xem")
+  s.start(r,"q1",1);put("thu.md","Kính gửi");val told=Watch(System.currentTimeMillis(),listOf(Reading("robot","q1",System.currentTimeMillis()+1,"moving",false)))
+  val (g1,r1)=s.conclude(judge,r,"q1",settled,p,wait,told);assertEquals(GoalState.WAITING,g1.state);assertEquals(2,r1.ask.size)
+  s.answer(r,r1.ask[0],true,"Được");assertEquals(GoalState.WAITING,s.confirm(judge,r,p,told).first.state)
+  // Chấm lại không được đè mất đánh giá của anh
+  s.answer(r,s.confirm(judge,r,p,told).second.ask.single(),true,"Thấy chạy rồi");val (g2,r2)=s.confirm(judge,r,p,told);assertEquals(GoalState.DONE,g2.state);assertTrue(r2.findings.all{it.judge==Judge.USER})
+  // Mục tiêu khác: anh xem bản này, nhưng tệp đổi trước khi chốt
+  val h=s.create("pocket",spec).ref;s.start(h,"k1",1);put("thu.md","Kính gửi anh")
+  val ask=s.conclude(judge,h,"k1",settled,p,wait,null).second.ask;put("thu.md","Ê");ask.forEach{s.answer(h,it,true)}
+  val (h1,rep)=s.confirm(judge,h,p,null);assertEquals(GoalState.WAITING,h1.state);assertEquals(listOf("c1"),rep.ask.map{it.criterion.id})
+  // Lượt mới: xác nhận cũ về robot hết giá trị, và không ghi muộn cho lượt cũ được
+  s.move(h,GoalState.READY,"");s.start(h,"k2",1);no("chốt khi đang chạy"){s.confirm(judge,h,p,null)};val now=s.conclude(judge,h,"k2",settled,p,wait,null).second
+  assertEquals(listOf("c1","c2"),now.ask.map{it.criterion.id});val n=s.evidence(h).size;no("đánh giá cho lượt cũ"){s.answer(h,ask[1],true)};assertEquals(n,s.evidence(h).size)
+  // Đang tạm dừng thì chấm nhưng không tự chuyển sang xong
+  now.ask.forEach{s.answer(h,it,true)};s.move(h,GoalState.PAUSED,"");val (h2,r3)=s.confirm(judge,h,p,null);assertTrue(r3.done);assertEquals(GoalState.PAUSED,h2.state)
+  // App đọc được robot, chỉ còn chờ anh xem thư: lúc chốt phải đưa lại đúng quan sát đó
+  fun seen(run:String):Pair<GoalRef,Watch>{
+   val t=s.create("pocket",spec).ref;s.start(t,run,1);put("thu.md","Kính gửi");val now=System.currentTimeMillis();val x=Watch(now,listOf(Reading("robot",run,now+1,"moving",true)))
+   val ask=s.conclude(judge,t,run,settled,p,wait,x).second.ask;assertEquals(listOf("c1"),ask.map{it.criterion.id});s.answer(t,ask[0],true);return t to x
+  }
+  val (t,x)=seen("m1");assertEquals(GoalState.DONE,s.confirm(judge,t,p,x).first.state)
+  val (u,_)=seen("m2");assertEquals(GoalState.WAITING,s.confirm(judge,u,p,null).first.state)
+ }
+ // Anh đã chê một bản tệp thì bản đó không bao giờ tự thành xong, dù ở giữa có bản khác.
+ @Test fun goalReject(){
+  val s=real();val g=s.create("pocket",GoalSpec("Viết thư",listOf(Criterion("","Có thư")),limits));val r=g.ref;val p=Plan(g.spec,mapOf("c1" to listOf(Check.Opens("/work/a.md"))))
+  val states=mutableListOf<GoalState>()
+  fun turn(n:Int,text:String,end:Outcome=Outcome.SETTLED):GoalReport{s.start(r,"run$n",1);put("a.md",text);return s.conclude(judge,r,"run$n",RunResult(end,1,1),p,next,null).also{states.add(it.first.state)}.second}
+  s.answer(r,turn(1,"bản 1",Outcome.ERROR).findings[0],false,"Sai ý");turn(2,"")
+  turn(3,"bản 1");assertEquals(GoalState.READY,states.last());assertEquals(Verdict.FAIL,s.evidence(r).last().verdict);no("chốt thẳng"){s.move(r,GoalState.DONE,"")}
+  // Bản khác thì xong được. Đưa bản bị chê trở lại thì mở lại.
+  turn(4,"bản 2");assertEquals(GoalState.DONE,states.last());put("a.md","bản 1");assertEquals(GoalState.READY,s.confirm(judge,r,p,null).first.state)
+  // Anh đổi ý được
+  s.answer(r,s.confirm(judge,r,p,null).second.failed.single(),true);assertEquals(GoalState.DONE,s.confirm(judge,r,p,null).first.state)
+ }
+ // Anh bấm chê đúng lúc confirm đang chấm. Map này bấm hộ ở giữa, vì judge lấy phép kiểm từ đó.
+ @Test fun goalRace(){
+  val s=real();val g=s.create("pocket",GoalSpec("Viết thư",listOf(Criterion("","Có thư")),limits));val r=g.ref;val checks=mapOf("c1" to listOf(Check.Opens("/work/a.md")))
+  s.start(r,"run1",1);put("a.md","thư");val f=s.conclude(judge,r,"run1",RunResult(Outcome.ERROR,1,1),Plan(g.spec,checks),next,null).second.findings[0]
+  var once=true;val late=object:Map<String,List<Check>> by checks{override fun get(key:String):List<Check>?{if(once){once=false;s.answer(r,f,false,"Sai ý")};return checks[key]}}
+  assertEquals(GoalState.READY,s.confirm(judge,r,Plan(g.spec,late),null).first.state);assertFalse(once);assertEquals(Judge.USER,s.evidence(r).last().judge)
+ }
  @Test fun goalSecrets(){
   FakeKeys.install();val core=context.core;val marks=listOf("KEY-goal-77","MatKhau-xyz789","MoKhoa-456","github_pat_ABCDEFGHIJKLMNOPQRSTUV")
   core.key=marks[0]
