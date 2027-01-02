@@ -52,11 +52,11 @@ class GoalController(private val core:Core){
   check(ref.session==core.sid){"Mục tiêu thuộc phiên khác"}
   var g=core.goals.get(ref)?:error("Không thấy mục tiêu trong phiên này")
   if(limits!=null){
-   val probe=Probe(limits,g.limits,core.goals.spent(ref),runLimit)
+   val probe=Probe(limits,g.limits,core.goals.spent(ref),runLimit,core.goals.asked(ref),prompt.orEmpty().trim())
    if(g.state==GoalState.WAITING||g.state==GoalState.PAUSED)g=core.goals.move(ref,GoalState.READY,"")
    g.start(true);surveyed=null
    core.begin(g.request.take(300))
-   core.job(true){loop(g,surveyPrompt(g,prompt.orEmpty().trim(),probe),probe)}
+   core.job(true){loop(g,surveyPrompt(g,probe),probe)}
    return
   }
   g.start() // kiểm luật trước, chưa ghi

@@ -58,6 +58,7 @@ fun Core.testServer(n:Int){
 fun Core.closeLinks(){synchronized(links){links.values.forEach{runCatching{it.first.close()}};links.clear()}}
 // Pi gọi công cụ ssh. Trả về chữ cho Pi đọc, không ném lỗi ra ngoài.
 fun Core.sshCall(raw:String,probe:Probe?=null,touch:()->Unit):JSONObject=try{
+ if(probe?.step()==true)throw IOException(ENOUGH) // đếm cả lời gọi sai tham số
  val o=JSONObject(raw)
  val s=server(o.getInt("server"))?:throw IOException("Không có mẫu số "+o.getInt("server")+".")
  val n=s.getInt("n")
@@ -87,7 +88,7 @@ fun Core.sshCall(raw:String,probe:Probe?=null,touch:()->Unit):JSONObject=try{
   if(part!=null)check(part.renameTo(to)){"Không ghi được tệp"}
   r
  }catch(e:Exception){probe?.lost(n);throw e}finally{part?.delete()}
- probe?.reached(n,r.exit,r.out)
+ probe?.reached(n,answered(command,r.exit),r.out)
  var text=r.out
  for(k in listOf("value","passphrase"))secret.optString(k).let{if(it.length>=4)text=text.replace(it,"***")}
  obj("text" to text+(if(to!=null)"\nĐã lưu ${to.length()} byte vào /work/"+to.relativeTo(work).path else "")+"\n[exit ${r.exit}]","failed" to (r.exit!=0))

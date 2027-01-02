@@ -20,12 +20,15 @@ data class Survey(val ref:GoalRef,val run:String,val version:Int,val known:List<
 
 // Đúng dạng lỗi của công cụ ("cat: x: Permission denied"), để dòng nhật ký có nhắc tới chữ này không bị tính.
 private val denied=Regex("(?im)^[^\\s:]+: .*(?:permission denied|operation not permitted|access denied|must be root)\\s*$|^(?:got )?permission denied\\b|^hint: you are currently not seeing messages")
+private val code=Regex("Command exited with code (\\d{1,3})\\s*$")
+const val ENOUGH="Hết số lần đọc của lượt khảo sát. Đừng gọi công cụ nữa, viết đề xuất từ những gì đã biết và ghi phần còn lại vào unknown."
 private val fileName=Regex("\\.?/\\S+|\\S+\\.[A-Za-z0-9]{1,5}")
 private val secret=Regex("(?i)[\\w.-]*(?:pass(?:word|wd|phrase)?|secret|token|credential|api[_-]?key)[\\w.-]*[\"']?\\s*[:=]\\s*[\"']?([^\\s\"',;]{6,})")
 private fun flat(s:String)=s.trim().replace(Regex("\\s+")," ")
 
 // Sổ của một lượt khảo sát. Chỉ luồng đọc của runPi ghi vào đây.
-class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long){
+// asked: yêu cầu nguyên văn của anh. say: câu trả lời hay góp ý kèm theo.
+class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long,val asked:String,val say:String=""){
  private val room=goal.tokens?.let{it-spent.tokens}
  val steps=l.steps
  val ms=minOf(l.ms,goal.ms-spent.ms,runLimit)
@@ -35,7 +38,7 @@ class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long){
  }
  private var until=0L
  private var used=0;private var tokens=0L;private var refused=0;private var declined=0
- private val tools=mutableMapOf<String,String>();private val lost=sortedMapOf<String,Int>();private val locked=sortedMapOf<String,Int>()
+ private val tools=mutableMapOf<String,Pair<String,String>>();private val lost=sortedMapOf<String,Int>();private val locked=sortedMapOf<String,Int>()
  private val commands=mutableListOf<String>();private val outputs=mutableListOf<String>()
  private val hidden=mutableSetOf<String>()
  // Nơi đã đọc được thật: "phone" hoặc "ssh<số>".
@@ -48,10 +51,12 @@ class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long){
  // true: hết số lần đọc. Cho Pi thêm vài lần hỏng để kịp viết đề xuất rồi mới ngắt.
  fun step():Boolean{used++;if(used>steps+10)over="Hết số lần đọc của lượt khảo sát";return used>steps}
  // read không hỏi app nên đếm ở đây, các công cụ khác đếm lúc xin phép.
- fun tool(id:String,name:String){tools[id]=name;if(name=="read")step()}
+ fun tool(id:String,name:String,command:String){tools[id]=name to command;if(name=="read")step()}
  fun result(id:String,bad:Boolean,text:String){
-  val name=tools.remove(id);if(name!="read"&&name!="bash")return
-  if(!bad)seen.add("phone")
+  val (name,command)=tools.remove(id)?:return;if(name!="read"&&name!="bash")return
+  // Mã thoát khác 0 thì Pi ghi ở cuối đầu ra của bash.
+  val exit=if(name=="bash")code.find(text)?.groupValues?.get(1)?.toInt() else null
+  if(if(exit==null)!bad else answered(command,exit))seen.add("phone")
   note("phone",text,name=="bash")
  }
  fun reply(text:String,stop:String,n:Long){
@@ -62,7 +67,7 @@ class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long){
  fun refuse(){refused++}
  fun decline(){declined++}
  fun lost(n:Int){lost.merge("ssh$n",1,Int::plus)}
- fun reached(n:Int,exit:Int,out:String){if(exit==0)seen.add("ssh$n");note("ssh$n",out,true)}
+ fun reached(n:Int,ok:Boolean,out:String){if(ok)seen.add("ssh$n");note("ssh$n",out,true)}
  private fun note(where:String,text:String,lines:Boolean){
   if(denied.containsMatchIn(text))locked.merge(where,1,Int::plus)
   secret.findAll(text).map{it.groupValues[1]}.filter{!it.startsWith("/")&&(it.length>=12||!it.all(Char::isLetter))}.forEach{hidden.add(it)}
@@ -81,10 +86,9 @@ class Probe(l:SurveyLimits,goal:GoalLimits,spent:Spent,runLimit:Long){
  }
 }
 
-// Cửa duy nhất cho mọi công cụ trừ read trong lượt khảo sát. Trả về lý do từ chối để Pi đọc, null là cho chạy.
+// Nơi gọi phải đếm bằng p.step() trước. Cửa duy nhất cho mọi công cụ trừ read trong lượt khảo sát. Trả về lý do từ chối để Pi đọc, null là cho chạy.
 // Mức quyền vẫn áp dụng cho lệnh chắc chắn chỉ đọc. Lệnh không chắc thì luôn hỏi từng lần, kể cả khi toàn quyền.
 fun Core.survey(p:Probe,title:String,text:String,scope:String,command:String?):String?{
- if(p.step())return "Hết số lần đọc của lượt khảo sát. Đừng gọi công cụ nữa, viết đề xuất từ những gì đã biết và ghi phần còn lại vào unknown."
  val j=if(command==null)Judged(Access.DENY,"Không được ghi, sửa hay chuyển tệp") else readOnly(command)
  if(j.access==Access.DENY){p.refuse();return "Lượt khảo sát chỉ được đọc. ${j.why}. Đừng thử cách khác để làm việc này."}
  val ok=if(j.access==Access.READ)approve(title,text,scope) else question("App không chắc lệnh này chỉ đọc",j.why+". Lượt khảo sát không được thay đổi gì. Chỉ đồng ý khi anh biết lệnh này vô hại.\n\n"+text,false)!=0
@@ -94,11 +98,11 @@ fun Core.survey(p:Probe,title:String,text:String,scope:String,command:String?):S
 
 private const val FENCE="khao-sat"
 private const val OUTCOME="\n\nKết quả cần đạt: "
-fun surveyPrompt(g:Goal,say:String,p:Probe)="""KHẢO SÁT TRƯỚC KHI LÀM. Lượt này chỉ tìm hiểu và đề xuất, chưa làm việc được giao.
+fun surveyPrompt(g:Goal,p:Probe)="""KHẢO SÁT TRƯỚC KHI LÀM. Lượt này chỉ tìm hiểu và đề xuất, chưa làm việc được giao.
 
 Yêu cầu của người dùng:
 ${g.request}
-${if(g.criteria.isEmpty())"" else "\nTiêu chí đang có:\n"+g.criteria.joinToString("\n"){"- "+it.text}+"\n"}${if(say.isEmpty())"" else "\nNgười dùng trả lời hoặc góp ý thêm:\n$say\n"}
+${if(g.criteria.isEmpty())"" else "\nTiêu chí đang có:\n"+g.criteria.joinToString("\n"){"- "+it.text}+"\n"}${if(p.say.isEmpty())"" else "\nNgười dùng trả lời hoặc góp ý thêm:\n${p.say}\n"}
 Cách làm:
 - Việc rõ ràng, không dính tới hệ thống hay dữ liệu lạ: không gọi công cụ, đề xuất luôn.
 - Còn lại chỉ đọc thứ liên quan tới yêu cầu, tối đa ${p.steps} lần gọi công cụ trong ${maxOf(1,p.ms/60000)} phút: tệp và dữ liệu được giao, hệ điều hành, dịch vụ đang chạy, công cụ có sẵn, tài liệu tại chỗ.
@@ -114,7 +118,7 @@ Kết thúc bằng đúng một khối sau, JSON chuẩn, không thêm mục nà
  "unknown":["..."],
  "proposal":{"outcome":"kết quả cần đạt","approach":"hướng làm","criteria":[{"text":"điều kiểm chứng được","measure":"cách đo","required":true,"checks":[]}]}}
 ```
-- server chỉ có khi from là ssh.
+- server chỉ có khi from là ssh. from là request thì source phải chép nguyên văn một đoạn lời người dùng.
 - criteria: 1 tới 8 mục, ít nhất một mục required true. Không chép lệnh, kết quả lệnh hay mật khẩu vào proposal.
 - checks: phép kiểm app tự làm được, để [] nếu cần người dùng đánh giá. Các loại:
   {"type":"opens","path":"/work/..."} tệp mở được và có nội dung
@@ -125,19 +129,19 @@ Kết thúc bằng đúng một khối sau, JSON chuẩn, không thêm mục nà
 
 // Gọi sau khi lượt khảo sát đã SETTLED và dọn xong, mục tiêu còn RUNNING. Sai định dạng thì error, không ghi đề xuất nào.
 fun Core.conclude(t:GoalTurn,p:Probe,cancelled:()->Boolean):Survey{
- val g=t.goal;val none=Survey(g.ref,t.run,g.version,emptyList(),emptyList(),emptyList(),emptyList(),g.request,emptyList(),p.gaps)
+ val g=t.goal;val none=Survey(g.ref,t.run,g.version,emptyList(),emptyList(),emptyList(),emptyList(),p.asked,emptyList(),p.gaps)
  return try{
   val s=read(p,none)
   if(s.criteria.isEmpty()||cancelled())return s
   val hide=secrets()
-  for(x in s.criteria.map{it.text}+s.request.removePrefix(base(g)))if(p.copied(x)||scrub(x,hide)!=x)bad("đề xuất chép lại lệnh, kết quả đọc được hoặc mật khẩu")
+  for(x in s.criteria.map{it.text}+s.request.removePrefix(p.asked))if(p.copied(x)||scrub(x,hide)!=x)bad("đề xuất chép lại lệnh, kết quả đọc được hoặc mật khẩu")
   val pin=GoalCheck(work)
   val ready=s.copy(criteria=s.criteria.map{c->c.copy(checks=c.checks.map{k->
    if(k is Check.Total&&k.expect is Expect.Source)k.copy(expect=k.expect.copy(fingerprint=try{pin.pin(k.expect.path)}catch(e:IllegalArgumentException){bad("không đọc được tệp gốc của phép kiểm tổng")})) else k})})
   if(cancelled())return s
   // Câu của app, không có chữ nào của Pi.
   val why=(listOf("$SURVEY: ${s.known.size} điều đã biết, ${s.assumed.size} giả định, ${s.unknown.size} chưa biết")+s.gaps).joinToString(". ")
-  ready.copy(proposal=goals.propose(g.ref,g.version,s.request,s.criteria.map{Criterion("",it.text,it.required)},why))
+  ready.copy(proposal=goals.propose(g.ref,g.version,s.request,s.criteria.map{Criterion("",it.text,it.required)},why,true))
  }catch(e:Malformed){none.copy(error="Đề xuất sai định dạng: "+e.message)}
  catch(e:IllegalArgumentException){none.copy(error="Đề xuất không hợp lệ: "+e.message)}
 }
@@ -157,8 +161,6 @@ fun GoalStore.approve(s:Survey,check:GoalCheck,edited:GoalSpec?=null):Pair<Goal,
 // ── Đọc câu trả lời ──
 private class Malformed(m:String):Exception(m)
 private fun bad(m:String):Nothing=throw Malformed(m)
-// Lời anh giao luôn còn nguyên ở đầu, Pi chỉ thêm được phần sau.
-private fun base(g:Goal)=g.request.substringBefore(OUTCOME)
 // JsonReader ở chế độ chặt: không nhận chữ thiếu ngoặc, chú thích hay phần thừa phía sau.
 private fun json(s:String):Any?{
  fun JsonReader.value(depth:Int):Any?{
@@ -199,9 +201,12 @@ private fun read(p:Probe,none:Survey):Survey{
   val n=if(from=="ssh")k.number("server").let{runCatching{it.intValueExact()}.getOrElse{bad("${k.at}.server phải là số nguyên")}} else null
   k.end()
   val place=when(from){"request"->null;"phone"->"phone";"ssh"->"ssh$n";else->bad("${k.at}.from chỉ nhận request, phone, ssh")}
+  // Chỉ là lời anh khi đúng là trích từ lời anh.
+  val quote=flat(source)
+  if(place==null&&(quote.length<4||quote !in flat(p.asked)&&quote !in flat(p.say))){assumed.add("$fact (app không thấy trong lời anh giao)");return@mapNotNull null}
   // App không thấy lượt này đọc được gì ở đó thì chưa phải điều đã biết.
   if(place!=null&&place !in p.seen){assumed.add("$fact (app không thấy đã đọc được từ nguồn này)");null}
-  else Known(fact,when(from){"request"->"Yêu cầu của anh: $source";"phone"->"Điện thoại: $source";else->"Mẫu $n: $source"})
+  else Known(fact,when(from){"request"->"Lời anh: $source";"phone"->"Điện thoại: $source";else->"Mẫu $n: $source"})
  }
  assumed.addAll(0,o.texts("assumed"));val unknown=o.texts("unknown")
  val questions=if(o.has("questions"))o.nodes("questions",3).map{q->Question(q.text("ask"),q.text("changes")).also{q.end()}} else emptyList()
@@ -211,7 +216,8 @@ private fun read(p:Probe,none:Survey):Survey{
  val s=none.copy(known=known,assumed=assumed,unknown=unknown,questions=questions)
  if(plan==null)return s
  val r=Node(plan,"proposal")
- val request=none.request.substringBefore(OUTCOME)+OUTCOME+r.text("outcome",1500)+"\n\nHướng làm: "+r.text("approach",2000)
+ // Lời anh giao luôn còn nguyên ở đầu, Pi chỉ thêm được phần sau.
+ val request=p.asked+OUTCOME+r.text("outcome",1500)+"\n\nHướng làm: "+r.text("approach",2000)
  val list=r.nodes("criteria",8).map{c->
   val text=c.text("text",500)+"\nCách đo: "+c.text("measure",400)
   Draft(text,(c.take("required") as? Boolean)?:bad("${c.at}.required phải là true hoặc false"),c.nodes("checks",5).map(::check)).also{c.end()}

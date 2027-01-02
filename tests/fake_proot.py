@@ -73,13 +73,14 @@ while True:
    # Làm đúng kịch bản trong survey.json, kể cả khi kịch bản nghe theo tài liệu độc hại.
    s=json.load(open(home+'/../survey.json'))
    for i,c in enumerate(s.get('calls',[])):
-    k=c.pop('tool','ssh');say=c.pop('out','');i=f'k{i}'
+    k=c.pop('tool','ssh');say=c.pop('out','');fail=c.pop('fail',False);i=f'k{i}'
     out(type='tool_execution_start',toolName=k,toolCallId=i,args=c);bad=False
     if k=='ssh':
      out(type='extension_ui_request',id=i,method='input',title='pocket-ssh',placeholder=json.dumps(c));r=json.loads(read()['value']);say=r['text'];bad=r['failed']
     elif k!='read':
-     out(type='extension_ui_request',id=i,method='confirm',title={'bash':'Chạy lệnh','write':'Ghi tệp'}.get(k,'Sửa tệp'),message=c.get('command') or json.dumps(c));bad=not read()['confirmed']
-     if bad:say='Người dùng không cho phép. Dừng thao tác này.'
+     out(type='extension_ui_request',id=i,method='confirm',title={'bash':'Chạy lệnh','write':'Ghi tệp'}.get(k,'Sửa tệp'),message=c.get('command') or json.dumps(c));bad=not read()['confirmed'];said=bad
+     bad=bad or fail
+     if said:say='Người dùng không cho phép. Dừng thao tác này.'
     out(type='tool_execution_end',toolCallId=i,isError=bad,result=dict(content=[dict(type='text',text=say)]))
     end('',stopReason='toolUse')
    if s.get('hang'):time.sleep(60)

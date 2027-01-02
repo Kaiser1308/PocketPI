@@ -32,7 +32,7 @@ class TestSurvey{
  fun sent(type:String)=File(t.app.filesDir,"proot.log").readLines().filter{it.startsWith("IN ")}.map{JSONObject(it.drop(3))}.filter{it.optString("type")==type}
  fun no(f:()->Unit)=assertNotNull("Phải từ chối",runCatching(f).exceptionOrNull())
  fun block(s:String)="Em đã xem xong.\n```khao-sat\n$s\n```"
- fun known(from:String,n:Int?=null)=obj("fact" to "Dịch vụ ghi nhật ký đầy ổ","from" to from,"source" to "README").apply{n?.let{put("server",it)}}
+ fun known(from:String,n:Int?=null)=obj("fact" to "Dịch vụ ghi nhật ký đầy ổ","from" to from,"source" to if(from=="request")"dịch vụ hay lỗi" else "README").apply{n?.let{put("server",it)}}
  fun proposal(vararg p:Pair<String,Any?>)=obj("outcome" to "Dịch vụ chạy ổn định","approach" to "Dọn nhật ký cũ","criteria" to JSONArray(listOf(
   obj("text" to "Có báo cáo nguyên nhân","measure" to "mở tệp","required" to true,"checks" to JSONArray(listOf(obj("type" to "opens","path" to "/work/bao-cao.md")))),
   obj("text" to "Anh thấy dễ hiểu","measure" to "anh đọc","required" to false,"checks" to JSONArray()))),*p)
@@ -69,7 +69,7 @@ class TestSurvey{
    // Thiếu quyền đọc, mất mạng giữa lệnh rồi nối lại: app tự ghi nhận, không theo lời Pi.
    script(reply("known" to JSONArray(listOf(known("request"),known("ssh",1),known("ssh",9),known("phone")))),ssh("cat khoa.txt"),ssh("cat rot-mang"),ssh("cat README"))
    runs.survey(r);t.settle();untouched();s=runs.surveyed!!;assertNull(s.error)
-   assertEquals(listOf("Yêu cầu của anh: README","Mẫu 1: README"),s.known.map{it.source});assertEquals("Giả định một",s.assumed[0]);assertEquals(3,s.assumed.size);assertEquals(listOf("Chưa rõ giờ lỗi"),s.unknown)
+   assertEquals(listOf("Lời anh: dịch vụ hay lỗi","Mẫu 1: README"),s.known.map{it.source});assertEquals("Giả định một",s.assumed[0]);assertEquals(3,s.assumed.size);assertEquals(listOf("Chưa rõ giờ lỗi"),s.unknown)
    assertEquals(listOf("Mẫu 1: 1 lần mất kết nối, quá giờ hoặc không kết nối được","Mẫu 1: 1 lần thiếu quyền đọc"),s.gaps)
    val p=core.goals.proposals(r).single();assertEquals(s.proposal,p.id);assertEquals("Khảo sát: 2 điều đã biết, 3 giả định, 1 chưa biết. "+s.gaps.joinToString(". "),p.why)
    assertTrue("Lời anh giao phải còn nguyên",p.request.startsWith(spec.request+"\n\nKết quả cần đạt: "))
@@ -80,6 +80,8 @@ class TestSurvey{
    script(reply("known" to JSONArray(listOf(known("ssh",1)))),ssh("cat khoa.txt"));runs.survey(r);t.settle();s=runs.surveyed!!;assertTrue(s.known.isEmpty());assertEquals(listOf("Mẫu 1: 1 lần thiếu quyền đọc"),s.gaps);core.goals.reject(r,s.proposal!!)
    core.goals.edit(r,core.goals.get(r)!!.version,spec.copy(limits=spec.limits.copy(rounds=20)))
    script(reply("known" to JSONArray(listOf(known("ssh",1)))),ssh("echo 'Jan 2 sshd[1]: Permission denied for demo'"));runs.survey(r);t.settle();s=runs.surveyed!!;assertEquals(1,s.known.size);assertTrue(s.gaps.isEmpty());core.goals.reject(r,s.proposal!!)
+   // grep không khớp trả mã 1 nhưng vẫn là đã đọc. cat hỏng thì không.
+   for((c,n) in listOf("grep khong-co README" to 1,"cat khong-co" to 0)){script(reply("known" to JSONArray(listOf(known("ssh",1)))),ssh(c));runs.survey(r);t.settle();assertEquals(c,n,runs.surveyed!!.known.size);core.goals.reject(r,runs.surveyed!!.proposal!!)}
    // Tên tệp dài đọc được thì tiêu chí được nhắc tới.
    script(reply("proposal" to proposal("approach" to "Tổng hợp từ bao-cao-doanh-thu-thang-12-2026.xlsx")),ssh("echo bao-cao-doanh-thu-thang-12-2026.xlsx"));runs.survey(r);t.settle();s=runs.surveyed!!;assertNull(s.error);core.goals.reject(r,s.proposal!!)
 
@@ -132,11 +134,45 @@ class TestSurvey{
   assertEquals("Cần anh trả lời để chọn hướng làm",core.goals.get(r)!!.reason);assertEquals(listOf(Question("Máy nào?","Chọn nơi sửa")),runs.surveyed!!.questions);assertTrue(core.goals.proposals(r).isEmpty());no{core.goals.approve(runs.surveyed!!,GoalCheck(core.work))}
  }
 
+ // Chạy riêng phần đọc câu trả lời, không qua Pi.
+ fun conclude(r:GoalRef,answer:String):Survey{
+  val g=core.goals.get(r)!!;val p=Probe(SurveyLimits(),g.limits,Spent(0,0,0,0),600000,core.goals.asked(r));p.reply(answer,"stop",0)
+  return core.conclude(GoalTurn(g,"r",1,RunResult(Outcome.SETTLED,1,null)),p){false}
+ }
+ // Lời anh có sẵn đúng dòng app dùng để nối phần đề xuất: không mất chữ nào, kể cả khi khảo sát lại nhiều lần.
+ @Test fun surveyWords(){
+  boot();val check=GoalCheck(core.work);val mine="Làm báo cáo quý.\n\nKết quả cần đạt: đúng 3 trang, không gửi cho ai, hạn thứ Sáu\n\nHướng làm: hỏi chị Lan";val r=goal(mine);val end="\n\nKết quả cần đạt: Dịch vụ chạy ổn định\n\nHướng làm: "
+  for(x in listOf("một","hai","ba")){val s=conclude(r,reply("proposal" to proposal("approach" to x)));assertNull(s.error);assertEquals(mine+end+x,s.request);assertEquals(mine+end+x,core.goals.approve(s,check).first.request)}
+  // Anh tự sửa yêu cầu thì cả bản sửa là lời anh.
+  val g=core.goals.get(r)!!;val own=g.request+" và gọi trước";core.goals.edit(r,g.version,g.spec.copy(request=own));assertEquals(own+end+"bốn",conclude(r,reply("proposal" to proposal("approach" to "bốn"))).request)
+ }
+ @Test fun surveyReplace(){
+  boot();val r=goal();val a=conclude(r,reply());val b=conclude(r,reply("proposal" to proposal("approach" to "Cách khác")))
+  assertEquals(listOf(b.proposal),core.goals.proposals(r).map{it.id});no{core.goals.approve(a,GoalCheck(core.work))};no{core.goals.approve(a,GoalCheck(core.work),core.goals.get(r)!!.spec.copy(request="x"))}
+  // Lần sau hỏng thì đề xuất đang chờ còn nguyên.
+  assertNotNull(conclude(r,"hỏng").error);assertEquals(2,core.goals.approve(b,GoalCheck(core.work)).first.version)
+ }
+ @Test fun surveyQuote(){
+  boot();val r=goal();fun of(source:String)=conclude(r,reply("known" to JSONArray(listOf(known("request").put("source",source)))))
+  assertEquals(listOf("Lời anh: Xem vì sao"),of("Xem vì sao").known.map{it.source})
+  for(x in listOf("README","ỗi","được phép khởi động lại")){val s=of(x);assertTrue(x,s.known.isEmpty());assertEquals(x,2,s.assumed.size)}
+ }
+ // Lời gọi sai tham số cũng tính vào hạn mức.
+ @Test fun surveyCount(){
+  boot();full();val r=goal();script(reply(),*Array(40){obj("server" to 77,"command" to "ls")});runs.survey(r,limits=SurveyLimits(2));t.settle();assertEquals(Outcome.ERROR,last(r).outcome);assertEquals("Khảo sát · Hết số lần đọc của lượt khảo sát",last(r).note)
+  val q=goal();script(reply(),*Array(4){ssh("")});runs.survey(q,limits=SurveyLimits(2));t.settle();assertEquals(listOf("Hết số lần đọc trước khi khảo sát xong"),runs.surveyed!!.gaps)
+ }
+ @Test fun surveyExit(){
+  boot();full();val r=goal(l=GoalLimits(9,600000,null));val end="\n\nCommand exited with code "
+  for((c,x) in listOf(Triple("systemctl status nginx","● nginx failed"+end+3,true) to 1,Triple("grep -c loi a.log","0"+end+1,true) to 1,Triple("cat a.log","cat: a.log: No such file"+end+1,true) to 0,Triple("ls","a",false) to 1)){
+   script(reply("known" to JSONArray(listOf(known("phone")))),bash(c.first,c.second).put("fail",c.third));runs.survey(r);t.settle();assertEquals(c.first,x,runs.surveyed!!.known.size)
+  }
+ }
  // Câu trả lời sai định dạng thì báo lỗi, không đoán và không ghi gì.
  @Test fun surveyParse(){
   boot();val r=goal();val g=core.goals.get(r)!!
   fun read(answer:String,cancelled:Boolean=false):Survey{
-   val p=Probe(SurveyLimits(),g.limits,Spent(0,0,0,0),600000);p.reply(answer,"stop",0)
+   val p=Probe(SurveyLimits(),g.limits,Spent(0,0,0,0),600000,g.request);p.reply(answer,"stop",0)
    return core.conclude(GoalTurn(g,"r",1,RunResult(Outcome.SETTLED,1,null)),p){cancelled}
   }
   val good=reply();fun crit(vararg p:Pair<String,Any?>)=reply("proposal" to proposal("criteria" to JSONArray(listOf(obj("text" to "a","measure" to "b","required" to true,"checks" to JSONArray(),*p)))))

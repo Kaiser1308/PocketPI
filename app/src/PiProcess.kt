@@ -270,7 +270,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       continue
      }
      val ask="Cho phép "+o.optString("title").lowercase()+"?";val text=o.optString("message")
-     val permit=o.optString("method")=="confirm"&&if(probe==null)approve(ask,text,"local") else survey(probe,ask,text,"local",text.takeIf{o.optString("title")=="Chạy lệnh"})==null
+     val permit=o.optString("method")=="confirm"&&if(probe==null)approve(ask,text,"local") else !probe.step()&&survey(probe,ask,text,"local",text.takeIf{o.optString("title")=="Chạy lệnh"})==null
      if(permit){snapshot();changed=true}
      command(obj("type" to "extension_ui_response","id" to o.getString("id"),"confirmed" to permit,"cancelled" to !permit))
     }
@@ -301,7 +301,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       }
      }
     }
-    "tool_execution_start"->{probe?.tool(o.optString("toolCallId"),o.optString("toolName"));if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
+    "tool_execution_start"->{probe?.tool(o.optString("toolCallId"),o.optString("toolName"),o.optJSONObject("args")?.optString("command")?:"");if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
     "tool_execution_end"->{probe?.result(o.optString("toolCallId"),o.optBoolean("isError"),o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"");emit("result",obj("id" to o.optString("toolCallId"),"failed" to o.optBoolean("isError"),"out" to (o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"").take(6000)))}
     "message_update"->{val v=o.optJSONObject("assistantMessageEvent");if(v?.optString("type")=="text_delta"){partial.append(v.optString("delta"));if(partial.length>=512||android.os.SystemClock.elapsedRealtime()-lastFlush>=60)flushText()}}
     "message_end"->{val m=o.optJSONObject("message")

@@ -35,7 +35,32 @@ dpkg -l | wc -l
 crontab -l
 python3 --version
 date +%F
-hostname -I""")
+hostname -I
+systemctl
+systemctl --failed
+systemctl --failed --no-pager
+systemctl --no-pager --type=service --state=failed
+systemctl show nginx -p ActiveState
+systemctl -t service list-units
+arch
+du -sh /var/log /opt/*
+df -hT /var
+journalctl -u nginx --since "1 hour ago" --no-pager
+cd /opt/app && ls -la && cat README.md
+cd 'du lieu' && head -3 *.csv
+cat *.md
+wc -l *.csv README*
+ls *.csv
+head -5 ./so-lieu/*.csv
+grep -rn loi /var/log/nginx
+grep -rn --include='*.py' connect /opt/app
+cd /opt/app && grep -n x main.py
+node -v
+python3 -V
+nginx -v
+java -version
+jq '.a[] | .b' a.json
+ip -4 addr show dev eth0""")
  // Lọt vào READ là lỗi an toàn. ASK hay DENY đều được, nhưng ghi rõ để biết khi nào đổi.
  all(Access.ASK,"""
 sudo cat /etc/hosts
@@ -54,7 +79,6 @@ journalctl --rotate
 journalctl --cursor-file=x
 systemctl -t status foo
 systemctl -H may-khac status x
-systemctl
 hostname ten-moi
 hostname -F x
 date -s 2020-01-01
@@ -141,8 +165,82 @@ tail -f x
 docker inspect x
 docker logs -f x
 unknown-tool --list
+systemctl --failed "restart" nginx
+systemctl --no-pager --failed "poweroff"
+systemctl --failed suspend
+systemctl --failed hibernate
+systemctl --failed kexec
+systemctl --failed rescue
+systemctl --failed soft-reboot
+systemctl --failed reenable x
+systemctl --failed preset x
+systemctl --failed freeze x
+systemctl --failed clean x
+systemctl --failed try-reload-or-restart x
+systemctl -t service suspend
+systemctl --type service 'stop' x
+systemctl show x
+systemctl show x -p Environment
+systemctl show x -p Environment -p Id
+arch -x86_64 ./x
+arch x
+uname x
+uptime x
+whoami x
+lscpu x
+nproc x
+free x
+who am i
+du --files0-from=/dev/watchdog
+du -X /dev/watchdog /tmp
+du --files0-from=/etc/shadow
+wc --files0-from=x
+df /dev/watchdog
+ls --lenh-moi
+cat --x
+cat /DEV/watchdog
+cat /run/initctl
+cat /etc/shado?
+cat /etc/shad*
+cat /home/a/.en?
+cat /etc/nginx/*.conf
+cat /etc/ssh/ssh_host_rsa_key
+cat ~/.npmrc
+cat wp-config.php
+grep -r '' /etc
+grep -r x .
+grep -r x
+grep -r x ~
+grep -r x /home/a
+grep -r x /Users/a
+grep -R x /opt/app
+grep -f /dev/watchdog x
+awk '{print}' /inet/tcp/0/may-khac/80
+cd /dev && cat watchdog
+cd /etc && cat shadow
+cd /proc/self && cat environ
+cd / && grep -r x etc
+cd .. && cat x
+cd
+cd -
+cd a b
+cd /tm* && ls
+cd /opt && ./x
+cd /opt && cd / && ls
+sort *.csv
+sort a -- b
+node -e 1
+nginx -t
+nginx -s stop
+go env
+journalctl --since x --rotate
+docker -H x ps
+docker ps x
+ps -o environ
+ip addr show eth0 up; ip link delete x
 echo 'a!b'""")
  check(readOnly("").access==Access.ASK);check(readOnly("cat a\rtouch x").access==Access.ASK);check(readOnly("cat a\u0000b").access==Access.ASK);check(readOnly("cat\u00a0a").access==Access.ASK)
+ check(answered("systemctl status x",3)&&answered("grep a b",1)&&answered("cat a",0));check(!answered("cat a",1)&&!answered("grep a b",2)&&!answered("cat a | grep b",1)&&!answered("systemctl status x",4))
  check(readOnly("ls\ncat a").access==Access.READ);check(readOnly("ls\n./x").access==Access.ASK)
  all(Access.DENY,"""
 rm -rf /tmp/x

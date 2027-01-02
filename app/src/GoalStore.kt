@@ -44,6 +44,16 @@ class GoalStore(c:Context,private val now:()->Long=System::currentTimeMillis,pri
  // Cộng dồn mọi lượt, kể cả qua các lần mở lại app.
  fun spent(r:GoalRef):Spent=tx{need(r);rows("SELECT COUNT(*),IFNULL(SUM(ms),0),IFNULL(SUM(tokens),0),COUNT(*)-COUNT(tokens) FROM attempt WHERE goal=?",r.id){Spent(it.getInt(0),it.getLong(1),it.getLong(2),it.getInt(3))}.single()}
 
+ // Yêu cầu của anh trước khi được nối thêm phần đề xuất, lần theo các bản đã lưu chứ không dò chữ. Bản anh tự sửa thì là nguyên bản đó.
+ fun asked(r:GoalRef):String=tx{
+  val g=need(r);var v=g.version;var s=g.request
+  while(true){
+   v=rows("SELECT MAX(version) FROM proposal WHERE goal=? AND version<? AND request=? AND status<>'REJECTED'",r.id,"$v",s){if(it.isNull(0))null else it.getInt(0)}.single()?:break
+   s=spec(r.id,v)!!.request
+  }
+  s
+ }
+
  // ── Chỉ dành cho thao tác của anh ──
  fun create(session:String,s:GoalSpec):Goal{
   typed(s)
@@ -64,11 +74,13 @@ class GoalStore(c:Context,private val now:()->Long=System::currentTimeMillis,pri
 
  // ── App gọi khi điều phối ──
  // Thứ model viết ra. Không đổi mục tiêu, chỉ nằm chờ anh.
- fun propose(r:GoalRef,base:Int,request:String,criteria:List<Criterion>,why:String):Long{
+ // replace: đề xuất này thay mọi đề xuất đang chờ, để anh không duyệt nhầm bản cũ.
+ fun propose(r:GoalRef,base:Int,request:String,criteria:List<Criterion>,why:String,replace:Boolean=false):Long{
   val hide=secrets()
   return tx{
    val g=need(r,base);val s=GoalSpec(scrub(request,hide),criteria.map{it.copy(text=scrub(it.text,hide))},g.limits)
    checkSpec(g,s)
+   if(replace)update("proposal",values("status" to "REPLACED"),"goal=? AND status='PENDING'",arrayOf(r.id))
    insertOrThrow("proposal",null,values("goal" to r.id,"version" to base,"request" to s.request,"criteria" to json(s.criteria),"why" to brief(why,hide),"at" to now(),"status" to "PENDING"))
   }
  }
