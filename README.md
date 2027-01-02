@@ -93,6 +93,9 @@ PocketPi mang trải nghiệm **agent trên máy tính** vào đúng nhịp dùn
 
 - **Môi trường Linux đóng gói sẵn:** Debian Bookworm ARM64 qua PRoot với Node 22.22, Python 3.12, XlsxWriter và Git. Cài đặt bền bỉ theo từng khối 64 KiB — tắt app giữa chừng mở lại cài tiếp, không làm hỏng bản đang dùng.
 - **Agent Pi nguyên bản qua RPC:** dùng thẳng `pi --mode rpc` thay vì viết lại vòng lặp agent. Streaming mượt, hiện *Thinking*, gom nhóm thẻ bước lệnh, tự quét tệp mới trong `/work` và hiển thị thống kê thời gian / token cuối lượt.
+- **Gọi nhanh bằng quả cầu:** từ widget, icon app hoặc nút nguồn, giữ quả cầu rồi vuốt vào *Nói tiếp* hay *Việc mới*, nói xong là gửi mà không mở app. Pi nói một câu ngắn lúc nhận việc và lúc xong.
+- **Kho ghi chú riêng:** nối một repo GitHub của anh, Pi lưu tài liệu vào đó và app tự đồng bộ.
+- **Xem tệp ngay trong app:** Markdown, Excel, Word, PowerPoint, PDF, ảnh, zip và trang HTML.
 - **Giọng nói ngoại tuyến VI / EN:** tích hợp TinyASR INT4 (WASM) và Silero VAD, chuyển nhanh bằng nút `VI/EN`, xử lý hoàn toàn trong RAM của máy.
 - **Quản lý tệp, thư mục & sao lưu:** dùng chung `/work` giữa các phiên; kết nối từng thư mục Android (chỉ đọc hoặc đọc-ghi, thu hồi quyền bất cứ lúc nào); sao lưu & phục hồi toàn bộ môi trường Debian qua tệp `.pp4`.
 - **Server SSH đã lưu:** đăng nhập bằng mật khẩu hoặc khóa riêng, ghi nhớ khóa server và chặn khi khóa đổi, số mẫu cố định. Chỉ chạy lệnh qua chat, không có màn hình terminal.
