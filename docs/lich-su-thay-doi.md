@@ -2,6 +2,10 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.7 (bản thử)
+- **Tăng tốc Linux**, công tắc trong Hồ sơ và hệ thống, mặc định tắt: lệnh trong Debian nhanh khoảng gấp đôi, Pi sẵn sàng sớm hơn khoảng 0,2 giây. Số đo: [Hiệu năng](hieu-nang.md).
+- Nút xóa bản Debian cũ còn lại sau khi phục hồi.
+
 ## 0.11.6 (bản thử)
 - **Bảng nói mượt đều ở 60 và 120 Hz.** Chuyển động trước đây tính theo số khung hình, nên nhanh chậm gấp đôi khi máy tự đổi nhịp màn hình. Nay tính theo thời gian thật, rớt khung cũng không vọt.
 - Quả cầu mới có chiều sâu, nở êm theo giọng. Vùng bắt khi vuốt rộng hơn, nút sáng lên khi ngón tay tới gần. Đứng yên thì vẽ khoảng 30 khung mỗi giây cho đỡ pin.

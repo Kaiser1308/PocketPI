@@ -39,17 +39,21 @@ PREFS {model=deepseek-flash, sid=<SID>, url=https://api.deepseek.com}
 {"type":"toast","v":"Failed requirement."}
 >> prefs {"profile":" Kaiser ","keep":true,"skills":true,"guide":true,"small":true,"eco":false}
 {"type":"saved","v":""}
-PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+PREFS {eco=false, fast=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+>> prefs {"profile":" Kaiser ","keep":true,"skills":true,"guide":true,"small":true,"eco":false,"fast":true}
+{"type":"saved","v":""}
+>> prefs {"profile":" Kaiser ","keep":true,"skills":true,"guide":true,"small":true,"eco":false}
+{"type":"saved","v":""}
 >> perm {"mode":"full"}
 DIALOG Bật toàn quyền? | 115 | Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt. | giữ tới khi anh tắt.
-PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+PREFS {eco=false, fast=false, guide=true, keep=true, model=deepseek-flash, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
 >> perm {"mode":"full"}
 DIALOG Bật toàn quyền? | 115 | Pi sẽ chạy lệnh, sửa và xóa mà không hỏi, trên điện thoại và trên mọi server đã lưu. Quyền này giữ tới khi anh tắt. | giữ tới khi anh tắt.
 {"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"full"}}
-PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, perm=full, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+PREFS {eco=false, fast=false, guide=true, keep=true, model=deepseek-flash, perm=full, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
 >> perm {"mode":"turn"}
 {"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"turn"}}
-PREFS {eco=false, guide=true, keep=true, model=deepseek-flash, perm=ask, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
+PREFS {eco=false, fast=false, guide=true, keep=true, model=deepseek-flash, perm=ask, profile=Kaiser, reply=mic, sid=<SID>, skills=true, small=true, speech=en, url=https://api.deepseek.com}
 >> perm {"mode":"ask"}
 {"type":"config","v":{"speech":"en","reply":"mic","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"<SID>","installed":false,"partial":false,"perm":"ask"}}
 >> perm {"mode":"lạ"}

@@ -61,7 +61,7 @@ class Main:Activity(){
      "networkAccess"->networkAccess(o.getBoolean("enabled"))
      "prefs"->{
       val p=o.getString("profile").trim();require(p.length<=800)
-      val change={retire();prefs.edit().putString("profile",p).putBoolean("small",o.optBoolean("small")).putBoolean("eco",o.optBoolean("eco",true)).putBoolean("keep",o.getBoolean("keep")).putBoolean("skills",o.getBoolean("skills")).putBoolean("guide",o.getBoolean("guide")).apply();emit("saved")}
+      val change={retire();prefs.edit().putString("profile",p).putBoolean("small",o.optBoolean("small")).putBoolean("eco",o.optBoolean("eco",true)).putBoolean("keep",o.getBoolean("keep")).putBoolean("fast",o.optBoolean("fast")).putBoolean("skills",o.getBoolean("skills")).putBoolean("guide",o.getBoolean("guide")).apply();emit("saved")}
       change()
      }
      "perm"->{
@@ -84,6 +84,7 @@ class Main:Activity(){
      "release"->{retire();options()}
      "update"->confirm("Cập nhật Pi từ npm?","Tải @earendil-works/pi-coding-agent từ registry.npmjs.org. Môi trường gốc được giữ lại."){emit("saved");launch(null,true)}
      "factory"->{retire();prefs.edit().remove("engine").apply();options()}
+     "cleanOld"->confirm("Xóa bản Debian cũ?","Đây là môi trường trước lần phục hồi gần đây, gồm cả tệp và hội thoại khi đó. Xóa rồi không lấy lại được. Môi trường đang dùng không bị ảnh hưởng."){cleanOldRoots()}
      "backup"->startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"PocketPi-"+System.currentTimeMillis()+".pp4"),4)
      "restore"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),5)
      "ready"->{ready=true;config();history(true);quick()}

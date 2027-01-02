@@ -8,7 +8,6 @@ Lỗi và giới hạn còn lại tính tới 0.10.0.
 | T3 | Vừa | Hộp xác nhận cắt lệnh dài | `approve` trong `PiProcess.kt` | Đọc code |
 | T4 | Vừa | `Voice.kt`, Keystore và PRoot thật chưa có test tự động | | |
 | T5 | Vừa | Không có khóa ký gốc, không cài đè lên 0.7 được | | Không thấy trên máy |
-| T6 | Thấp | Bản cũ sau khi phục hồi không được dọn | `archive` trong `Backup.kt` | Đọc code |
 | T7 | Thấp | `targetSdk` 28 | `AndroidManifest.xml` | |
 | T9 | Thấp | Lệnh SSH bị dừng hoặc quá giờ có thể vẫn chạy trên server | `Ssh.kt` | Giới hạn của SSH không có TTY |
 | T8 | Vừa | Lệnh `bash` có thể đọc key trong RAM của Node | `guard2.cjs` | Suy luận, chưa thử |
@@ -20,7 +19,5 @@ Lỗi và giới hạn còn lại tính tới 0.10.0.
 **T2.** `onDestroy` gọi `stopRun()`. Service `Runner` chỉ giữ thông báo, không giữ tiến trình Pi.
 
 **T3.** Hộp thoại chỉ hiện 12.000 ký tự đầu kèm chữ "Đã rút gọn", nhưng bấm đồng ý là chạy cả lệnh.
-
-**T6.** Mỗi lần phục hồi để lại một thư mục `previous-*` cỡ cả hệ thống Debian. Giao diện không có nút xóa.
 
 **T7.** Từ `targetSdk` 29, Android chặn chạy trực tiếp tệp trong vùng dữ liệu của app, nên phải xem lại cách chạy PRoot nếu nâng. Chỉ đáng lo nếu muốn lên Google Play.

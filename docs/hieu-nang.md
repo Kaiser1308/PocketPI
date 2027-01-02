@@ -1,6 +1,21 @@
 # Hiệu năng
 
-Đo ngày 31/12/2026 trên máy tính x86-64, 16 luồng. **Chưa đo trên điện thoại.** Số tuyệt đối trên điện thoại sẽ khác; ở đây chỉ tin tỉ lệ trước/sau.
+## Tăng tốc Linux, đo trên điện thoại
+Ngày 02/01/2027, OPPO CPH2699 (SM6450), Android 17, trong một app đo riêng có Debian sạch. Trung vị 7 lượt, hai kiểu chạy xen kẽ. "Bật" là bỏ `PROOT_NO_SECCOMP=1`: PRoot chỉ chặn lệnh hệ thống cần đổi.
+
+| Việc | Tắt | Bật |
+|---|---|---|
+| Pi sẵn sàng (`get_state`) | 1.031 ms | 813 ms |
+| Chạy 50 lệnh nhỏ | 412 ms | 203 ms |
+| `node -e 0` | 154 ms | 72 ms |
+| `python3 -c 'import json,ssl,sqlite3'` | 242 ms | 138 ms |
+| `find /usr` | 1.065 ms | 439 ms |
+| `git add`, `commit`, `fsck` 300 tệp | 2.834 ms | 1.950 ms |
+
+Chạy một lượt mỗi kiểu, kết quả in ra giống hệt: quyền tệp, hard link, symlink, FIFO, bộ nhớ chung, SQLite WAL, `apt install`, `dpkg`, `venv` và `pip`, `npm`, `git clone` qua HTTPS, `timeout`, tín hiệu. SIGABRT không để sót tiến trình. Chưa thử: lượt chat dài với Pi thật, máy khác, bản Android khác. Vì vậy công tắc **Tăng tốc Linux** mặc định tắt.
+
+## Đo trên máy tính
+Đo ngày 31/12/2026 trên máy tính x86-64, 16 luồng. Số tuyệt đối trên điện thoại sẽ khác; ở đây chỉ tin tỉ lệ trước/sau.
 
 ## Đã đổi
 | Việc | Trước | Sau | Đo bằng |
@@ -36,7 +51,7 @@ Các cờ `--single-threaded`, `--max-lazy`, `--no-opt`, `--no-sparkplug` và đ
 Cài Debian, ngưỡng gộp chữ khi stream (60 ms hoặc 512 ký tự), giải mã Keystore trong `onCreate`, dựng giao diện trong `app.js`. Stream của Pi chỉ gửi phần chữ mới, không gửi lại cả câu trả lời.
 
 ## Cần đo trên điện thoại
-1. **PRoot tăng tốc bằng seccomp.** Có thể là chỗ lợi nhất. App đang đặt `PROOT_NO_SECCOMP=1`, nên PRoot chặn mọi syscall. Trên máy tính, riêng PRoot kiểu này làm Pi sẵn sàng chậm từ khoảng 285 lên khoảng 425 ms. Thử trên bản preview: bỏ `put("PROOT_NO_SECCOMP","1")` trong `prootCommand()`. Kiểm tra lại chat, `apt`, `git`, bấm Dừng và không sót tiến trình trước khi giữ. Chưa rõ vì sao bản đầu tắt nó.
+1. **Tăng tốc Linux** với Pi thật: vài lượt chat dài, dùng hằng ngày. Ổn thì đổi mặc định thành bật.
 2. **Khởi động Pi:** gửi 10 lượt ngắn, đọc dòng "Khởi động Pi · … ms" dưới câu trả lời, bỏ lượt đầu, lấy trung vị.
 3. **Cuối lượt:** thời gian từ lúc trả lời xong tới lúc nút gửi hiện lại, với `/work` ít tệp và khoảng 2.000 tệp.
 4. **Pin và CPU** của app trong một lượt dài: `adb shell top -H -p <pid>` trước và sau.

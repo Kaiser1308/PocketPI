@@ -143,7 +143,7 @@ fun Core.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  if(notesOn&&action=="chat")args.add("NOTES=1")
  args.addAll(listOf("/bin/bash","/opt/pocket/start2",action,sid))
  val pb=ProcessBuilder(args).directory(filesDir)
- pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
+ pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");if(!fast)put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
 }
 fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){

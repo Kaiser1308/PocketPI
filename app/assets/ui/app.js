@@ -13,11 +13,12 @@ function systemView(v){
  panel.append(btn('Quyền của Pi','shield',permView),btn('Server SSH đã lưu','server',()=>post('servers')))
  option('eco','Tiết kiệm token · Rút gọn hướng dẫn mặc định')
  option('small','Ưu tiên ít RAM · Có thể khởi động chậm hơn')
+ option('fast','Tăng tốc Linux · Bản thử. Lệnh lỗi lạ thì tắt đi')
  option('keep','Giữ Pi 60 giây khi app đang mở')
  option('guide','Đọc AGENTS.md khi khởi động')
  option('skills','Nạp Skills đã cài')
  panel.append(btn('Lưu hồ sơ và tùy chọn','check',()=>{
-  let values={profile:text.value};for(let k of ['keep','guide','skills','eco','small'])values[k]=id('sys-'+k).checked
+  let values={profile:text.value};for(let k of ['fast','keep','guide','skills','eco','small'])values[k]=id('sys-'+k).checked
   post('prefs',values)
  },'primary'))
  label('Hướng dẫn và kỹ năng')
@@ -39,7 +40,7 @@ function systemView(v){
  if(v.engine)panel.append(btn('Quay về Pi gốc','undo-2',()=>post('factory')))
  label('Sao lưu Debian')
  panel.append(el('p','','Bao gồm thư viện, file và hội thoại. Bản sao không mã hóa, có thể chứa thông tin riêng tư. Không gồm key trong Keystore hoặc hồ sơ app.'),btn('Tạo bản sao .pp4','download',()=>post('backup')),btn('Phục hồi từ bản sao','archive-restore',()=>post('restore')))
-
+ if(v.old)panel.append(btn('Xóa '+v.old+' bản Debian cũ sau phục hồi','trash-2',()=>post('cleanOld')))
 }
 const perms={ask:['Hỏi từng lệnh','shield','Mỗi lệnh, ghi hoặc sửa tệp đều chờ anh đồng ý. Trong hộp hỏi có nút Hết lượt này.'],
  turn:['Cho phép hết lượt tới','shield-check','Lượt chat tới chạy không hỏi, trên điện thoại và mọi server đã lưu. Xong lượt thì hỏi lại.'],

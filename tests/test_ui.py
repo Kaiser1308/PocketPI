@@ -46,7 +46,10 @@ with sync_playwright() as w:
  assert p.locator('.artifact').count()==1 and p.locator('.stats').count()==1
  assert p.evaluate('document.body.scrollWidth')<=320
  opts=dict(profile='',keep=False,guide=False,skills=False,list=['bao-cao'],trees=[dict(name='Tài liệu',write=True,uri='content://provider')],ram=121,free=2000)
+ emit('options',opts);assert not p.is_checked('#sys-fast') and p.get_by_text('bản Debian cũ').count()==0
+ emit('options',dict(opts,fast=True,old=2));assert p.is_checked('#sys-fast');p.get_by_text('Xóa 2 bản Debian cũ').click();assert p.evaluate('calls.at(-1).a')=='cleanOld'
  emit('options',opts);p.get_by_text('Dùng Kaiser và Drak').click();p.click('#sys-keep');p.click('#panel .primary')
+ assert p.evaluate('calls.at(-1).fast')==False
  assert 'Kaiser' in p.evaluate('calls.at(-1).profile') and p.evaluate('calls.at(-1).keep')
  emit('saved','');emit('editor',dict(name='bao-cao',body='hello'));p.click('#panel .primary');assert p.evaluate('calls.at(-1).body')=='hello'
  emit('tree',dict(name='Test',items=[dict(name='sample.txt',doc='sample.txt')],uri='content://provider'))

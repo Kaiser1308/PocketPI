@@ -20,7 +20,7 @@ Thử nốt các mục trong [nghiệm thu trên điện thoại](nghiem-thu-and
 Đã có trong code. Còn phải thử trên điện thoại.
 
 ## Tiếp theo: đo trên máy thật
-RAM cả các tiến trình con, CPU, pin, nhiệt, thời gian khởi động. Việc đầu tiên là thử bỏ `PROOT_NO_SECCOMP`, xem [Hiệu năng](hieu-nang.md#cần-đo-trên-điện-thoại).
+RAM cả các tiến trình con, CPU, pin, nhiệt, thời gian khởi động. Bảng nói và tăng tốc Linux đã đo ngày 02/01/2027, xem [Hiệu năng](hieu-nang.md#cần-đo-trên-điện-thoại).
 
 ## 1.0: bản ổn định
 Đạt toàn bộ [nghiệm thu trên điện thoại](nghiem-thu-android.md).

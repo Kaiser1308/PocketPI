@@ -16,6 +16,8 @@ val Core.url get()=prefs.getString("url",endpoint)!!
 val Core.model get()=prefs.getString("model","deepseek-flash")!!
 // ask: hỏi từng lệnh. full: không hỏi. "Hết lượt" chỉ nằm trong grants.
 val Core.full get()=prefs.getString("perm","ask")=="full"
+// PRoot chỉ chặn lệnh hệ thống cần đổi (seccomp) thay vì chặn tất cả. Đo trên máy thật nhanh gấp đôi, xem docs/hieu-nang.md.
+val Core.fast get()=prefs.getBoolean("fast",false)
 val Core.keep get()=prefs.getBoolean("keep",false)
 val Core.profile get()=prefs.getString("profile","")!!
 val Core.engine get()=prefs.getString("engine","")!!
@@ -50,7 +52,7 @@ fun Core.options(){
  val mem=ActivityManager.MemoryInfo()
  getSystemService(ActivityManager::class.java).getMemoryInfo(mem)
  val skillNames=skillsDir.listFiles().orEmpty().filter{it.name.matches(Regex("[a-z0-9-]{1,48}"))&&File(it,"SKILL.md").isFile}.map{it.name}
- val o=obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"keep" to keep,"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"retiring" to (retiring?.isAlive==true),"shareNetwork" to shareNetwork,"ram" to 0,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)}))
+ val o=obj("profile" to profile,"small" to prefs.getBoolean("small",false),"eco" to prefs.getBoolean("eco",true),"keep" to keep,"fast" to if(fast)true else null,"old" to oldRoots().size.takeIf{it>0},"guide" to prefs.getBoolean("guide",false),"skills" to prefs.getBoolean("skills",false),"list" to JSONArray(skillNames),"engine" to engine,"warm" to (idle?.p?.isAlive==true),"retiring" to (retiring?.isAlive==true),"shareNetwork" to shareNetwork,"ram" to 0,"free" to mem.availMem/1048576,"trees" to JSONArray(folders.map{obj("uri" to it.uri.toString(),"name" to android.provider.DocumentsContract.getTreeDocumentId(it.uri),"write" to it.isWritePermission)}))
  // Đo PSS bắt nhân duyệt hết bộ nhớ của app nên không làm ở luồng giao diện.
  // Bật tắt nhanh thì chỉ gửi bản mới nhất, bản cũ về sau không được đè lên.
  val ticket=++optionsSeq

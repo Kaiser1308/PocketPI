@@ -49,3 +49,17 @@ DIRS [debian, lib, previous-<UUID>]
 LINK /khong/co true
 SAU nội dung
 PREFS {sid=pocket}
+>> options {}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"old":1,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+>> cleanOld {}
+DIALOG Xóa bản Debian cũ? | 146 | Đây là môi trường trước lần phục hồi gần đây, gồm cả tệp và hội thoại khi đó. Xóa rồi không lấy lại được. Môi trường đang dùng không bị ảnh hưởng. |  không bị ảnh hưởng.
+>> cleanOld {}
+DIALOG Xóa bản Debian cũ? | 146 | Đây là môi trường trước lần phục hồi gần đây, gồm cả tệp và hội thoại khi đó. Xóa rồi không lấy lại được. Môi trường đang dùng không bị ảnh hưởng. |  không bị ảnh hưởng.
+{"type":"busy","v":true}
+{"type":"status","v":"Đang xóa bản Debian cũ…"}
+{"type":"toast","v":"Đã xóa bản Debian cũ"}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+>> options {}
+{"type":"options","v":{"profile":"","small":false,"eco":true,"keep":false,"guide":false,"skills":false,"list":[],"engine":"","warm":false,"retiring":<B>,"shareNetwork":false,"ram":<N>,"free":<N>,"trees":[]}}
+CÒN nội dung

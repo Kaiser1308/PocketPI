@@ -168,6 +168,8 @@ class TestMain{
   post("language","lang" to "en","reply" to "mic");post("language","lang" to "fr")
   val p=arrayOf<Pair<String,Any?>>("profile" to " Kaiser ","keep" to true,"skills" to true,"guide" to true,"small" to true,"eco" to false)
   post("prefs",*p);prefs()
+  fun slow()=core.prootCommand("chat","deepseek","m").environment()["PROOT_NO_SECCOMP"]
+  Assert.assertEquals("1",slow());post("prefs",*p,"fast" to true);Assert.assertNull(slow());post("prefs",*p);Assert.assertEquals("1",slow())
   post("perm","mode" to "full",wait=false);dialog(false);settle();prefs()
   post("perm","mode" to "full",wait=false);dialog(true);settle();prefs()
   post("perm","mode" to "turn");prefs();post("perm","mode" to "ask");post("perm","mode" to "lạ")
@@ -510,6 +512,9 @@ class TestMain{
   fun restore(b:ByteArray,yes:Boolean=true){res.registerInputStream(u,ByteArrayInputStream(b));result(5,Intent().setData(u));dialog(yes);settle();files(core.root);note("DIRS "+app.filesDir.list()!!.sorted())}
   restore(out.toByteArray(),false);restore("hỏng".toByteArray());restore(out.toByteArray().copyOf(out.size()/2));restore(out.toByteArray())
   note("LINK "+Files.readSymbolicLink(File(core.root,"etc/link").toPath())+" "+File(core.root,"opt/node/bin/node").canExecute());note("SAU "+File(core.work,"giữ.txt").readText());prefs()
+  fun old()=app.filesDir.list()!!.count{it.startsWith("previous-")}
+  Assert.assertEquals(1,old());post("options");post("cleanOld",wait=false);dialog(false);settle();Assert.assertEquals(1,old())
+  post("cleanOld",wait=false);dialog(true);settle();Assert.assertEquals(0,old());post("options");note("CÒN "+File(core.work,"giữ.txt").readText())
  }
  // Gọi nhanh. tap: chạm lối tắt, trả về intent mà Quick gửi cho Main. show: Android đưa Main lên trước.
  fun tap(a:String,saved:android.os.Bundle?=null):Intent{

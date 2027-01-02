@@ -63,3 +63,6 @@ fun Core.archive(uri:Uri,restore:Boolean)=job{
  }
 }
 fun Core.removeStage(f:File){if(!java.nio.file.Files.isSymbolicLink(f.toPath())&&f.isDirectory)f.listFiles()?.forEach{removeStage(it)};check(f.delete())}
+// Mỗi lần phục hồi để lại môi trường trước đó. Chỉ xóa khi anh bấm.
+fun Core.oldRoots()=filesDir.listFiles().orEmpty().filter{it.name.startsWith("previous-")&&it.name!=prefs.getString("rollback",null)}
+fun Core.cleanOldRoots()=job{state("Đang xóa bản Debian cũ…");oldRoots().forEach(::removeStage);emit("toast","Đã xóa bản Debian cũ")}
