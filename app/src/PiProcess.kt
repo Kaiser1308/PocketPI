@@ -249,7 +249,9 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
       val text=buildString{for(i in 0 until a.length())a.optJSONObject(i)?.let{if(it.optString("type")=="text")append(it.optString("text"))}}
       lastAt=m.optLong("timestamp")
       emit("answer",obj("text" to text,"thought" to thinking(a),"usage" to m.optJSONObject("usage")))
-      if(m.optString("stopReason")=="error"){failed=true;say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
+      // Pi tự thử lại khi mạng chập chờn, nên chỉ câu trả lời cuối mới quyết định lượt này hỏng hay không.
+      failed=m.optString("stopReason")=="error"
+      if(failed){say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
      }
     }
     "agent_settled"->command(obj("type" to "get_session_stats","id" to "final-stats"))

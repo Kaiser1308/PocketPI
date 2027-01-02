@@ -2,6 +2,9 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.6 (chưa phát hành)
+- Sửa lỗi báo "Chưa làm xong" dù Pi đã tự thử lại và làm xong, lúc mạng chập chờn.
+
 ## 0.11.5 (bản thử)
 - Câu xác nhận tiếng Anh đọc bằng giọng Anh-Anh, máy không có thì dùng giọng Mỹ.
 - Chữ "sir" đọc liền với câu, không ngắt và nhấn mạnh nữa.

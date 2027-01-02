@@ -644,6 +644,7 @@ class TestMain{
   Assert.assertFalse("Runner tắt trước khi đọc xong",stopped())
   Assert.assertEquals("Xong rồi anh.",heard());Assert.assertTrue("Chưa đóng bộ đọc",last()!!.isShutdown);Assert.assertTrue("Đọc xong phải tắt Runner",stopped());Assert.assertFalse("Còn giữ CPU",ShadowPowerManager.getLatestWakeLock().isHeld)
   give("fail");done(c);idle();Assert.assertEquals("Em chưa làm xong, anh xem lại nhé.",heard())
+  give("retry");done(c);idle();Assert.assertEquals("Lỗi tạm rồi Pi tự thử lại được","Xong rồi anh.",heard());told(c)
   give("work");pump{ASK in notices(c)};Assert.assertEquals("Em cần anh duyệt.",heard());var n=last();c.stopRun();done(c);idle();Assert.assertSame("Anh tự dừng thì không nói",n,last())
   c.prefs.edit().putString("reply","mic").putString("speech","en").commit();c.cue(Cue.ASK);Assert.assertEquals("I need your approval sir.",heard());Assert.assertEquals(java.util.Locale.UK,last()!!.currentLanguage)
   c.cue(Cue.DONE);Assert.assertNull("Bộ đọc hỏng",heard(-1));Assert.assertTrue(last()!!.isShutdown)

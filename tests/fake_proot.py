@@ -38,6 +38,7 @@ while True:
    out(type='tool_execution_start',toolName='bash',toolCallId='h',args=dict(command='sleep'));time.sleep(60)
   if t=='reject':out(type='response',id='run',success=False,error='không nhận');continue
   if t=='fail':end('',stopReason='error',errorMessage='bad KEY-1234');out(type='agent_settled');continue
+  if t=='retry':end('',stopReason='error',errorMessage='mất mạng');out(type='auto_retry_start',attempt=1);end('Xong',stopReason='stop');out(type='agent_settled');continue
   if t=='work':
    out(type='tool_execution_start',toolName='bash',toolCallId='c1',args=dict(command='make'))
    out(type='extension_ui_request',id='u1',method='confirm',title='Chạy lệnh',message='make '+'x'*12100)

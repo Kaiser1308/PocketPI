@@ -9,6 +9,11 @@ BẢNG >> send {"msg":"fail","fresh":false}
 TAP TALK
 BẢNG >> ready {}
 BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"chào","auto":""}}
+BẢNG >> send {"msg":"retry","fresh":false}
+THÔNG BÁO [22 | Pi làm xong | Xong | khóa: null]
+TAP TALK
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"chào","auto":""}}
 BẢNG >> send {"msg":"work","fresh":false}
 ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
 ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
@@ -22,6 +27,13 @@ ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "
 KEY KEY-1234
 IN {"type":"get_state","id":"check"}
 IN {"id":"run","type":"prompt","message":"fail"}
+IN {"type":"get_session_stats","id":"final-stats"}
+EOF
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"retry"}
 IN {"type":"get_session_stats","id":"final-stats"}
 EOF
 ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
