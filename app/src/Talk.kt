@@ -17,6 +17,7 @@ class Talk:Activity(){
  private var ready=false
  private var asking=false
  private var auto:String?=null
+ private var blurListener:java.util.function.Consumer<Boolean>?=null
  val voice by lazy{Voice(core,{if(it.optString("event")=="listen")runOnUiThread{web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)};emit("voice",it)},{shown},true){askMic()}}
  private fun mic()=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
  // Xin quyền lúc mở bảng, không phải lúc nhấn: hộp hỏi quyền cắt ngang ngón tay đang giữ.
@@ -63,26 +64,53 @@ class Talk:Activity(){
   if(c.ui?.ready==true)c.history()
   finish()
  }
+ private fun applyBlur(on:Boolean){
+  if(android.os.Build.VERSION.SDK_INT<31)return
+  if(on)window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+  else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+  window.attributes=window.attributes.apply{blurBehindRadius=if(on)70 else 0}
+ }
  private fun wanted()=Quick.take(true)?.takeIf{it!=Quick.TALK}
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
+  // Tắt hiệu ứng mở/đóng mặc định của cửa sổ trống; talk.css tự hiện nền và quả cầu đồng bộ.
+  if(android.os.Build.VERSION.SDK_INT>=34){
+   overrideActivityTransition(OVERRIDE_TRANSITION_OPEN,0,0)
+   overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE,0,0)
+  }else @Suppress("DEPRECATION") overridePendingTransition(0,0)
+  window.statusBarColor=0;window.navigationBarColor=0
   if(b==null)auto=wanted()
   core.talk=this;core.ui?.dropVoice()
   web=WebView(this)
   web.setBackgroundColor(0)
+  web.overScrollMode=android.view.View.OVER_SCROLL_NEVER
+  web.isVerticalScrollBarEnabled=false;web.isHorizontalScrollBarEnabled=false
   web.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=false;allowContentAccess=false;blockNetworkLoads=true}
   web.webViewClient=object:WebViewClient(){
    override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=true
   }
   web.addJavascriptInterface(Bridge(),"Native")
-  // Làm mờ app phía sau nếu máy hỗ trợ; không thì đã có nền tối trong talk.css.
-  if(android.os.Build.VERSION.SDK_INT>=31){window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);window.attributes=window.attributes.apply{blurBehindRadius=70}}
+  // Làm mờ app phía sau khi hệ thống cho phép blur; tắt tự động nếu máy tắt cross-window blur (tiết kiệm pin).
+  if(android.os.Build.VERSION.SDK_INT>=31){
+   applyBlur(windowManager.isCrossWindowBlurEnabled)
+   val l=java.util.function.Consumer<Boolean>{on->runOnUiThread{if(!isDestroyed)applyBlur(on)}}
+   blurListener=l;windowManager.addCrossWindowBlurEnabledListener(l)
+  }
   setContentView(web);web.loadUrl("file:///android_asset/ui/talk.html")
+ }
+ override fun finish(){
+  super.finish()
+  if(android.os.Build.VERSION.SDK_INT<34)@Suppress("DEPRECATION") overridePendingTransition(0,0)
  }
  override fun onNewIntent(i:Intent?){super.onNewIntent(i);auto=wanted();if(!voice.active)state()}
  override fun onStart(){super.onStart();shown=true}
- override fun onResume(){super.onResume();if(ready&&!asking&&!voice.active)state()}
+ override fun onResume(){super.onResume();web.onResume();if(ready&&!asking&&!voice.active)state()}
  // Rời bảng lúc đang nói hoặc đang đếm ngược là bỏ, không gửi.
- override fun onStop(){shown=false;voice.cancel();if(!asking)finish();super.onStop()}
- override fun onDestroy(){ready=false;voice.cancel();if(core.talk===this)core.talk=null;web.destroy();super.onDestroy()}
+ override fun onStop(){shown=false;voice.cancel();web.onPause();if(!asking)finish();super.onStop()}
+ override fun onDestroy(){
+  ready=false;voice.cancel()
+  if(android.os.Build.VERSION.SDK_INT>=31)blurListener?.let{runCatching{windowManager.removeCrossWindowBlurEnabledListener(it)}}
+  blurListener=null
+  if(core.talk===this)core.talk=null;web.destroy();super.onDestroy()
+ }
 }

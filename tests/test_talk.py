@@ -84,5 +84,58 @@ with sync_playwright() as w:
   assert spot('line')['y']+spot('line')['height']<=spot('orb')['y']+4,size
   assert r['y']>=0 and spot('text')['y']>=0 and p.evaluate('left')>=6,size
   p.screenshot(path=f'/tmp/talk-long-{size[0]}.png');p.click('#undo')
+ # Chuyển động theo thời gian: cùng khoảng thời gian thì 60 Hz, 120 Hz và đổi nhịp giữa chừng gần như nhau;
+ # rớt khung không vọt; không nhân đôi rAF; đứng yên thì hạ nhịp vẽ xuống ~30 fps rồi tăng ngay khi chạm.
+ def sim(schedule,reduced=False):
+  q=b.new_page(viewport=dict(width=360,height=720))
+  q.on('pageerror',lambda x:bad.append(str(x)))
+  if reduced:q.emulate_media(reduced_motion='reduce')
+  q.add_init_script("""
+   window.calls=[];window.Native={post(s){calls.push(JSON.parse(s))},voiceData(){return ""}};
+   let __t=1000,__nid=1,__q=new Map();
+   performance.now=()=>__t;
+   window.requestAnimationFrame=cb=>{const id=__nid++;__q.set(id,cb);return id};
+   window.cancelAnimationFrame=id=>{__q.delete(id)};
+   window.__qlen=()=>__q.size;
+   window.__step=dt=>{__t+=dt;const cur=[...__q.values()];__q.clear();for(const cb of cur)cb(__t);return cur.length};
+  """)
+  q.goto(pathlib.Path('app/assets/ui/talk.html').resolve().as_uri())
+  q.evaluate('receive({type:"state",v:{busy:false,has:true,installed:true,mic:true,notify:true,title:"",auto:""}})')
+  for _ in range(4):q.evaluate('__step(16.6667)')
+  # Đo nhịp vẽ khi đứng yên ở màn 120 Hz (chỉ vẽ ~30 fps)
+  d0=q.evaluate('glow._draws||0')
+  for _ in range(120):q.evaluate('__step(1000/120)')
+  idle_draws=q.evaluate('glow._draws||0')-d0
+  # Bắt đầu chuyển động: tăng nhịp ngay và chạy đúng theo thời gian
+  d1=q.evaluate('glow._draws||0')
+  q.evaluate('aim(1,50,-40);glow.heat=1;glow.level=1;glow.stir=1')
+  hist=[]
+  for dt_ms in schedule:
+   ran=q.evaluate('dt=>__step(dt)',dt_ms)
+   hist.append(q.evaluate('({p:at.p,x:at.x,y:at.y,lv:glow._now?glow._now.level:null,ht:glow._now?glow._now.heat:null,ran:'+str(ran)+',q:__qlen()})'))
+  active_draws=q.evaluate('glow._draws||0')-d1
+  # visibilitychange lặp nhiều lần không được tạo thêm vòng rAF
+  q.evaluate('for(let i=0;i<5;i++)document.dispatchEvent(new Event("visibilitychange"))')
+  vis_q=q.evaluate('__qlen()')
+  q.close()
+  return hist,vis_q,idle_draws,active_draws
+ h60,v60,idle60,act60=sim([1000/60]*12)
+ h120,v120,idle120,act120=sim([1000/120]*24)
+ hmix,_,_,_=sim([1000/60]*6+[1000/120]*12) # đổi nhịp 60 -> 120 Hz giữa chừng, cùng 200 ms
+ hdrop,_,_,_=sim([150,150])
+ hcalm,_,_,_=sim([1000/60]*80,reduced=True)
+ for other in (h120,hmix):
+  assert abs(h60[-1]['p']-other[-1]['p'])<0.015,(h60[-1],other[-1])
+  assert abs(h60[-1]['x']-other[-1]['x'])<0.6,(h60[-1],other[-1])
+  assert abs(h60[-1]['y']-other[-1]['y'])<0.6,(h60[-1],other[-1])
+ if h60[-1]['lv'] is not None:
+  for other in (h120,hmix):
+   assert abs(h60[-1]['lv']-other[-1]['lv'])<0.025,(h60[-1],other[-1])
+   assert abs(h60[-1]['ht']-other[-1]['ht'])<0.025,(h60[-1],other[-1])
+  assert 20<=idle120<=36,('Lúc đứng yên ở 120 Hz phải hạ nhịp vẽ ~30 fps',idle120)
+  assert act120==24,('Khi chạm/nghe phải vẽ đủ mọi khung 120 Hz',act120)
+  assert hcalm[-1]['q']==0,('Giảm chuyển động phải tự nghỉ',hcalm[-1])
+ assert 0<=max(x['p'] for x in hdrop)<=1.08,('Rớt khung không được vọt',hdrop)
+ assert v60<=2 and v120<=2,('visibilitychange nhân đôi vòng lặp rAF',v60,v120)
  assert not bad,bad
  print('Talk panel OK')
