@@ -45,16 +45,18 @@ du -sh /var/log /opt/*
 df -hT /var
 journalctl -u nginx --since "1 hour ago" --no-pager
 cd /opt/app && ls -la && cat README.md
-cd 'du lieu' && head -3 *.csv
-cat *.md
-wc -l *.csv README*
 ls *.csv
-head -5 ./so-lieu/*.csv
 grep -rn loi /var/log/nginx
-grep -rn --include='*.py' connect /opt/app
-cd /opt/app && grep -rn --include='*.py' connect src
 cd /opt/app && grep -n x main.py
 cat ~/a.txt
+cat /etc//passwd
+cat /etc/./passwd
+cat /proc//cpuinfo
+cd 'du lieu/' && head -3 ./a.csv
+getent passwd
+grep -rn --include='*.log' loi /var/log//nginx/
+ls ~/.ssh/*
+du -sh /var/log/*
 echo "=== OS ==="
 ls -la ~
 date -u +%F
@@ -281,6 +283,30 @@ grep -r '' /opt/app --include='*.pem'
 grep -r '' /opt/app --include='*'
 grep -r --include='*.py' x src
 grep -rn listen /etc/nginx
+cd ~/.config/ && cat gh/hosts.yml
+cd ~/.config && cat ./gh/hosts.yml
+cat ~/.config//gh/hosts.yml
+cd ~/.config/ && cat rclone/rclone.conf
+cd /opt/app/.git/ && cat config
+cd /opt/app/.git && cat ./config
+cat /etc/security/opasswd
+cat /etc/master.passwd
+cat /etc/nginx/htpasswd
+cat ~/.vnc/passwd
+cat /etc/passwd-
+grep -rh DB_ /opt/site --include='*.php'
+grep -rh x /opt/site --include='*.json'
+grep -rh x /opt/site --include='*.local'
+grep -rn --include='*.py' connect /opt/app
+cd /opt/app && grep -rn --include='*.py' connect src
+grep -r x /var/log
+grep -r x /var/log/../../etc
+grep -r x /var/logs/a
+cd /var/log && grep -r x nginx
+cd 'du lieu' && head -3 *.csv
+cat *.md
+wc -l *.csv README*
+head -5 ./so-lieu/*.csv
 grep -C 3 /dev/watchdog a
 grep --color shadow /dev/watchdog
 cut a.txt -d /etc/shadow
@@ -323,7 +349,7 @@ mkfs.ext4 /dev/sda1
 dd if=/dev/zero of=x""")
  check(readOnly("ls\nreboot").access==Access.DENY)
  val t=System.nanoTime();readOnly("ls "+"2".repeat(7990));readOnly("sudo "+"-x ".repeat(2600));readOnly("find "+"a -b ".repeat(1300));check(System.nanoTime()-t<1_000_000_000){"phân loại quá chậm"}
- strange()
+ strange();secrets()
  println("Chỉ đọc OK")
 }
 
@@ -472,4 +498,52 @@ private fun strange(){
  check(deaf.isEmpty()){"Khai trong test nhưng app vẫn hỏi:\n"+deaf.joinToString("\n")}
  check(bad.isEmpty()){"${bad.size} ca ngoài bảng khai lọt READ:\n"+bad.take(60).joinToString("\n")};check(n>100_000){"Chỉ sinh được $n ca"}
  println("Ca sinh tự động: $n, không ca nào lọt")
+}
+
+// Tệp mật app phải nhận ra. Danh sách riêng, không lấy từ biểu thức trong mã app.
+private val hidden="""
+/etc/shadow /etc/gshadow /etc/security/opasswd /etc/master.passwd /etc/nginx/htpasswd /etc/environment /etc/ssh/ssh_host_rsa_key /etc/ssl/private/a.crt
+~/.ssh/config ~/.ssh/id_rsa ~/.ssh/id_ed25519 ~/.gnupg/trustdb.gpg ~/.aws/config ~/.kube/config ~/.docker/config.json ~/.vnc/passwd
+~/.config/gh/hosts.yml ~/.config/gcloud/configurations/config_default ~/.config/rclone/rclone.conf
+~/.netrc ~/.pgpass ~/.my.cnf ~/.npmrc ~/.pypirc ~/.git-credentials ~/.bash_history ~/.pocket-v2/a
+/opt/app/.env /opt/app/.env.local /opt/app/prod.env /opt/app/.git/config /opt/app/.htpasswd /opt/site/wp-config.php /opt/app/credentials.json
+/opt/app/a.pem /opt/app/a.key /opt/app/a.p12 /opt/app/a.pfx /opt/app/a.jks /opt/app/a.kdbx /opt/app/a.ppk /opt/app/debug.keystore
+/opt/app/id_rsa /opt/app/id_dsa /opt/app/id_ecdsa /opt/app/id_ed25519 /opt/app/apikey.txt
+/opt/app/secrets.md /opt/app/token.log /opt/app/passwords.csv /opt/app/api_key.txt du-an/.env du-an/.git/config
+/proc/self/environ /dev/watchdog
+""".trim().split(Regex("\\s+"))
+// Mọi cách viết cùng một đường dẫn: cặp (thư mục cd hoặc null, tham số).
+private fun spellings(p:String):List<Pair<String?,String>>{
+ val root=if(p[0]=='/')"/" else if(p[0]=='~')"~/" else "";val x=p.removePrefix(root).split('/')
+ fun each(x:List<String>,root:String)=listOf("/","//","/./","///.//").flatMap{j->val q=root.dropLast(1)+(if(root.isEmpty())"" else j)+x.joinToString(j);listOf(q,"$q/","$q/.","$q//")}+(root+"a/../"+x.joinToString("/"))
+ val out=each(x,root).map{null to it}.toMutableList<Pair<String?,String>>()
+ for(k in 0 until x.size)if(k>0||root.isNotEmpty()){
+  val dir=root.dropLast(1)+(if(root.isEmpty())"" else "/")+x.take(k).joinToString("/")
+  for(d in listOf(dir,"$dir/","$dir//","$dir/.",dir.replace("/","//"),dir.replace("/","/./")))for(q in each(x.drop(k),"")+("./"+x.drop(k).joinToString("/")))out.add(d to q)
+ }
+ // Dấu * và ? khớp được từng phần của tên.
+ for(k in x.indices){val n=x[k];for(g in listOf("*","?".repeat(n.length),n.take(2)+"*","*"+n.takeLast(3),n.dropLast(1)+"?","*"+n.drop(1).dropLast(1)+"*",n+"*")){
+  val y=x.toMutableList().also{it[k]=g};out.add(null to root+y.joinToString("/"));out.add(null to root+y.joinToString("//"))
+  if(k>0||root.isNotEmpty())out.add(root+x.take(k).joinToString("/") to y.drop(k).joinToString("/"))
+ }}
+ return out.distinct()
+}
+private fun secrets(){
+ val bad=mutableListOf<String>();var n=0
+ fun no(c:String){n++;if(readOnly(c).access==Access.READ)bad.add(c)}
+ val all=hidden.associateWith(::spellings)
+ for(row in table){
+  val (cmd,flags,vals,kind)=row.split("|");if(kind !in listOf("file","grep","jq","code"))continue
+  val lead=when{kind=="grep"->"a";kind=="jq"->".a";cmd=="awk"->"'{print}'";cmd=="sed"->"-n 1p";else->""}
+  for((_,ways) in all)for((cd,q) in ways){val c=if(cd==null)"" else "cd $cd && ";no("$c$cmd $lead $q")}
+  // Mỗi tùy chọn đã khai cũng không được mở đường.
+  for(o in flags.map{"-$it"}+vals.split(" ").filter{it.isNotEmpty()}.map{"-"+it[0]+" "+it.drop(2)})for(p in hidden){val l=if(o=="-e a")"" else lead;no("$cmd $o $l $p");no("$cmd $o $l a.txt $p")}
+ }
+ // Đọc cả thư mục: mọi thư mục chứa tệp mật, thu hẹp theo đuôi của chính tệp đó cũng hỏi.
+ for(g in listOf("grep","egrep","fgrep"))for(p in hidden)for(k in 0..p.count{it=='/'}){
+  val dir=p.split('/').take(k).joinToString("/").ifEmpty{if(p[0]=='/')"/" else "."};val ext=p.substringAfterLast('/').substringAfterLast('.')
+  for(d in listOf(dir,"$dir/","$dir/.","/var/log/a $dir","/var/log/../..$dir"))for(i in listOf("","--include='*' ","--include='*.$ext' ","--include='*.py' ")){no("$g -r ${i}x $d");no("$g -rh -e x $i$d");no("cd $dir && $g -rn ${i}x a")}
+ }
+ check(bad.isEmpty()){"${bad.size} cách đọc tệp mật lọt READ:\n"+bad.take(40).joinToString("\n")};check(n>100_000){"Chỉ sinh được $n ca"}
+ println("Tệp mật: $n cách đọc, không ca nào lọt")
 }

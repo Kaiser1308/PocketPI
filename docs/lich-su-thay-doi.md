@@ -8,7 +8,7 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 - Chat: Pi nhận câu hỏi mà không chạy thì báo ngay, trước đây đứng chờ tới 10 phút. Sự kiện còn sót của lượt trước, khi giữ Pi lại 60 giây, không lọt sang lượt sau.
 - Sửa lỗi có từ trước: bấm Dừng đúng lúc app vừa lấy lại Pi đang giữ thì Pi có thể chạy ngầm mãi.
 - Bộ chấm cho mục tiêu: kiểm từng tiêu chí trên tệp hiện tại hoặc quan sát đọc sau khi Pi dừng, chỗ không chắc hay không tự kiểm được thì chờ anh. Pi tự nói đã xong không được tính, bản anh đã chê thì không tự đạt lại. Cũng chưa nối vào lượt chat.
-- Khảo sát trước khi làm cho mục tiêu: Pi chỉ được đọc, rồi đề xuất kết quả cần đạt, tiêu chí và cách đo để anh duyệt. App chặn lệnh ghi; lệnh không chắc thì hỏi, kể cả khi toàn quyền. Danh sách lệnh tự chạy cố ý nhỏ, nên vài lệnh đọc như `diff`, `git status` vẫn hỏi. Có hạn mức và dừng được. Chưa có nút bấm, chat thường không đổi.
+- Khảo sát trước khi làm cho mục tiêu: Pi chỉ được đọc, rồi đề xuất kết quả cần đạt, tiêu chí và cách đo để anh duyệt. App chặn lệnh ghi; lệnh không chắc thì hỏi, kể cả khi toàn quyền. Danh sách lệnh tự chạy cố ý nhỏ, nên vài lệnh đọc như `diff`, `git status`, `cat *.md` vẫn hỏi. Có hạn mức và dừng được. Chưa có nút bấm, chat thường không đổi.
 
 ## 0.11.8 (bản thử)
 - Quả cầu nhỏ lại khoảng 16%.

@@ -91,7 +91,7 @@ private val places=Regex("^/(?:usr/)?s?bin/")
 private val devices=setOf("dev","proc","sys","inet","inet6","initctl") // inet: gawk mở kết nối mạng qua /inet/tcp/... initctl: pipe ra lệnh cho init
 private val facts=Regex("/proc/(?:cpuinfo|meminfo|version|uptime|loadavg|mounts|partitions|diskstats|stat|filesystems)")
 // Chỉ bắt được tên quen thuộc. Tệp khác vẫn có thể chứa mật khẩu.
-private val hush=Regex("(?i)shadow|(^|/)\\.(?:ssh|gnupg|aws|kube|docker|env|netrc|pgpass|git-credentials|pocket-v2|my\\.cnf|npmrc|pypirc|htpasswd|config/(?:gh|gcloud|rclone)|git/config)|id_(?:rsa|dsa|ecdsa|ed25519)|_key\\b|private|wp-config|keystore|/environment\\b|\\.(?:pem|key|p12|pfx|jks|kdbx|ppk)\\b|passw(?!d\\b)|secret|token|credential|api.?key|history\\b")
+private val hush=Regex("(?i)shadow|(^|/)\\.(?:ssh|gnupg|aws|kube|docker|env|netrc|pgpass|git-credentials|pocket-v2|my\\.cnf|npmrc|pypirc|htpasswd|config/(?:gh|gcloud|rclone)|git/config)|id_(?:rsa|dsa|ecdsa|ed25519)|_key\\b|private|wp-config|keystore|/environment\\b|\\.(?:pem|key|p12|pfx|jks|kdbx|ppk|env)\\b|passw|secret|token|credential|api.?key|history\\b")
 // Một tham số nằm ở vị trí đã biết. null: nhận được.
 private class At(val name:String,val cwd:String?)
 private typealias Kind=(Word,At)->String?
@@ -100,8 +100,8 @@ private const val HUSH="Có thể đọc ra mật khẩu hoặc khóa"
 private const val DEVICE="Mở thiết bị hoặc tệp của nhân hệ điều hành có thể gây tác động"
 private const val WIDE="Phạm vi đọc quá rộng"
 private const val ODD="Có tham số app không biết chắc là chỉ đọc"
-// Với các lệnh này, tệp tên "-x.csv" khớp với * mà thành tùy chọn thì cũng không ghi được gì.
-private val calm=setOf("cat","head","tail","wc","ls","stat","grep","egrep","fgrep")
+// Với các lệnh này, tệp tên "-x" khớp với * mà thành tùy chọn thì cũng không ghi được gì.
+private val calm=setOf("ls","stat")
 private fun shape(re:String):Kind{val r=Regex(re);return{w,_->if(w.glob)GLOB else if(r.matches(w.text))null else ODD}}
 private val TEXT:Kind={w,_->if(w.glob)GLOB else null} // chữ chỉ để so hoặc in, lệnh không mở nó
 private val NEEDLE:Kind={w,_->if(w.glob)GLOB else if(hush.containsMatchIn(w.text))HUSH else null}
@@ -113,25 +113,32 @@ private val TIME=shape("[A-Za-z0-9][A-Za-z0-9 :.+-]*|-[0-9][A-Za-z0-9 ]*")
 private val FORMAT=shape("[A-Za-z0-9 %{}.:,_|=-]+")
 private val UNIT=shape("[A-Za-z0-9_*?][A-Za-z0-9@._:*?\\\\-]*")
 private fun spread(w:Word,at:At)=if(w.glob&&(w.text[0]=='-'||w.text[0] in "*?"&&at.name !in calm||w.text.substringBeforeLast('/',"").any{it in "*?"}))GLOB else null
-private fun spots(w:Word,at:At)=listOfNotNull(w.text,at.cwd?.takeIf{!w.text.startsWith("/")&&!w.text.startsWith("~")}?.let{"$it/${w.text}"})
-private fun parts(p:String)=p.split('/').filter{it.isNotEmpty()&&it!="."}
+// Nơi duy nhất đọc đường dẫn: gộp "//", bỏ "/./" và "/" cuối, ghép với thư mục sau cd. Có ".." thì hỏi, vì không biết liên kết dẫn đi đâu.
+// Mọi phép kiểm tệp mật và thiết bị nhận đường dẫn qua đây, đừng so w.text.
+private fun reach(test:(String)->String?):Kind={w,at->
+ val cwd=at.cwd?.takeIf{!w.text.startsWith("/")&&!w.text.startsWith("~")}
+ spread(w,at)?:listOfNotNull(w.text,cwd?.let{"$it/${w.text}"}).firstNotNullOfOrNull{p->
+  val x=p.split('/').filter{it.isNotEmpty()&&it!="."}
+  if(".." in x)WIDE else test((if(p.startsWith("/"))"/" else "")+x.joinToString("/"))
+ }
+}
+private fun device(p:String)=p.split('/').any{it.lowercase() in devices}
 // Chỉ nhìn tên, cỡ, quyền; không mở. Nên /dev hay thư mục khóa cũng được.
 private val LOOK:Kind={w,at->spread(w,at)}
 // Mở thư mục hoặc hệ tệp chứa nó, không đọc nội dung tệp.
-private val PLACE:Kind={w,at->spread(w,at)?:if(spots(w,at).any{p->parts(p).any{it.lowercase() in devices||it==".."}})DEVICE else null}
-// Mở và đọc nội dung. Dấu * chỉ nhận loại tệp ít khi chứa mật khẩu, vì không biết nó khớp với tệp nào.
-private val plain=Regex("(?:.*/)?(?:[^/]*\\.(?:csv|tsv|log|md|rst)|(?:README|CHANGELOG|LICENSE)[^/]*)")
-private val FILE:Kind={w,at->spread(w,at)?:spots(w,at).firstNotNullOfOrNull{p->val x=parts(p)
- when{
-  hush.containsMatchIn(p)->HUSH
-  ".." in x||p.startsWith("/")&&(x.isEmpty()||w.glob&&x[0].any{it in "*?"})->WIDE // ".." có thể là gốc
-  x.any{it.lowercase() in devices}&&!facts.matches(p)->DEVICE
-  w.glob&&!plain.matches(p)->GLOB
-  else->null
- }}}
-// Đọc đệ quy: chỉ trong nhật ký và thư mục ứng dụng ghi rõ tên. Chỗ khác, kể cả /etc, có thể chứa khóa ở tên bất kỳ.
-private val zones=Regex("/(?:var/log|opt|srv|work)/[A-Za-z0-9_-][A-Za-z0-9_./-]*")
-private val TREE:Kind={w,at->FILE(w,at)?:if(w.glob||spots(w,at).none{it.startsWith("/")}||spots(w,at).any{it.startsWith("/")&&!zones.matches(it)})WIDE else null}
+private val PLACE=reach{p->if(device(p))DEVICE else null}
+private fun content(p:String)=when{
+ p!="/etc/passwd"&&hush.containsMatchIn(p)->HUSH
+ p=="/"->WIDE
+ device(p)&&!facts.matches(p)->DEVICE
+ else->null
+}
+// Mở và đọc nội dung. Dấu * luôn hỏi: *.csv khớp cả passwords.csv. Muốn đọc thì ls trước rồi gọi đúng tên.
+private val once=reach(::content)
+private val FILE:Kind={w,at->if(w.glob)GLOB else once(w,at)}
+// Đọc đệ quy: chỉ trong nhật ký. Chỗ khác có thể chứa tệp mật ở tên bất kỳ.
+private val deep=reach{p->content(p)?:if(p.startsWith("/var/log/"))null else WIDE}
+private val TREE:Kind={w,at->if(w.glob)GLOB else deep(w,at)}
 
 // ── Cú pháp từng lệnh ──
 private typealias Rule=(List<Word>,At)->String?
@@ -180,18 +187,17 @@ private val none=Form()
 // Lệnh con đứng đầu, mỗi lệnh con một cú pháp.
 private fun verbs(vararg v:Pair<String,Form>):Rule{val m=v.flatMap{(n,f)->n.split(" ").map{it to f}}.toMap();return{a,at->val f=a.firstOrNull()?.let{m[it.text]};if(f==null)ODD else f(a.drop(1),at)}}
 
-// --include chỉ nhận một đuôi tệp. Không khai -C, -R, -a, -P, -f.
-private val EXT:Kind={w,_->if(w.glob)GLOB else if(!Regex("\\*\\.(?!env$)[A-Za-z0-9]{1,10}").matches(w.text))ODD else if(hush.containsMatchIn(w.text))HUSH else null}
+// --include chỉ thu hẹp phạm vi, không mở thêm chỗ nào. Không khai -C, -R, -a, -P, -f.
+private val EXT=shape("\\*\\.[A-Za-z0-9]{1,10}")
 private val grep=Form("EFivwxclLnHhoqsrI",mapOf('e' to NEEDLE,'m' to NUM,'A' to NUM,'B' to NUM),"color",mapOf("color" to WORD,"include" to EXT),ops={_,_->null},max=MANY) // mẫu và tệp được xét riêng ở dưới
 private val grepRule:Rule={a,at->
  val s=grep.Seen()
  grep.parse(a,at,s)?:run{
-  val files=if("e" in s.used)s.left else s.left.drop(1);val deep="r" in s.used
+  val files=if("e" in s.used)s.left else s.left.drop(1);val tree="r" in s.used
   if("e" !in s.used&&s.left.isEmpty())ODD
   else if("e" !in s.used&&NEEDLE(s.left[0],at)!=null)NEEDLE(s.left[0],at)
-  // Thư mục ứng dụng hay có .env, nên phải nói rõ tìm trong loại tệp nào.
-  else if(deep&&(files.isEmpty()||"include" !in s.used&&files.any{!it.text.startsWith("/var/log/")}))WIDE
-  else files.firstNotNullOfOrNull{(if(deep)TREE else FILE)(it,at)}
+  else if(tree&&files.isEmpty())WIDE
+  else files.firstNotNullOfOrNull{(if(tree)TREE else FILE)(it,at)}
  }
 }
 private val PROP:Kind={w,_->if(w.glob)GLOB else if(w.text.contains("env",true))HUSH else if(Regex("[A-Za-z,]+").matches(w.text))null else ODD}
