@@ -34,9 +34,11 @@ for name,expected in zip(['pocket','p1230000000000','pocket'],[1,1,2]):
   if e['type']=='extension_ui_request':
    asked=True;print(json.dumps(dict(type='extension_ui_response',id=e['id'],confirmed=True)),file=p.stdin,flush=True)
   if e['type']=='message_end' and 'PocketPi tool OK' in line:ok=True
+  # API giả không trả usage: Pi báo 0 chứ không bỏ trống, app phải hiểu là chưa biết.
+  if e['type']=='message_end' and e['message']['role']=='assistant':assert e['message']['usage']['totalTokens']==0
   if e['type']=='agent_settled':
    print('{"type":"get_session_stats","id":"stats"}',file=p.stdin,flush=True)
-  if e.get('id')=='stats':assert e['data']['userMessages']==expected and e['data']['contextUsage']['tokens']>0;break
+  if e.get('id')=='stats':assert e['data']['userMessages']==expected and e['data']['contextUsage']['tokens']>0 and e['data']['tokens']['total']==0;break
  assert accepted
  p.stdin.close();assert p.wait(8)==0 and ok and (asked or expected==2)
  print(name,'OK')

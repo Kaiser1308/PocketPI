@@ -20,15 +20,16 @@ if mode=='update':
 print('POCKET_GATE_READY',file=sys.stderr,flush=True)
 if mode=='test':
  print('12.0',flush=True);open(home+'/work/PocketPi-demo.xlsx','w').write('x')
+elif os.path.exists(home+'/../dies-early'):time.sleep(.3);sys.exit(1)
 else:log.write('KEY '+sys.stdin.readline())
 def read():
  l=sys.stdin.readline()
  if not l:log.write('EOF\n');sys.exit()
  log.write('IN '+l);return json.loads(l)
 total=0;stale=False;stats=''
-def end(text,**m):
- global total;total+=12
- out(type='message_end',message=dict(role='assistant',timestamp=1700000000000,content=[dict(type='thinking',thinking='nghĩ'),dict(type='thinking',thinking='giấu',redacted=True),dict(type='text',text=text)],usage=dict(totalTokens=12,cost=dict(total=.01)),**m))
+def end(text,n=12,**m):
+ global total;total+=n
+ out(type='message_end',message=dict(role='assistant',timestamp=1700000000000,content=[dict(type='thinking',thinking='nghĩ'),dict(type='thinking',thinking='giấu',redacted=True),dict(type='text',text=text)],usage=dict(totalTokens=n,cost=dict(total=.01)),**m))
 while True:
  m=read()
  if m['type']=='get_state':
@@ -48,7 +49,16 @@ while True:
   if t=='handled':continue
   if t=='idle':out(type='agent_settled');continue
   if stale:out(type='agent_settled',aborted=True);stale=False
+  if t=='slow':
+   # Câu trả lời thống kê cho agent_settled sót lại tới sau agent_settled thật.
+   out(type='agent_settled');out(type='agent_start');a=read();old=total;end('Xong',stopReason='stop');out(type='agent_settled');b=read()
+   for r,n in((a,old),(b,total)):out(type='response',id=r['id'],success=True,data=dict(tokens=dict(total=n)))
+   continue
   out(type='agent_start')
+  if t in('blind','half'):
+   # API không trả usage: Pi ghi 0.
+   if t=='half':end('một',stopReason='toolUse')
+   end('Xong',0,stopReason='stop');out(type='agent_settled');continue
   if t=='aborted':end('dở',stopReason='aborted');out(type='agent_settled',aborted=True);continue
   if t=='lost':end('dở',stopReason='stop');out(type='agent_end',willRetry=False);sys.exit(0)
   if t=='twice':end('Xong',stopReason='stop');out(type='agent_settled');out(type='agent_settled');continue

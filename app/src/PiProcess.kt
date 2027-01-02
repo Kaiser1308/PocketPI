@@ -189,7 +189,8 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
  val warm=synchronized(this){
   val old=idle
   if(old!=null&&old.id==sid&&old.p.isAlive&&!test){
-   idle=null;idleTimer.removeCallbacksAndMessages(null);old
+   // Gán proc ngay trong khóa: lấy khỏi idle mà chưa vào proc thì stopRun và tidy không thấy tiến trình này.
+   idle=null;idleTimer.removeCallbacksAndMessages(null);proc=old.p;old
   }else{retire();null}
  }
  awaitRetired()
@@ -198,7 +199,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
- val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else 600000L)&&p===proc){say("Hết thời gian chờ.");run?.late=true;kill(p)}}catch(_:InterruptedException){}}
+ val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else if(run!=null)goalRuns.runLimit else 600000L)&&p===proc){say("Hết thời gian chờ.");run?.late=true;kill(p)}}catch(_:InterruptedException){}}
  if(update){
   state("Đang tải và kiểm tra Pi…")
   var ver=""
@@ -208,12 +209,14 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
  }
  val w=warm?.w?:p.outputStream.bufferedWriter()
  var eof=false
- fun command(o:JSONObject){try{w.write(o.toString()+"\n");w.flush()}catch(e:IOException){eof=true;throw e}}
+ fun line(s:String){try{w.write(s+"\n");w.flush()}catch(e:IOException){eof=true;throw e}}
+ fun command(o:JSONObject)=line(o.toString())
  var done=false;var failed=false
  // Tiến trình ấm có thể còn sự kiện của lượt trước trong ống. accepted: Pi đã nhận prompt của lượt này.
  // active: đã thấy Pi làm việc. early: lần hỏi thống kê gần nhất là do một agent_settled tới trước khi Pi làm gì.
  var accepted=false;var active=false;var asked=false;var early=false;var asks=0;var idleRun=false;var aborted=false
- var tokens:Long?=null;var watch:Thread?=null
+ // blind: có câu trả lời mà API không cho biết usage. Pi cộng nó là 0, nên tổng không còn đúng.
+ var tokens:Long?=null;var blind=false;var watch:Thread?=null
  fun tag(s:String)=if(run==null)s else s+":"+run.id
  fun statsId()=tag("final-stats")+if(run==null)"" else ":$asks"
  fun total(o:JSONObject)=o.optJSONObject("data")?.optJSONObject("tokens")?.let{if(it.has("total"))it.optLong("total") else null}
@@ -226,7 +229,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
   else->Outcome.ERROR
  }}
  try{
-  if(!test&&warm==null){w.write(key+"\n");w.flush()}
+  if(!test&&warm==null)line(key)
   command(JSONObject().put("type","get_state").put("id",tag("check")))
   val reader=warm?.r?:p.inputStream.bufferedReader()
   val partial=StringBuilder()
@@ -275,7 +278,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       }
       context=o.optJSONObject("data")?.optJSONObject("contextUsage")
       val end=total(o);val from=tokens
-      run?.tokens=if(end==null||from==null||end<from)null else end-from
+      run?.tokens=if(blind||end==null||from==null||end<=from)null else end-from
       done=true
       break
      }
@@ -305,6 +308,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       emit("answer",obj("text" to text,"thought" to thinking(a),"usage" to m.optJSONObject("usage")))
       // Pi tự thử lại khi mạng chập chờn, nên chỉ câu trả lời cuối mới quyết định lượt này hỏng hay không.
       failed=m.optString("stopReason")=="error"
+      if(!failed&&(m.optJSONObject("usage")?.optLong("totalTokens")?:0)<=0)blind=true
       if(failed){say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
      }
     }

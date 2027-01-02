@@ -28,7 +28,9 @@ class TestGoalRun{
  fun last(r:GoalRef)=core.goals.attempts(r).last()
  fun state(r:GoalRef)=core.goals.get(r)!!.state
  fun answers()=t.trace.filter{it.startsWith("{\"type\":\"answer\"")}
- fun clean(){assertFalse(core.busy);assertNull(core.proc);assertTrue(core.grants.isEmpty());assertTrue(core.links.isEmpty())}
+ // Tiến trình Pi giả còn sống của riêng test này, không tính tiến trình ấm đang giữ.
+ fun left()=ProcessBuilder("pgrep","-f",File(t.app.filesDir,"lib/libproot.so").path).start().inputStream.bufferedReader().readLines().size-(if(core.idle!=null)1 else 0)
+ fun clean(){t.pump{left()==0};assertFalse(core.busy);assertNull(core.proc);assertTrue(core.grants.isEmpty());assertTrue(core.links.isEmpty())}
  fun pass(t:GoalTurn)=Proof("c1",t.goal.version,Verdict.PASS,Judge.CHECK,"/work/a","sha256:1","")
  fun no(f:()->Unit)=assertNotNull("Phải từ chối",runCatching(f).exceptionOrNull())
 
@@ -52,6 +54,12 @@ class TestGoalRun{
   check("handled",Outcome.NOT_STARTED,GoalState.WAITING,null,0)
   check("idle",Outcome.NOT_STARTED,GoalState.WAITING,null,0)
   check("aborted",Outcome.CANCELLED,GoalState.PAUSED,12,0)
+  // API không trả usage, cả lượt hoặc một phần: chưa biết, không phải 0.
+  check("blind",Outcome.SETTLED,GoalState.WAITING,null,1);check("half",Outcome.SETTLED,GoalState.WAITING,null,1)
+  runs.runLimit=1500;check("hang",Outcome.ERROR,GoalState.WAITING,null,0);assertEquals("Hết thời gian chờ",core.goals.list(core.sid).first().reason);runs.runLimit=600000
+  // Pi chết khi app còn đang ghi key. Key dài hơn ống dẫn nên lệnh ghi chắc chắn gãy giữa chừng.
+  val key=core.key;val early=File(t.app.filesDir,"dies-early").apply{writeText("")};core.key="K".repeat(300000)
+  check("sớm",Outcome.LOST,GoalState.WAITING,null,0);core.key=key;early.delete()
   // Hỏng trước khi gọi Pi vẫn đóng lượt.
   File(core.root,"opt/node/bin/node").delete();check("chào",Outcome.ERROR,GoalState.WAITING,null,0)
   // Mỗi lượt một runId, đi vào mọi RPC.
@@ -68,6 +76,7 @@ class TestGoalRun{
   assertEquals("Không được nuốt prompt",listOf("twice","late","chào","retry"),prompts())
   assertFalse("Câu cũ lọt ra",t.trace.any{"CŨ" in it||"lỗi cũ" in it||"phản hồi cũ" in it})
   val old=sent("extension_ui_response").single();assertEquals("cu",old.getString("id"));assertFalse(old.getBoolean("confirmed"));assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog())
+  val e=goal("slow");go(e);assertEquals(Outcome.SETTLED,last(e).outcome);assertEquals(12L,last(e).tokens);seen.removeAt(4)
   // Chat thường dùng lại đúng tiến trình đó, id như cũ, không đụng tới mục tiêu.
   val n=answers().size;val all=core.goals.attempts(c)
   go(goal("late"));t.post("send","msg" to "hỏi thường");assertEquals(n+2,answers().size);assertTrue(answers().last().contains("Xin chào"))
@@ -87,6 +96,14 @@ class TestGoalRun{
   runs.newId=id;assertEquals(listOf("một","hai"),prompts())
   // Dừng khi lượt một đã ghi xong, lượt hai chưa mở: không có lượt hai.
   runs.between={core.stopRun()};r=goal("ba");go(r);assertEquals(listOf(Outcome.SETTLED),core.goals.attempts(r).map{it.outcome});assertEquals(GoalState.PAUSED,state(r));clean();runs.between={}
+  // Dừng đúng khe đã lấy Pi ấm khỏi idle mà chưa gửi gì: awaitRetired nằm giữa khe đó.
+  t.post("send","msg" to "giữ ấm");val warm=core.idle!!.p
+  val gap=object:Process(){
+   override fun isAlive():Boolean{if(core.idle==null&&!core.cancel)core.stopRun();return false}
+   override fun getOutputStream()=null;override fun getInputStream()=null;override fun getErrorStream()=null;override fun waitFor()=0;override fun exitValue()=0;override fun destroy(){}
+  }
+  runs.newId={core.retiring=gap;id()};r=goal("năm");go(r);runs.newId=id
+  assertFalse("năm" in prompts());assertEquals(Outcome.CANCELLED,last(r).outcome);assertEquals(GoalState.PAUSED,state(r));clean();assertFalse(warm.isAlive)
   // Dừng giữa lúc Pi làm việc.
   r=goal("hang");runs.start(r);t.pump{t.trace.any{"\"h\"" in it}};core.stopRun();t.settle()
   assertEquals(Outcome.CANCELLED,last(r).outcome);assertEquals(GoalState.PAUSED,state(r));assertEquals("Anh đã dừng",core.goals.get(r)!!.reason);clean()
@@ -107,6 +124,8 @@ class TestGoalRun{
   runs.reviewer=GoalReviewer{_,_->GoalReview(Checkpoint(GoalState.DONE,"",""))};r=goal("một");go(r);assertEquals(GoalState.WAITING,state(r));assertEquals(Outcome.SETTLED,last(r).outcome)
   runs.reviewer=GoalReviewer{_,_->error("hỏng")};r=goal("một");go(r);assertEquals(GoalState.WAITING,state(r));assertNotNull(last(r).ended)
   runs.reviewer=GoalReviewer{_,_->throw OutOfMemoryError()};r=goal("một");go(r);assertEquals(GoalState.WAITING,state(r));assertNotNull(last(r).ended)
+  // Tiến trình của lượt trước không chịu dừng: không nghiệm thu, không đi tiếp.
+  val sweep=runs.sweep;var asked=0;runs.sweep={sweep();false};runs.reviewer=GoalReviewer{_,_->asked++;more};r=goal("một");go(r);assertEquals(0,asked);assertEquals(GoalState.WAITING,state(r));runs.sweep=sweep
   // Bật tự tiếp tục: ba lượt trong một lần giữ Core, mỗi lượt dọn tiến trình và quyền của lượt trước rồi mới nghiệm thu.
   runs.auto=true;val busy=mutableListOf<String>();val from=t.trace.size;val started=log().count{it.startsWith("ARGS")}
   runs.reviewer=GoalReviewer{x,_->
@@ -120,6 +139,27 @@ class TestGoalRun{
   runs.reviewer=GoalReviewer{x,_->if(x.n==1)GoalReview(Checkpoint(GoalState.READY,"",""),prompt="work") else GoalReview(Checkpoint(GoalState.WAITING,"",""))}
   r=goal("work");runs.start(r);t.dialog(android.content.DialogInterface.BUTTON_NEUTRAL);t.pump{core.goals.attempts(r).size==2&&core.ask!=null};t.dialog(false);t.settle()
   assertEquals(listOf(true,false),sent("extension_ui_response").filter{it.getString("id")=="u1"}.map{it.getBoolean("confirmed")})
+ }
+ // Kho không ghi được lúc đóng lượt: báo lỗi, không đi tiếp, rồi tự ghi lại khi kho lành.
+ @Test fun goalRunUnsaved(){
+  boot();runs.auto=true;val db=core.goals.writableDatabase
+  fun fail()=db.execSQL("CREATE TRIGGER hong BEFORE UPDATE ON attempt BEGIN SELECT RAISE(ABORT,'day'); END")
+  fun heal()=db.execSQL("DROP TRIGGER hong")
+  fun told()=t.trace.count{"Chưa lưu được kết quả lượt" in it&&"notice" in it}
+  fun saved()=t.trace.count{"Đã lưu kết quả" in it}
+  runs.reviewer=GoalReviewer{x,_->GoalReview(Checkpoint(GoalState.DONE,"","đạt"),listOf(pass(x)))}
+  var r=goal("một");val other=goal("khác");fail();go(r)
+  assertEquals(1,told());assertEquals(0,saved());assertEquals(r,runs.unsaved);assertEquals(GoalState.RUNNING,state(r));assertNull(last(r).outcome);clean()
+  no{runs.start(other)};assertFalse(core.busy);assertEquals(listOf("một"),prompts());t.post("send","msg" to "chat vẫn chạy")
+  fun later(s:Long)=org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(s))
+  later(6);Thread.sleep(200);assertEquals(r,runs.unsaved);heal();var n=0;while(runs.unsaved!=null&&n++<50){later(10);Thread.sleep(50)}
+  t.settle();assertEquals(1,saved());assertEquals(GoalState.DONE,state(r));assertEquals(Outcome.SETTLED,last(r).outcome);assertEquals(12L,last(r).tokens);assertEquals(1,core.goals.evidence(r).size)
+  // Đang dừng vẫn phải báo. Lần start kế tự ghi nợ trước rồi mới chạy, không đợi hẹn giờ.
+  runs.reviewer=GoalReviewer{_,_->core.stopRun();GoalReview(Checkpoint(GoalState.READY,"",""),prompt="không được chạy")}
+  r=goal("hai");fail();go(r);assertEquals(2,told());assertEquals(GoalState.RUNNING,state(r));heal()
+  runs.reviewer=null;go(other);assertEquals(GoalState.PAUSED,state(r));assertEquals(Outcome.SETTLED,last(r).outcome);assertEquals(GoalState.WAITING,state(other));assertNull(runs.unsaved)
+  // Nơi khác đã đóng lượt thì bỏ phần nợ, không ghi đè.
+  r=goal("ba");fail();go(r);heal();core.goals.finish(r,last(r).run,RunResult(Outcome.INTERRUPTED,1,null),Checkpoint(GoalState.PAUSED,"",""));assertTrue(runs.flush());assertEquals(Outcome.INTERRUPTED,last(r).outcome);clean()
  }
  @Test fun goalRunOne(){
   boot();val r=goal("hang");val other=goal("khác");val chat=core.turn

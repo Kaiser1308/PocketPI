@@ -46,7 +46,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
-Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`.
+Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`. Lấy tiến trình khỏi `idle` thì gán `proc` ngay trong khóa, để lúc nào Dừng cũng thấy nó.
 
 `marked`, `purify` và `lucide` trong `app/assets/ui/` là thư viện đóng gói sẵn, không sửa tay.
 
@@ -145,8 +145,9 @@ Lưu trữ gọi qua `core.goals`, chạy qua `core.goalRuns`. Chưa có lệnh 
 - **Xong:** chỉ khi mọi tiêu chí bắt buộc có kết quả chấm mới nhất là đạt và còn hiệu lực. Chấm lại mà không còn đạt thì mục tiêu về `READY`.
 - **Bí mật:** chữ anh nhập có key hoặc mật khẩu app đang giữ (từ 6 ký tự) thì bị từ chối; chữ của model và ghi chú lượt thì che rồi cắt còn 500 ký tự. Bộ lọc không nhận ra mật khẩu lạ hay kết quả SSH, nên nơi gọi không được đưa lệnh, log hay kết quả SSH vào.
 - **Chạy:** `goalRuns.start(ref)` mở một `job` duy nhất cho cả mục tiêu, lượt kế là một vòng lặp trong đó. Đừng chạy lượt kế bằng `launch` hay từ callback lúc xong: `job()` xóa `cancel`, nên lệnh Dừng bấm giữa hai lượt sẽ mất. Mỗi lượt: ghi `start(runId)`, chạy `runPi`, dọn tiến trình, SSH và `grants`, nghiệm thu, rồi `finish`. Tiến trình ấm vẫn được dùng lại.
-- **runId** gắn vào id của mọi RPC. Chỉ tính là `SETTLED` khi có `agent_settled` và phản hồi `final-stats` của đúng lượt. Thống kê báo lỗi thì token là chưa biết; quá 30 giây không trả lời thì ngắt Pi và ghi `LOST`. Token của lượt là hiệu trước và sau, vì Pi cộng dồn cả phiên.
+- **runId** gắn vào id của mọi RPC. Chỉ tính là `SETTLED` khi có `agent_settled` và phản hồi `final-stats` của đúng lượt. Thống kê báo lỗi, hoặc có câu trả lời mà API không cho usage (Pi ghi 0), thì token là chưa biết; quá 30 giây không trả lời thì ngắt Pi và ghi `LOST`. Token của lượt là hiệu trước và sau, vì Pi cộng dồn cả phiên.
 - **Nghiệm thu:** gắn `GoalReviewer` vào `goalRuns.reviewer`. Nó chỉ được gọi sau lượt `SETTLED`, ở luồng nền, và trả về trạng thái kế, bằng chứng, lời giao cho lượt kế. Chưa gắn thì mục tiêu về `WAITING`. `goalRuns.auto` mặc định tắt và phần điều phối không giới hạn số lượt, nên chỉ bật khi đã có hạn mức.
+- **Kho không ghi được** lúc đóng lượt: app báo lỗi, không chạy lượt kế, giữ kết quả trong RAM và tự ghi lại sau 5 giây, rồi thưa dần tới 5 phút một lần. `start` cũng ghi lại trước khi chạy và từ chối nếu còn nợ. `goalRuns.unsaved` cho biết mục tiêu nào đang nợ. App bị đóng lúc đó thì coi như lượt bị ngắt.
 - **Dừng** đưa mục tiêu về `PAUSED`, bỏ kết quả nghiệm thu dở, và chỉ thao tác của anh mới đưa về `READY`. Dừng trước khi lượt đầu kịp mở thì mục tiêu vẫn `READY`, chưa có lượt nào. Lỗi, mất kết nối, không khởi chạy thì về `WAITING`.
 - **Phục hồi `.pp4`** không đổi mục tiêu, nên có thể còn mục tiêu của phiên không có trong bản sao.
 - Chỉ viết SQL có từ SQLite 3.22 (Android 9). Bản dùng khi test mới hơn nên không bắt được lỗi này.
