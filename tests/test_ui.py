@@ -181,6 +181,10 @@ with sync_playwright() as w:
  emit('tool',dict(name='bash',id='t1',args='{"command":"make"}'));emit('status','Chờ anh xác nhận…');emit('delta','Đang');emit('delta',' làm')
  assert p.locator('.user').all_inner_texts()==['việc cũ','việc mới'] and p.locator('.answer').all_inner_texts()==['xong cũ','Đang làm']
  emit('answer',dict(text='Đã làm',usage=None));emit('busy',False);assert p.locator('.answer').all_inner_texts()==['xong cũ','Đã làm'] and p.evaluate('!busy')
+ # Bộ nghe Google: chọn trong Cài đặt, chữ vào ô nháp, không tự gửi
+ p.click('#profile');calls();assert p.input_value('#ears')=='' and 'không gửi đi đâu' in p.inner_text('#earsHelp');p.select_option('#ears','google');assert calls()==[{'a':'ears','google':True}] and 'gửi tới Google' in p.inner_text('#earsHelp');p.evaluate('closePanel()')
+ emit('config',dict(cfg,ears='google'));p.evaluate('box.value="Nhờ em"');p.click('#mic');emit('voice',dict(event='listen',id=4,lang='vi'));emit('voice',dict(event='partial',id=4,text='xem'));assert p.inner_text('#voiceLabel')=='xem';p.click('#mic');emit('voice',dict(event='text',id=4,text='xem ổ đĩa'))
+ assert p.input_value('#prompt')=='Nhờ em xem ổ đĩa' and not p.locator('#voiceBar').is_visible() and 'send' not in [x['a'] for x in calls()];p.evaluate('box.value=""');emit('config',cfg)
  print('Quick UI OK')
 
  # Mở/đóng/mở lại nhanh, không chặn thao tác khi đang đóng

@@ -1,0 +1,5 @@
+TAP TALK
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":"","ears":"can"}}
+BẢNG >> ears {"google":true}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":"","ears":"google"}}

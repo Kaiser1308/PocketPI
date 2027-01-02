@@ -624,6 +624,28 @@ class TestMain{
   note("— quay lại app thì xóa thông báo");control.restart().start().resume();settle();told(c)
   note("— việc gửi trong app vẫn dừng theo app");post("send","msg" to "hang",wait=false);pump{trace.count{"\"h\"" in it}>0};away();control.destroy();Assert.assertTrue(c.cancel);done(c);told(c)
  }
+ // Bộ nghe Google giả: nói ngắt quãng, dừng, hủy, mất mạng, máy không có Google.
+ @Test fun googleEars(){
+  val c=alone();val a=c.applicationContext;val got=mutableListOf<String>()
+  val v=Voice(c,{got.add(it.getString("event")+":"+it.optString("text"))},{true}){}
+  c.useGoogle(true);v.begin();Assert.assertEquals(listOf("noears:"),got);Assert.assertFalse(v.active);got.clear()
+  for(n in listOf("com.google.android.tts","com.google.android.googlequicksearchbox","com.khac.nghe"))shadowOf(a.packageManager).addServiceIfNotPresent(ComponentName(n,"$n.S")).also{shadowOf(a.packageManager).addIntentFilterForService(ComponentName(n,"$n.S"),IntentFilter(android.speech.RecognitionService.SERVICE_INTERFACE))}
+  Assert.assertEquals("com.google.android.googlequicksearchbox",a.googleEar()!!.packageName)
+  fun ear()=org.robolectric.shadow.api.Shadow.extract<ShadowSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+  fun said(t:String)=android.os.Bundle().apply{putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION,arrayListOf(t))}
+  fun idle(s:Long=0)=shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(s))
+  v.begin();idle();ear().triggerOnReadyForSpeech(null);ear().triggerOnPartialResults(said("xem ổ"));ear().triggerOnResults(said("Xem ổ đĩa"))
+  Assert.assertEquals("vi-VN",ear().lastRecognizerIntent.getStringExtra("android.speech.extra.LANGUAGE"))
+  ear().triggerOnReadyForSpeech(null);ear().triggerOnError(7);ear().triggerOnPartialResults(said("server 2"));Assert.assertTrue(v.active)
+  v.stop();ear().triggerOnResults(said("server 2"));idle()
+  Assert.assertEquals(listOf("listen:","partial:xem ổ","partial:Xem ổ đĩa server 2","text:Xem ổ đĩa server 2"),got);Assert.assertFalse(v.active);Assert.assertTrue(ear().isDestroyed);got.clear()
+  v.begin();idle();ear().triggerOnReadyForSpeech(null);ear().triggerOnPartialResults(said("Google im"));v.stop();idle(5100);Assert.assertEquals("text:Google im",got.last());Assert.assertFalse(v.active);got.clear()
+  v.begin();idle();ear().triggerOnReadyForSpeech(null);v.cancel();Assert.assertTrue(ear().isDestroyed);ear().triggerOnResults(said("muộn"));idle(60000);Assert.assertEquals(listOf("listen:"),got);got.clear()
+  v.begin();idle();ear().triggerOnError(2);Assert.assertEquals(listOf("net:"),got);Assert.assertFalse(v.active);got.clear()
+  v.begin();idle();repeat(8){if(v.active)ear().triggerOnError(7)};Assert.assertEquals(listOf("short:"),got);Assert.assertFalse(v.active)
+  c.useGoogle(false);Assert.assertFalse(c.prefs.contains("ears"))
+  speak(tap("TALK")).apply{say("ready");Assert.assertEquals("can",seen.last().getJSONObject("v").getString("ears"));say("ears","google" to true);Assert.assertEquals("google",seen.last().getJSONObject("v").getString("ears"));Assert.assertTrue(c.googleEars);panel.pause().stop().destroy()}
+ }
  @Test fun talkSafe(){
   val c=alone();val a=c.applicationContext
   // Giữ CPU thức đúng trong lúc chạy

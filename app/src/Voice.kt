@@ -21,8 +21,9 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
  val active get()=running||waiting
  private val buffer=ByteArray(196608)
  private val names=arrayOf("tinyasr.wasm","vi.tzf.gz","vad.gz")
- private fun tell(event:String,n:Int=0){
-  out(obj("event" to event,"n" to n,"lang" to language,"id" to session))
+ private var ears:Ears?=null
+ private fun tell(event:String,n:Int=0,text:String?=null){
+  out(obj("event" to event,"n" to n,"lang" to language,"id" to session,"text" to text))
  }
  fun begin(){
   if(active||!front()||app.busy){tell("reset");return}
@@ -34,6 +35,13 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
   language=app.speech
   names[1]=if(language=="en")"en-ru-uk.tzf.gz" else "vi.tzf.gz"
   val token=++session
+  if(app.googleEars){
+   val service=app.googleEar()
+   if(service==null){tell("noears");return}
+   running=true
+   ears=Ears(app,service,language){event,n,text->if(token==session&&(event!="level"||levels)){tell(event,n,text);if(event in listOf("text","net","noears","short","error"))cancel()}}
+   return
+  }
   running=true;recording=true
   thread(name="PocketPi microphone"){
    var mic:AudioRecord?=null
@@ -82,9 +90,10 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
   waiting=false
   if(granted)begin() else tell("denied")
  }
- fun stop(){recording=false}
+ fun stop(){recording=false;ears?.stop()}
  @Synchronized fun cancel(){
   waiting=false;session++;running=false;recording=false
+  ears?.close();ears=null
   runCatching{stream?.close()};stream=null;asset=-1
   audio?.fill(0);audio=null;buffer.fill(0)
  }

@@ -47,6 +47,7 @@ class Main:Activity(){
     if(busy&&a !in listOf("stop","copy","theme","ready")){emit("toast","Chờ hoặc dừng tác vụ trước");return@with}
     when(a){
      "listen"->voice.begin()
+     "ears"->{useGoogle(o.getBoolean("google"));config()}
      "language"->{
       val lang=o.getString("lang");val response=o.optString("reply",reply)
       require(lang in listOf("vi","en")&&response in listOf("vi","en","mic"))

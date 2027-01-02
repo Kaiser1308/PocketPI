@@ -34,7 +34,7 @@ class Talk:Activity(){
   val c=core
   val used=c.prefs.contains(c.sid)||c.session.exists()
   emit("state",obj("busy" to c.busy,"has" to c.key.isNotBlank(),"installed" to c.root.isDirectory,"mic" to mic(),"notify" to getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
-   "title" to if(used)c.prefs.getString(c.sid,"")!! else "","auto" to (auto?:"")))
+   "title" to if(used)c.prefs.getString(c.sid,"")!! else "","auto" to (auto?:""),"ears" to if(c.googleEars)"google" else if(googleEar()!=null)"can" else null))
   if(ready&&mic())auto=null
  }
  inner class Bridge{
@@ -44,6 +44,7 @@ class Talk:Activity(){
    when(o.getString("a")){
     "ready"->{ready=true;if(mic())state() else{emit("state",obj("wait" to true));askMic()}}
     "listen"->voice.begin()
+    "ears"->{core.useGoogle(o.getBoolean("google"));state()}
     "stopVoice"->voice.stop()
     "cancelVoice"->voice.cancel()
     "send"->send(o.getString("msg").trim(),o.getBoolean("fresh"))
@@ -74,6 +75,8 @@ class Talk:Activity(){
    override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=true
   }
   web.addJavascriptInterface(Bridge(),"Native")
+  // Làm mờ app phía sau nếu máy hỗ trợ; không thì đã có nền tối trong talk.css.
+  if(android.os.Build.VERSION.SDK_INT>=31){window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);window.attributes=window.attributes.apply{blurBehindRadius=70}}
   setContentView(web);web.loadUrl("file:///android_asset/ui/talk.html")
  }
  override fun onNewIntent(i:Intent?){super.onNewIntent(i);auto=wanted();if(!voice.active)state()}

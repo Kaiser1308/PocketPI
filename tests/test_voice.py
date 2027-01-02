@@ -32,6 +32,16 @@ with sync_playwright() as w:
  assert p.evaluate("calls.at(-1).lang")=='vi'
  p.click('#close');p.click('#mic');emit('voice',dict(event='denied'));assert p.is_enabled('#send')
  p.click('#mic');p.click('#discard');assert p.evaluate("calls.at(-1).a")=='cancelVoice'
+ # Câu rất ngắn ("Xin chào", 0,85 giây): giải mã kỹ trả về rỗng, phải tự giải mã lại; tiếng ồn thì vẫn rỗng
+ import random;random.seed(1)
+ pcm=pathlib.Path('tests/fixtures/vi.pcm').read_bytes()
+ short=bytes(6400)+pcm[9600:36800]+bytes(9600);hiss=b''.join(random.randint(-300,300).to_bytes(2,'little',signed=True) for _ in range(32000))
+ files=[pathlib.Path('app/assets/voice/tinyasr.wasm').read_bytes()]+[gzip.decompress(pathlib.Path('app/assets/voice/'+x).read_bytes()) for x in ('vi.tzf.gz','vad.gz')]
+ for i,buf in enumerate(files):
+  p.evaluate('i=>{(window.keep??=[])[i]=[]}',i)
+  for start in range(0,len(buf),196608*8):p.evaluate('([i,a])=>keep[i].push(...a)',[i,[base64.b64encode(buf[x:x+196608]).decode() for x in range(start,min(start+196608*8,len(buf)),196608)]])
+ heard=[p.evaluate('''pcm=>new Promise((ok,no)=>{const q=[...keep.map(x=>[...x]),[pcm]];Native.voiceData=(id,i)=>q[i].shift();const r=recognize({id:1,lang:'vi'},{start(){},text:ok,error:no});r.audio(atob(pcm).length)})''',base64.b64encode(x).decode()) for x in (short,hiss)]
+ print('câu ngắn',heard,flush=True);assert heard[0] and heard[1]==''
  # Bảng nói dùng cùng bộ nhận dạng, trong trang và CSP riêng của nó
  p.goto(pathlib.Path('app/assets/ui/talk.html').resolve().as_uri())
  emit('state',dict(busy=False,has=True,installed=True,mic=True,notify=True,title='',auto='NEW'))
@@ -42,5 +52,5 @@ with sync_playwright() as w:
   for start in range(0,len(buf),196608*8):
    p.evaluate('([i,a])=>store[i].push(...a)',[i,[base64.b64encode(buf[x:x+196608]).decode() for x in range(start,min(start+196608*8,len(buf)),196608)]])
  emit('voice',dict(event='listen',id=1,lang='vi'));p.click('#orb');emit('voice',dict(event='audio',id=1,n=len(buf)))
- p.locator('#done').wait_for(state='visible');text=p.inner_text('#text');print('talk',text,flush=True);assert len(text)>5
+ p.locator('#undo').wait_for(state='visible');text=p.inner_text('#text');print('talk',text,flush=True);assert len(text)>5
  p.wait_for_timeout(9000);assert p.evaluate("calls.find(x=>x.a==='send')")==dict(a='send',msg=text,fresh=True)

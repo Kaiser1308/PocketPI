@@ -17,7 +17,8 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Trong app, chữ vào ô nháp để đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
 - **Gọi nhanh:** thêm widget PocketPi ra màn hình chính. Chạm ô chữ để mở app và gõ, chạm mic để mở bảng nói. Nhấn giữ icon app có Nói tiếp, Việc mới (cả hai nghe luôn) và Tệp.
-- **Bảng nói:** giữ quả cầu, vuốt vào **Nói tiếp** hoặc **Việc mới** rồi nói, thả tay là thành chữ. Vuốt nhầm thì vuốt sang nút kia, không phải nói lại. Vuốt vào rồi thả ngay thì nghe rảnh tay, chạm quả cầu để xong. Chữ hiện vài giây rồi tự gửi; nghe sai thì bấm Hủy, rời bảng cũng là hủy. Pi xong việc hoặc cần anh duyệt thì báo qua thông báo. Đang bật Toàn quyền thì nhớ đọc lại chữ, vì gửi là Pi làm luôn. Còn ở mức Hỏi từng lệnh thì việc nào cần chạy lệnh vẫn phải chạm thông báo vào app để duyệt.
+- **Bảng nói:** giữ quả cầu, vuốt vào **Nói tiếp** hoặc **Việc mới** rồi nói, thả tay là thành chữ. Vuốt nhầm thì vuốt sang nút kia, không phải nói lại. Vuốt vào rồi thả ngay thì nghe rảnh tay, chạm quả cầu để xong. Chữ hiện vài giây rồi tự gửi; chạm quả cầu để gửi ngay, nghe sai thì bấm Nói lại hoặc Hủy, rời bảng cũng là hủy. Pi xong việc hoặc cần anh duyệt thì báo qua thông báo. Đang bật Toàn quyền thì nhớ đọc lại chữ, vì gửi là Pi làm luôn. Còn ở mức Hỏi từng lệnh thì việc nào cần chạy lệnh vẫn phải chạm thông báo vào app để duyệt.
+- **Bộ nghe:** TinyASR chạy trên máy, không gửi âm thanh đi đâu, nhưng yếu với câu ngắn tiếng Việt. Muốn chuẩn hơn thì chọn Google trong Cài đặt; khi đó âm thanh được gửi tới Google và thường cần mạng.
 - **Giữ nút nguồn:** Cài đặt → Giữ nút nguồn để gọi Pi, rồi chọn PocketPi làm trợ lý mặc định. Nó thay trợ lý đang dùng, ví dụ Gemini.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
 
@@ -60,4 +61,4 @@ Hồ sơ cá nhân được gửi kèm mỗi yêu cầu AI. Không ghi mật kh�
 **Tạo bản sao .pp4** lưu Debian, tệp và hội thoại, **không mã hóa**. Bản sao không gồm API key và token GitHub đã lưu trong Keystore, hồ sơ, tùy chọn và tên phiên. Phục hồi sẽ thay toàn bộ môi trường, nên chỉ dùng bản sao do chính mình tạo.
 
 ## Riêng tư
-Tin nhắn, kết quả lệnh và nội dung tệp Pi đọc đều được gửi tới máy chủ AI đang chọn. Giọng nói không rời điện thoại.
+Tin nhắn, kết quả lệnh và nội dung tệp Pi đọc đều được gửi tới máy chủ AI đang chọn. Giọng nói không rời điện thoại, trừ khi anh chọn bộ nghe Google.

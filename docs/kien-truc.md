@@ -32,7 +32,8 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Thông báo khi đang chạy; khi xong, khi cần duyệt | `app/src/Runner.kt`; `app/src/Notify.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |
-| Nhận dạng giọng nói | `app/assets/ui/asr.js` |
+| Nhận dạng giọng nói | `app/assets/ui/asr.js` (TinyASR), `app/src/Ears.kt` (Google, khi bật) |
+| Khối sáng của bảng nói | `app/assets/ui/orb.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
 | Mức quyền, hỏi trước khi chạy lệnh | `approve()` và `question()` trong `PiProcess.kt`, `app/assets/ui/approve.mjs` |
 | Mẫu server, lưu và dùng mật khẩu | `app/src/Servers.kt` |

@@ -343,7 +343,9 @@ function settings(){
  if(busy)return toast('Hãy chờ Pi hoàn tất')
  sheet('Cài đặt')
  panel.innerHTML='<label>Nhà cung cấp<select id="provider"><option>DeepSeek Flash</option><option>DeepSeek V4 Pro</option><option>Tùy chỉnh · OpenAI Chat Completions</option></select></label><div id="custom"><label>Base URL · HTTPS<input id="url" placeholder="https://api.example.com/v1"></label><label>Model ID<input id="mid" placeholder="model-id"></label></div><label>API key<input type="password" id="secret" autocomplete="off"></label><label class="switch"><input type="checkbox" id="save"> Lưu key bằng Android Keystore</label><p id="warn" class="callout"></p>'
- panel.insertAdjacentHTML('afterbegin','<label>Mic · TinyASR ngoại tuyến<select id="spoken"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label><label>Ngôn ngữ trả lời<select id="reply"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="mic">Theo ngôn ngữ mic</option></select></label><p id="langHelp">Thay đổi ngôn ngữ được lưu ngay. Giọng nói được xử lý trên máy.</p>')
+ panel.insertAdjacentHTML('afterbegin','<label>Bộ nghe giọng nói<select id="ears"><option value="">TinyASR · trên máy</option><option value="google">Google · nghe chuẩn hơn</option></select></label><p id="earsHelp"></p><label>Ngôn ngữ mic<select id="spoken"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label><label>Ngôn ngữ trả lời<select id="reply"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="mic">Theo ngôn ngữ mic</option></select></label><p id="langHelp">Thay đổi ngôn ngữ được lưu ngay.</p>')
+ const about=()=>id('earsHelp').textContent=id('ears').value?'Ra chữ ngay lúc đang nói. Âm thanh được gửi tới Google, thường cần mạng.':'Chạy ngay trên máy, âm thanh không gửi đi đâu. Câu ngắn tiếng Việt hay nghe sót.'
+ id('ears').value=cfg.ears||'';about();id('ears').onchange=()=>{about();post('ears',{google:!!id('ears').value})}
  id('spoken').value=cfg.speech||'vi';id('reply').value=cfg.reply||'vi'
  id('spoken').onchange=id('reply').onchange=()=>post('language',{lang:id('spoken').value,reply:id('reply').value})
  const provider=id('provider'),ids=['deepseek-flash','deepseek-v4-pro'],ds='https://api.deepseek.com'
@@ -361,7 +363,7 @@ function settings(){
  panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')),btn('Giữ nút nguồn để gọi Pi','message-square',assistView))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.11.1 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.11.2 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function assistView(){
@@ -727,27 +729,30 @@ function onVoice(v){
  if(!voiceMode)return
  switch(v.event){
  case 'reset':return endVoice()
- case 'denied':case 'error':case 'short':return endVoice(voiceErrors[v.event])
+ case 'denied':case 'error':case 'short':case 'net':case 'noears':return endVoice(voiceErrors[v.event])
  case 'tick':if(voiceMode==='listen'&&v.id===voiceID)id('voiceLabel').textContent='Đang nghe · '+v.lang.toUpperCase()+' · '+v.n+'/45 s';return
  case 'audio':if(v.id!==voiceID)return;setVoice('decode','Đang nạp TinyASR…');asr?.audio(v.n);return
+ case 'partial':if(v.id===voiceID)id('voiceLabel').textContent=v.text;return
+ case 'text':if(v.id===voiceID)spoken(v.text);return
  case 'listen':break
  default:return
  }
  voiceID=v.id
  setVoice('listen','Đang nghe · '+v.lang.toUpperCase()+' · 0/45 s')
  clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>endVoice('Hết thời gian nhận giọng nói'),100000)
+ if(cfg.ears==='google')return // chữ tới qua partial và text
  const job=asr=recognize(v,{
   start(){setVoice('decode','Đang chuyển giọng nói thành chữ…')},
   error(m){if(asr===job)endVoice(m)},
-  text(t){
-   if(asr!==job)return
-   endVoice()
-   if(!t)return toast('Chưa nghe rõ. Anh kiểm tra VI / EN rồi nói lại nhé.')
-   box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+t
-   resize();box.scrollTop=box.scrollHeight;box.setSelectionRange(box.value.length,box.value.length)
-   toast('Đã nhập giọng nói · Kiểm tra trước khi gửi')
-  }
+  text(t){if(asr===job)spoken(t)}
  })
+}
+function spoken(t){
+ endVoice()
+ if(!t)return toast('Chưa nghe rõ. Anh kiểm tra VI / EN rồi nói lại nhé.')
+ box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+t
+ resize();box.scrollTop=box.scrollHeight;box.setSelectionRange(box.value.length,box.value.length)
+ toast('Đã nhập giọng nói · Kiểm tra trước khi gửi')
 }
 id('language').onclick=()=>{
  if(voiceMode||busy)return

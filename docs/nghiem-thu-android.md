@@ -21,6 +21,8 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Bảng nói:** chạm mic trên widget, giữ quả cầu, vuốt vào Nói tiếp rồi nói, thả tay, chữ đúng, tự gửi, app không mở. Lần đầu hỏi quyền mic. Nói hai lần liên tiếp vẫn chung một phiên; Việc mới thì sang phiên khác. Hủy lúc đếm ngược, bấm Home lúc đang nói: không gửi gì.
 - [ ] **Bảng nói khi app đã bị tắt hẳn:** vuốt bỏ app khỏi danh sách gần đây, gọi bảng, gửi việc dài, tắt màn hình. Có thông báo khi xong. Mở app giữa chừng thấy đủ phần đã làm, không lặp.
 - [ ] **Duyệt qua thông báo:** ở mức hỏi từng lệnh, gửi từ bảng một việc cần chạy lệnh. Thông báo hiện, chạm vào thì hộp duyệt còn đó.
+- [ ] **Bộ nghe Google:** bật trong Cài đặt, nói câu ngắn và câu có ngắt quãng, chữ hiện lúc đang nói. Tắt mạng thì báo đúng. Thử lại khi PocketPi đang là trợ lý mặc định.
+- [ ] **Quả cầu:** chạy mượt, nền phía sau mờ đi, vuốt vào nút nhạy.
 - [ ] **Nút nguồn:** chọn PocketPi làm trợ lý mặc định, giữ nút nguồn ở màn hình chính, trong app khác và khi khóa máy.
 - [ ] **Widget:** kéo ngang, đổi sáng tối, còn chạy sau khi khởi động lại máy. Lối tắt của bản preview mở đúng bản preview.
 - [ ] **Tự cuộn và bảng trượt:** Pi trả lời dài thì màn hình bám cuối; vuốt lên thì đứng yên, vuốt về cuối thì bám lại. Cuộn trong Cài đặt không đóng bảng, kéo phần đầu xuống thì đóng. Nút Back đóng bảng trước.

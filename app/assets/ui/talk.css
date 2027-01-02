@@ -1,52 +1,74 @@
-/* Bảng nói: quả cầu, hai nút nối dây. Vị trí do talk.js tính mỗi khung hình. Màu lấy từ app.css. */
+/* Bảng nói: khối sáng và hai nút nối dây. Vị trí do talk.js tính mỗi khung hình, màu khối sáng ở orb.js.
+   Luôn nền tối, vì bảng nằm đè lên app bất kỳ. */
 html,body{background:transparent}
-body{justify-content:flex-end;user-select:none;-webkit-user-select:none}
+body{justify-content:flex-end;user-select:none;-webkit-user-select:none;color:#fff}
 #away,#away:active:not(:disabled){
  position:fixed;inset:0;
  width:100%;
  border-radius:0;
  transform:none;
- background:linear-gradient(rgba(8,14,13,.45),rgba(8,14,13,.9));
+ background:linear-gradient(rgba(6,12,13,.52),rgba(6,12,13,.74) 45%,rgba(6,12,13,.94));
+ animation:fade 200ms ease-out;
 }
+@keyframes fade{from{opacity:0}}
 #card{
  position:relative;
  display:flex;flex-direction:column;align-items:center;
- padding:0 20px calc(22px + env(safe-area-inset-bottom,0px));
- color:#f1f6f4;
+ padding:0 24px calc(20px + env(safe-area-inset-bottom,0px));
  pointer-events:none;
+ animation:rise 320ms var(--ease);
 }
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
 #card button{pointer-events:auto}
-#line{margin:0 0 6px;min-height:24px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#text{margin:0 0 14px;max-width:460px;max-height:42vh;overflow-y:auto;overflow-wrap:anywhere;pointer-events:auto;font-size:21px;line-height:1.45;text-align:center}
-#pad{position:relative;width:320px;height:250px;max-width:100%}
-#pad button{position:absolute;left:0;top:0;padding:0;transition:opacity 160ms ease,background-color 160ms ease,color 160ms ease;touch-action:none;will-change:transform}
-#wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#8fd9c4;stroke-width:2.5;stroke-linecap:round;pointer-events:none}
-#wires path{transition:opacity 160ms ease}
-#wires path.on{stroke:#d9fff3;stroke-width:3.5}
-
-.node,.node:active:not(:disabled){width:64px;height:64px;min-width:0;border-radius:50%;background:#e3f5ee;color:#00594a;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.node svg{width:26px;height:26px}
-.node span{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:600;color:#f1f6f4;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#pad .node.on{background:#19c39c;color:#04231c}
-#pad .node.off,#wires path.off{opacity:.25}
-
-#orb,#orb:active:not(:disabled){
- width:96px;height:96px;
- border-radius:50%;
- background:radial-gradient(circle at 34% 28%,#d6fff2 0,#62d9b9 26%,#0a8c70 62%,#00483b 100%);
- box-shadow:0 8px 28px rgba(0,0,0,.45),inset 0 -8px 18px rgba(0,30,24,.5);
+#text{
+ margin:0 0 14px;
+ max-width:480px;max-height:40vh;overflow-y:auto;overflow-wrap:anywhere;
+ pointer-events:auto;
+ font-size:27px;line-height:1.32;font-weight:600;letter-spacing:-.01em;text-align:center;text-wrap:balance;
 }
-/* Ánh sáng trôi bên trong */
-#orb i{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(214,255,242,.55),transparent 45%,rgba(120,240,255,.35),transparent 90%);filter:blur(7px);animation:drift 7s linear infinite}
-/* Quầng nở theo độ to của giọng */
-#orb b{position:absolute;inset:0;border-radius:50%;border:3px solid #62d9b9;opacity:0;transform:scale(calc(1 + var(--level,0)*.6));transition:transform 120ms ease-out,opacity 160ms ease}
-body.listen #orb b{opacity:.8}
-body.decode #orb i{animation-duration:1.1s}
-@keyframes drift{to{transform:rotate(1turn)}}
+#text:empty{display:none}
+#text.long{font-size:20px;line-height:1.42;font-weight:500}
+body[data-mode=listen] #text{color:rgba(255,255,255,.82)}
+#line{margin:0;min-height:24px;max-width:340px;font-size:15px;color:rgba(255,255,255,.72);text-align:center;font-variant-numeric:tabular-nums}
+/* Hai nút chưa bung thì chữ hạ xuống sát quả cầu */
+#text,#line,#google{transform:translateY(112px);transition:transform 320ms var(--ease),color 200ms ease}
+body.open :is(#text,#line,#google){transform:none}
+#pad{position:relative;width:324px;height:276px;max-width:100%}
+#pad button{position:absolute;left:0;top:0;padding:0;touch-action:none}
+#wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:rgba(190,245,230,.55);stroke-width:1.5;stroke-linecap:round;pointer-events:none}
+#wires path{transition:opacity 180ms ease,stroke 180ms ease}
+#wires path.on{stroke:#eafff8;stroke-width:2.5}
+#wires path.off{opacity:.2}
 
-#done{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px;margin-top:10px}
-#done button,#app{min-height:56px;border-radius:28px;font-weight:600;background:rgba(255,255,255,.14)}
-#done #go,#app{background:#19c39c;color:#04231c}
-#app{width:100%;max-width:420px;margin-top:10px}
-@media (max-height:430px){#pad{height:190px;width:400px}#text{max-height:34vh;font-size:18px}}
-@media (prefers-reduced-motion:reduce){#orb i{animation:none}#orb b{transition:none}}
+#pad .node,#pad .node:active:not(:disabled){
+ width:64px;height:64px;min-width:0;border-radius:50%;
+ color:#fff;
+ background:rgba(214,255,243,.15);
+ border:1px solid rgba(214,255,243,.34);
+ transition:background-color 160ms ease,color 160ms ease,opacity 180ms ease;
+ will-change:transform;
+}
+.node svg{width:25px;height:25px}
+.node span{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:600;color:#fff}
+#pad .node.on{background:#eafff8;color:#004b40}
+#pad .node.off{opacity:.35}
+
+#orb,#orb:active:not(:disabled),#orb:disabled{width:120px;height:120px;border-radius:50%;background:none;opacity:1;transition:none;will-change:transform}
+#orb:not(.gl){background:radial-gradient(circle,#b9f5e2,#3fd3ac 55%,#0b7f70)}
+#orb canvas{position:absolute;left:50%;top:50%;width:216px;height:216px;margin:-108px;pointer-events:none}
+#orb:not(.gl) canvas{display:none}
+#ring,#arrow{position:absolute;inset:0;width:100%;height:100%;fill:none;opacity:0;transition:opacity 160ms ease;pointer-events:none}
+#ring{inset:-13px;width:146px;height:146px;transform:rotate(-90deg)}
+#ring circle{stroke:#eafff8;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#arrow{inset:36px;width:48px;height:48px;stroke:#00352d;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body[data-mode=confirm] :is(#ring,#arrow){opacity:1}
+body[data-mode=confirm] #ring circle{animation:fill var(--wait,3s) linear forwards}
+@keyframes fill{to{stroke-dashoffset:0}}
+
+#pad .side{top:auto;bottom:50px;min-width:84px;min-height:46px;padding:0 14px;border-radius:23px;font-weight:600;font-size:15px;background:rgba(255,255,255,.13)}
+#pad #again{left:auto;right:0}
+#google{flex-direction:column;gap:2px;margin-top:14px;padding:12px 20px;border-radius:20px;font-weight:600;background:rgba(255,255,255,.13);text-align:center}
+#google small{font-weight:400;font-size:13px;color:rgba(255,255,255,.72)}
+#app{min-height:54px;width:100%;max-width:420px;margin-top:16px;border-radius:27px;font-weight:600;background:#eafff8;color:#004b40}
+@media (max-height:430px){#text,#line,#google{transform:translateY(18px)}#pad{height:176px;width:420px}#text{max-height:28vh;font-size:20px}#pad .side{bottom:44px}}
+@media (prefers-reduced-motion:reduce){#away,#card{animation:none}#text,#line,#google{transition:none}}

@@ -16,10 +16,11 @@ function recognitionWorker(){
   if(!model)throw Error(read(error.ptr)||'Lỗi model tiếng Việt')
   free(error);free(weights);free(vad)
  }
- function transcribe(){
+ // beam 4 chính xác hơn nhưng hay bỏ trắng câu ngắn; khi đó giải mã lại kiểu tham lam (1). Tiếng ồn vẫn ra rỗng.
+ function decode(beam){
   const lang=alloc(3);view(lang).set(language==="vi"?[118,105,0]:[101,110,0])
   const err=alloc(512);view(err).fill(0)
-  const file=x.tinyasr_file_new(model,lang.ptr,4,err.ptr,512)
+  const file=x.tinyasr_file_new(model,lang.ptr,beam,err.ptr,512)
   if(!file)throw Error(read(err.ptr)||'Không mở được bộ nhận giọng nói')
   const audio=new Int16Array(pcm.buffer),block=alloc(320000)
   const words=[]
@@ -34,8 +35,12 @@ function recognitionWorker(){
    x.tinyasr_file_push(file,block.ptr,len);drain()
   }
   x.tinyasr_file_finish(file);drain()
-  x.tinyasr_file_free(file);free(err);free(lang);free(block);pcm.fill(0)
-  postMessage({text:words.join('').trim()})
+  x.tinyasr_file_free(file);free(err);free(lang);free(block)
+  return words.join('').trim()
+ }
+ function transcribe(){
+  const text=decode(4)||decode(1)
+  pcm.fill(0);postMessage({text})
  }
  self.onmessage=({data:d})=>{
   try{
@@ -88,4 +93,4 @@ function recognize(v,on){
  return {audio(n){bytes=n;go()},stop}
 }
 // Lỗi của Voice.kt, kèm câu báo.
-const voiceErrors={denied:'Cần quyền micro. Anh có thể cấp lại trong Cài đặt Android.',error:'Không mở được mic. Kiểm tra quyền và ứng dụng ghi âm khác.',short:'Đoạn ghi quá ngắn, anh thử lại nhé.'}
+const voiceErrors={denied:'Cần quyền micro. Anh có thể cấp lại trong Cài đặt Android.',error:'Không mở được mic. Kiểm tra quyền và ứng dụng ghi âm khác.',short:'Đoạn ghi quá ngắn, anh thử lại nhé.',net:'Bộ nghe Google cần mạng. Kiểm tra mạng rồi nói lại.',noears:'Không dùng được bộ nghe Google trên máy này. Kiểm tra app Google có quyền micro.'}

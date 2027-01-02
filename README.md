@@ -9,7 +9,7 @@
 <br/>
 
 [![Trợ lý bỏ túi](https://img.shields.io/badge/tr%E1%BB%A3%20l%C3%BD-b%E1%BB%8F%20t%C3%BAi%20%C2%B7%20Android%20ARM64-07594F?style=flat-square&logo=android&logoColor=dafadb)](docs/quyet-dinh.md)
-[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.11.1-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
+[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.11.2-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
 [![Runtime](https://img.shields.io/badge/m%C3%B4i%20tr%C6%B0%E1%BB%9Dng-Debian%2012%20%C2%B7%20Node%2022%20%C2%B7%20Python%203.12-00705c?style=flat-square)](docs/kien-truc.md)
 [![Agent](https://img.shields.io/badge/agent-Pi%20RPC-191d20?style=flat-square)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Voice](https://img.shields.io/badge/gi%E1%BB%8Dng%20n%C3%B3i-TinyASR%20Offline%20VI%2FEN-07594F?style=flat-square)](docs/huong-dan-su-dung.md)
@@ -48,7 +48,7 @@ PocketPi mang trải nghiệm **agent trên máy tính** vào đúng nhịp dùn
     </td>
     <td width="50%" valign="top">
       <h3>Nói một câu khi không tiện gõ</h3>
-      Đang di chuyển? Bấm mic nói tiếng Việt hoặc tiếng Anh (tối đa 45 giây). Giọng nói được nhận dạng <b>ngoại tuyến ngay trên điện thoại</b> qua TinyASR + Silero VAD, không gửi âm thanh ra ngoài; chữ vào ô nháp để anh liếc qua rồi gửi. Bảng nói gọi từ màn hình chính hoặc nút nguồn thì tự gửi sau vài giây, kịp để hủy.
+      Đang di chuyển? Bấm mic nói tiếng Việt hoặc tiếng Anh (tối đa 45 giây). Giọng nói được nhận dạng <b>ngoại tuyến ngay trên điện thoại</b> qua TinyASR + Silero VAD, không gửi âm thanh ra ngoài (có thể tự chọn bộ nghe Google, chuẩn hơn nhưng gửi âm thanh tới Google); chữ vào ô nháp để anh liếc qua rồi gửi. Bảng nói gọi từ màn hình chính hoặc nút nguồn thì tự gửi sau vài giây, kịp để hủy.
     </td>
   </tr>
   <tr>
@@ -254,6 +254,7 @@ PocketPI/
 │   │   ├── Folders.kt            # Kết nối & thu hồi quyền thư mục Android
 │   │   ├── Network.kt            # Đọc thông tin mạng Android & chia sẻ có kiểm soát
 │   │   ├── Voice.kt              # Ghi âm cho nhận dạng giọng nói cục bộ
+│   │   ├── Ears.kt               # Bộ nghe Google, chỉ dùng khi bật
 │   │   ├── Backup.kt             # Sao lưu & phục hồi môi trường .pp4
 │   │   └── Runner.kt             # Foreground service hiển thị thông báo khi đang chạy
 │   └── assets/
