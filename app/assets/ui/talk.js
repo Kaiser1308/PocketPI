@@ -3,6 +3,8 @@
 // Thả tay khi chưa vào nút nào thì hai nút ở lại để chạm. Thả ngay khi vừa vào nút, hoặc chạm nút, thì nghe rảnh tay.
 const id=x=>document.getElementById(x),post=(a,b={})=>Native.post(JSON.stringify({a,...b}))
 const TAP=500,FREE='Đang nghe · chạm quả cầu để xong',HOLD='Đang nghe · nói xong thì thả tay',HINT='Giữ quả cầu rồi vuốt vào một nút'
+// Cỡ chung của quả cầu, kèm vòng đếm ngược, mũi tên và vùng chạm.
+const SIZE=.84
 const KINDS=['keep','new'],pad=id('pad'),orb=id('orb'),calm=matchMedia('(prefers-reduced-motion: reduce)')
 const elLine=id('line'),elText=id('text'),elNode={keep:id('keep'),new:id('new')},elWire={keep:id('wire-keep'),new:id('wire-new')}
 const wireCanvas=id('wireCanvas'),wctx=wireCanvas?.getContext('2d')
@@ -54,7 +56,7 @@ function spring(val,vel,dst,dt,w,z){
 }
 function draw(syncSvg=false){
  const s=spots(),x=s.ox+at.x,y=s.oy+at.y
- orb.style.transform=`translate3d(${(x-60).toFixed(2)}px,${(y-60).toFixed(2)}px,0) scale(${at.z.toFixed(4)})`
+ orb.style.transform=`translate3d(${(x-60).toFixed(2)}px,${(y-60).toFixed(2)}px,0) scale(${(at.z*SIZE).toFixed(4)})`
  const p=Math.max(0,Math.min(1,at.p)),vis=p<.04?'hidden':''
  const hot=mode==='request'||mode==='listen'
  if(wireCanvas&&wireVis!==vis){wireVis=vis;wireCanvas.style.visibility=vis}

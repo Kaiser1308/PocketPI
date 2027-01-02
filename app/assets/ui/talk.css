@@ -42,7 +42,7 @@ body[data-mode=listen] #text{color:rgba(240,255,250,.88)}
  text-shadow:0 1px 10px rgba(0,0,0,.4);
 }
 /* Hai nút chưa bung thì chữ hạ xuống sát quả cầu */
-#text,#line,#google{transform:translate3d(0,112px,0);transition:transform 320ms var(--ease),opacity 200ms ease,color 200ms ease}
+#text,#line,#google{transform:translate3d(0,120px,0);transition:transform 320ms var(--ease),opacity 200ms ease,color 200ms ease}
 body.open :is(#text,#line,#google){transform:translate3d(0,0,0)}
 
 #pad{position:relative;width:324px;height:276px;max-width:100%;contain:layout style}

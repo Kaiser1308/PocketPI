@@ -2,6 +2,9 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.8 (bản thử)
+- Quả cầu nhỏ lại khoảng 16%.
+
 ## 0.11.7 (bản thử)
 - **Tăng tốc Linux**, công tắc trong Hồ sơ và hệ thống, mặc định tắt: lệnh trong Debian nhanh khoảng gấp đôi, Pi sẵn sàng sớm hơn khoảng 0,2 giây. Số đo: [Hiệu năng](hieu-nang.md).
 - Nút xóa bản Debian cũ còn lại sau khi phục hồi.
