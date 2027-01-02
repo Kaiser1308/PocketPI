@@ -9,7 +9,7 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 // front: màn hình đang mở mic còn hiện. Rời màn hình là phải dừng ghi.
-class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val front:()->Boolean,private val ask:()->Unit){
+class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val front:()->Boolean,private val levels:Boolean=false,private val ask:()->Unit){
  @Volatile private var session=0
  @Volatile private var running=false
  @Volatile private var recording=false
@@ -53,6 +53,7 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
     while(recording&&token==session&&off<bytes.size-9600){
      val n=rec.read(bytes,off,minOf(3200,bytes.size-9600-off),AudioRecord.READ_BLOCKING)
      check(n>0);off+=n
+     if(levels&&token==session)tell("level",loud(bytes,off-n,n))
      val sec=(off-6400)/32000
      if(sec!=last&&token==session){last=sec;tell("tick",sec)}
     }
@@ -69,6 +70,12 @@ class Voice(private val app:Core,private val out:(JSONObject)->Unit,private val 
     if(token==session){tell("error");cancel()}
    }finally{runCatching{mic?.release()}}
   }
+ }
+ // 0 đến 100, theo thang dB vì tai nghe độ to theo thang đó.
+ private fun loud(b:ByteArray,from:Int,n:Int):Int{
+  var sum=0.0
+  for(i in from until from+n-1 step 2){val v=((b[i+1].toInt() shl 8) or (b[i].toInt() and 255)).toDouble();sum+=v*v}
+  return ((20*Math.log10(Math.sqrt(sum/(n/2))+1)-35)*2.2).toInt().coerceIn(0,100)
  }
  fun permission(granted:Boolean){
   if(!waiting)return

@@ -361,7 +361,7 @@ function settings(){
  panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')),btn('Giữ nút nguồn để gọi Pi','message-square',assistView))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.11.0 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.11.1 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
 }
 function assistView(){

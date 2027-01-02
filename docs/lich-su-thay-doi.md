@@ -2,7 +2,10 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
-## 0.11.0 (chưa phát hành)
+## 0.11.1 (chưa phát hành)
+- Bảng nói thành một quả cầu. Giữ quả cầu thì Nói tiếp và Việc mới bung ra, nối bằng dây; vuốt vào nút nào là nghe cho nút đó, thả tay là xong. Quầng sáng nở theo độ to của giọng.
+
+## 0.11.0 (bản thử)
 - **Bảng nói.** Chạm mic trên widget, hoặc nhấn giữ icon app chọn Nói tiếp / Việc mới: một bảng nhỏ hiện trên màn hình, giữ nút rồi nói, thả tay thành chữ, tự gửi sau 3 đến 8 giây tùy câu dài ngắn, hủy được. App không mở ra. Trước đây mic của widget mở app và chỉ đưa chữ vào ô nháp.
 - **Giữ nút nguồn** để gọi bảng nói, sau khi chọn PocketPi làm trợ lý mặc định. Hướng dẫn trong Cài đặt. Không có gì chạy nền để chờ nút này.
 - Pi làm xong việc gửi từ bảng nói, hoặc cần anh duyệt lúc app không mở, thì có thông báo. Màn hình khóa chỉ hiện tiêu đề.

@@ -2,9 +2,14 @@
 <body>
 <button id="away" aria-label="Đóng bảng nói"></button>
 <section id="card" hidden>
-<div class="top"><span id="line" role="status"></span><button id="close">Đóng</button></div>
 <p id="text" hidden></p>
-<div id="hold"><button id="keep" aria-describedby="keepHelp"><strong>Tiếp tục</strong><small id="keepHelp"></small></button><button id="new" aria-describedby="newHelp"><strong>Việc mới</strong><small id="newHelp">Mở phiên mới</small></button></div>
+<p id="line" role="status"></p>
+<div id="pad">
+<svg id="wires" aria-hidden="true"><path id="wire-keep"/><path id="wire-new"/></svg>
+<button id="keep" class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3"/></svg><span>Nói tiếp</span></button>
+<button id="new" class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Việc mới</span></button>
+<button id="orb" aria-label="Chọn nói tiếp hoặc việc mới"><i></i><b></b></button>
+</div>
 <div id="done" hidden><button id="undo">Hủy</button><button id="go">Gửi ngay</button></div>
 <button id="app" hidden>Mở PocketPi</button>
 </section>

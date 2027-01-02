@@ -41,6 +41,6 @@ with sync_playwright() as w:
   p.evaluate('i=>store[i]=[]',i)
   for start in range(0,len(buf),196608*8):
    p.evaluate('([i,a])=>store[i].push(...a)',[i,[base64.b64encode(buf[x:x+196608]).decode() for x in range(start,min(start+196608*8,len(buf)),196608)]])
- emit('voice',dict(event='listen',id=1,lang='vi'));p.click('#new');emit('voice',dict(event='audio',id=1,n=len(buf)))
+ emit('voice',dict(event='listen',id=1,lang='vi'));p.click('#orb');emit('voice',dict(event='audio',id=1,n=len(buf)))
  p.locator('#done').wait_for(state='visible');text=p.inner_text('#text');print('talk',text,flush=True);assert len(text)>5
  p.wait_for_timeout(9000);assert p.evaluate("calls.find(x=>x.a==='send')")==dict(a='send',msg=text,fresh=True)

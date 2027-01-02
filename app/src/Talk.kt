@@ -8,7 +8,7 @@ import android.view.HapticFeedbackConstants
 import android.webkit.*
 import org.json.*
 
-// Bảng nói nổi trên màn hình đang mở: giữ nút, nói, thả tay, chữ hiện ra rồi gửi cho Pi mà không mở app.
+// Bảng nói nổi trên màn hình đang mở: giữ quả cầu, vuốt vào nút, nói, thả tay, chữ hiện ra rồi gửi cho Pi mà không mở app.
 // Exported vì Android gọi nó bằng ASSIST khi giữ nút nguồn. App khác cũng mở được, nên bảng không đọc gì từ intent:
 // tự nghe ngay chỉ khi lệnh đi qua Quick, còn lại phải có tay anh bấm.
 class Talk:Activity(){
@@ -17,7 +17,7 @@ class Talk:Activity(){
  private var ready=false
  private var asking=false
  private var auto:String?=null
- val voice by lazy{Voice(core,{if(it.optString("event")=="listen")runOnUiThread{web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)};emit("voice",it)},{shown}){askMic()}}
+ val voice by lazy{Voice(core,{if(it.optString("event")=="listen")runOnUiThread{web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)};emit("voice",it)},{shown},true){askMic()}}
  private fun mic()=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
  // Xin quyền lúc mở bảng, không phải lúc nhấn: hộp hỏi quyền cắt ngang ngón tay đang giữ.
  private fun askMic(){asking=true;requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),67)}

@@ -29,7 +29,7 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 |---|---|
 | `ui` | Giao diện trong Chromium, cầu nối Android giả lập |
 | `voice` | TinyASR thật với hai mẫu âm thanh |
-| `talk` | Bảng nói: giữ, chạm, hủy, đếm ngược, máy bận, màn hình nhỏ |
+| `talk` | Bảng nói: giữ, vuốt, chạm, hủy, đếm ngược, máy bận, màn hình nhỏ |
 | `rpc` | Pi thật với API giả lập: chat, gọi tool, mở lại phiên |
 | `warm` | Dùng lại tiến trình Pi |
 | `deny` | Từ chối lệnh thì lệnh không chạy |

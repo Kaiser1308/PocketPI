@@ -1,39 +1,52 @@
-/* Bảng nói. Màu và nút lấy từ app.css. */
+/* Bảng nói: quả cầu, hai nút nối dây. Vị trí do talk.js tính mỗi khung hình. Màu lấy từ app.css. */
 html,body{background:transparent}
 body{justify-content:flex-end;user-select:none;-webkit-user-select:none}
-#away{flex:1;width:100%;border-radius:0;background:var(--shade)}
-#away:active:not(:disabled){background:var(--shade);transform:none}
+#away,#away:active:not(:disabled){
+ position:fixed;inset:0;
+ width:100%;
+ border-radius:0;
+ transform:none;
+ background:linear-gradient(rgba(8,14,13,.45),rgba(8,14,13,.9));
+}
 #card{
- margin-top:-24px;
- padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));
- background:var(--bg);
- border-radius:24px 24px 0 0;
- box-shadow:var(--sheet-shadow);
- animation:cardIn 220ms var(--ease);
+ position:relative;
+ display:flex;flex-direction:column;align-items:center;
+ padding:0 20px calc(22px + env(safe-area-inset-bottom,0px));
+ color:#f1f6f4;
+ pointer-events:none;
 }
-@keyframes cardIn{from{transform:translateY(40px);opacity:0}}
-.top{display:flex;align-items:center;gap:8px}
-#line{flex:1;min-width:0;font-weight:600;font-variant-numeric:tabular-nums}
-#close{color:var(--dim)}
-#text{margin:4px 0 14px;font-size:19px;line-height:1.45;max-height:38vh;overflow-y:auto;overflow-wrap:anywhere}
-#hold,#done{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-#hold button{
- flex-direction:column;
- gap:2px;
- min-height:104px;
- min-width:0;
- background:var(--soft);
- border:1px solid var(--line);
- border-radius:20px;
- touch-action:none;
- text-align:center;
+#card button{pointer-events:auto}
+#line{margin:0 0 6px;min-height:24px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#text{margin:0 0 14px;max-width:460px;max-height:42vh;overflow-y:auto;overflow-wrap:anywhere;pointer-events:auto;font-size:21px;line-height:1.45;text-align:center}
+#pad{position:relative;width:320px;height:250px;max-width:100%}
+#pad button{position:absolute;left:0;top:0;padding:0;transition:opacity 160ms ease,background-color 160ms ease,color 160ms ease;touch-action:none;will-change:transform}
+#wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#8fd9c4;stroke-width:2.5;stroke-linecap:round;pointer-events:none}
+#wires path{transition:opacity 160ms ease}
+#wires path.on{stroke:#d9fff3;stroke-width:3.5}
+
+.node,.node:active:not(:disabled){width:64px;height:64px;min-width:0;border-radius:50%;background:#e3f5ee;color:#00594a;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.node svg{width:26px;height:26px}
+.node span{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:600;color:#f1f6f4;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#pad .node.on{background:#19c39c;color:#04231c}
+#pad .node.off,#wires path.off{opacity:.25}
+
+#orb,#orb:active:not(:disabled){
+ width:96px;height:96px;
+ border-radius:50%;
+ background:radial-gradient(circle at 34% 28%,#d6fff2 0,#62d9b9 26%,#0a8c70 62%,#00483b 100%);
+ box-shadow:0 8px 28px rgba(0,0,0,.45),inset 0 -8px 18px rgba(0,30,24,.5);
 }
-#hold strong{font-size:17px}
-#hold small{color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#hold button.on{background:var(--green);border-color:var(--green);color:var(--bg)}
-#hold button.on small{color:inherit}
-#done button,#app{min-height:54px;border:1px solid var(--line);font-weight:600}
-#app{width:100%;margin-top:6px}
-#go,#app{background:var(--green);border-color:var(--green);color:var(--bg)}
-#go:active:not(:disabled),#app:active:not(:disabled){background:var(--green)}
-@media (prefers-reduced-motion:reduce){#card{animation:none}}
+/* Ánh sáng trôi bên trong */
+#orb i{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(214,255,242,.55),transparent 45%,rgba(120,240,255,.35),transparent 90%);filter:blur(7px);animation:drift 7s linear infinite}
+/* Quầng nở theo độ to của giọng */
+#orb b{position:absolute;inset:0;border-radius:50%;border:3px solid #62d9b9;opacity:0;transform:scale(calc(1 + var(--level,0)*.6));transition:transform 120ms ease-out,opacity 160ms ease}
+body.listen #orb b{opacity:.8}
+body.decode #orb i{animation-duration:1.1s}
+@keyframes drift{to{transform:rotate(1turn)}}
+
+#done{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px;margin-top:10px}
+#done button,#app{min-height:56px;border-radius:28px;font-weight:600;background:rgba(255,255,255,.14)}
+#done #go,#app{background:#19c39c;color:#04231c}
+#app{width:100%;max-width:420px;margin-top:10px}
+@media (max-height:430px){#pad{height:190px;width:400px}#text{max-height:34vh;font-size:18px}}
+@media (prefers-reduced-motion:reduce){#orb i{animation:none}#orb b{transition:none}}

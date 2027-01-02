@@ -18,7 +18,7 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **PDF và HTML** (không thử được trên máy tính): PDF nhiều trang, cuộn nhanh, chạm phóng to, PDF có mật khẩu. HTML có JavaScript chạy được, nút Back về lại app, trang dùng CDN báo đã chặn.
 - [ ] **Kho ghi chú, hai chiều:** sửa một ghi chú trên máy tính, bấm Đồng bộ ngay, điện thoại có bản mới. Tắt mạng, nhờ Pi lưu tiếp, bật mạng, lượt sau tự đẩy lên.
 - [ ] **Gọi nhanh khi đang bận:** đang chạy việc dài, rồi lần nữa khi đang chờ xác nhận, về màn hình chính và thử ba lối tắt, hai vùng widget. Tác vụ và hộp xác nhận phải còn.
-- [ ] **Bảng nói:** chạm mic trên widget, giữ Tiếp tục rồi nói, thả tay, chữ đúng, tự gửi, app không mở. Lần đầu hỏi quyền mic. Nói hai lần liên tiếp vẫn chung một phiên; Việc mới thì sang phiên khác. Hủy lúc đếm ngược, bấm Home lúc đang nói: không gửi gì.
+- [ ] **Bảng nói:** chạm mic trên widget, giữ quả cầu, vuốt vào Nói tiếp rồi nói, thả tay, chữ đúng, tự gửi, app không mở. Lần đầu hỏi quyền mic. Nói hai lần liên tiếp vẫn chung một phiên; Việc mới thì sang phiên khác. Hủy lúc đếm ngược, bấm Home lúc đang nói: không gửi gì.
 - [ ] **Bảng nói khi app đã bị tắt hẳn:** vuốt bỏ app khỏi danh sách gần đây, gọi bảng, gửi việc dài, tắt màn hình. Có thông báo khi xong. Mở app giữa chừng thấy đủ phần đã làm, không lặp.
 - [ ] **Duyệt qua thông báo:** ở mức hỏi từng lệnh, gửi từ bảng một việc cần chạy lệnh. Thông báo hiện, chạm vào thì hộp duyệt còn đó.
 - [ ] **Nút nguồn:** chọn PocketPi làm trợ lý mặc định, giữ nút nguồn ở màn hình chính, trong app khác và khi khóa máy.

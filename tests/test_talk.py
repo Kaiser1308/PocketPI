@@ -1,4 +1,4 @@
-"""Bảng nói: giữ, chạm, hủy, đếm ngược. Bộ nhận dạng thật được thử ở test_voice.py."""
+"""Bảng nói: giữ quả cầu, vuốt vào nút, chạm, hủy, đếm ngược. Bộ nhận dạng thật được thử ở test_voice.py."""
 from playwright.sync_api import sync_playwright
 import pathlib,os
 with sync_playwright() as w:
@@ -16,45 +16,60 @@ with sync_playwright() as w:
  names=lambda:[x['a'] for x in calls()]
  line=lambda:p.inner_text('#line')
  mode=lambda:p.evaluate('mode')
- def down(x):
-  r=p.locator(x).bounding_box();p.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2);p.mouse.down()
  assert names()==['ready']
  emit('state',dict(wait=True));assert not p.locator('#card').is_visible()
- emit('state',ok);assert p.locator('#card').is_visible() and p.inner_text('#keepHelp')=='Kiểm tra server 2' and line()=='Giữ nút rồi nói'
- p.clock.run_for(400);p.screenshot(path='/tmp/talk-1.png')
- # Giữ Việc mới, nói, thả tay, tự gửi sau 3 giây
- down('#new');assert names()==['listen'] and p.is_disabled('#keep');voice('listen');assert 'thả tay' in line();p.clock.run_for(300);p.wait_for_timeout(200);p.screenshot(path='/tmp/talk-2.png')
- voice('tick',n=2);p.clock.run_for(2000);p.mouse.up();assert names()==['stopVoice']
+ ORB=lambda:p.evaluate("(()=>{const r=pad.getBoundingClientRect(),s=spots();return [r.left+s.ox,r.top+s.oy]})()")
+ def grab():x,y=ORB();p.mouse.move(x,y);p.mouse.down();p.clock.run_for(600)
+ def swipe(k):
+  x,y=ORB();d=p.evaluate('k=>spots()[k]',k);p.mouse.move(x+d[0],y+d[1],steps=6);p.clock.run_for(50)
+ spot=lambda k:p.locator('#'+k).bounding_box()
+ emit('state',ok);p.clock.run_for(300);assert p.locator('#card').is_visible() and 'Giữ quả cầu' in line()
+ assert p.evaluate('getComputedStyle(id("keep")).visibility')=='hidden' and p.get_attribute('#keep','aria-label')=='Nói tiếp: Kiểm tra server 2'
+ # Giữ thì hai nút bung ra, chưa nghe gì; vuốt vào Việc mới mới nghe; thả tay rồi tự gửi sau 3 giây
+ grab();assert names()==[] and mode()=='open' and p.locator('#new').is_visible() and p.locator('#keep').is_visible()
+ w=p.evaluate('id("wire-new").getAttribute("d")').replace('M','').replace('Q',' ').split();r=spot('new');assert abs(float(w[-2])-(r['x']+32-spot('pad')['x']))<2,'Dây không nối vào nút'
+ swipe('new');assert names()==['listen'] and p.evaluate('kind')=='new';voice('listen');assert 'thả tay' in line()
+ voice('level',n=80);assert p.evaluate('orb.style.getPropertyValue("--level")')=='0.8'
+ voice('tick',n=2);assert 'thả tay' in line();voice('tick',n=40);assert line()=='Còn 5 giây';p.clock.run_for(1000);p.mouse.up();assert names()==['stopVoice']
  voice('audio',n=99);assert p.evaluate('heard')==99
- p.evaluate('on.text("xem ổ đĩa còn bao nhiêu")');assert p.inner_text('#text')=='xem ổ đĩa còn bao nhiêu' and 'Việc mới · gửi sau 3' in line();p.screenshot(path='/tmp/talk-3.png')
+ p.evaluate('on.text("xem ổ đĩa còn bao nhiêu")');assert p.inner_text('#text')=='xem ổ đĩa còn bao nhiêu' and 'Việc mới · gửi sau 3' in line()
  calls();p.clock.run_for(2900);assert names()==[];p.clock.run_for(200);assert calls()==[dict(a='send',msg='xem ổ đĩa còn bao nhiêu',fresh=True)]
  p.clock.run_for(20000);assert calls()==[]
+ def spoken(k,t):
+  emit('state',ok);grab();swipe(k);voice('listen');p.clock.run_for(900);p.mouse.up();voice('audio',n=9);p.evaluate('t=>on.text(t)',t)
  # Hủy lúc đếm ngược thì không bao giờ gửi, nói lại được, gửi ngay được
- emit('state',ok);down('#keep');voice('listen');p.clock.run_for(900);p.mouse.up();voice('audio',n=9);p.evaluate('on.text("sai rồi")');p.click('#undo');calls()
- p.clock.run_for(20000);assert calls()==[] and mode()=='idle'
- down('#keep');voice('listen');p.clock.run_for(900);p.mouse.up();voice('audio',n=9);p.evaluate('on.text("đúng rồi")');calls();p.click('#go');p.clock.run_for(9000)
- assert calls()==[dict(a='send',msg='đúng rồi',fresh=False)]
- # Chạm nhanh: nghe rảnh tay, chạm lần nữa mới xong
- emit('state',ok);p.click('#keep');voice('listen');assert mode()=='listen' and 'chạm lần nữa' in line();p.clock.run_for(5000);calls();p.click('#keep');assert names()==['stopVoice']
+ spoken('keep','sai rồi');p.click('#undo');calls();p.clock.run_for(20000);assert calls()==[] and mode()=='idle'
+ spoken('keep','đúng rồi');calls();p.click('#go');p.clock.run_for(9000);assert calls()==[dict(a='send',msg='đúng rồi',fresh=False)]
+ # Đang nghe mà vuốt sang nút kia: đổi đích, không mở mic lại
+ emit('state',ok);grab();swipe('keep');voice('listen');calls();swipe('new');assert names()==[] and p.evaluate('kind')=='new' and mode()=='listen';p.clock.run_for(900);p.mouse.up();assert names()==['stopVoice'];p.evaluate('idle()');calls()
+ # Thả tay khi chưa vào nút: không nghe, hai nút ở lại để chạm, nghe rảnh tay, chạm quả cầu là xong
+ emit('state',ok);grab();p.mouse.up();p.clock.run_for(600);assert names()==[] and mode()=='open' and p.locator('#keep').is_visible()
+ p.click('#keep');voice('listen');assert names()==['listen'] and 'chạm quả cầu' in line();p.clock.run_for(5000);p.click('#orb');assert names()==['stopVoice']
  p.evaluate('on.text("")');assert 'Chưa nghe rõ' in line() and mode()=='idle'
+ # Lướt qua nút rồi thả ngay cũng là nghe rảnh tay
+ emit('state',ok);calls();grab();swipe('new');voice('listen');p.mouse.up();assert mode()=='listen' and 'chạm quả cầu' in line();p.clock.run_for(3000);assert names()==['listen'];p.click('#orb');assert names()==['stopVoice'];p.evaluate('idle()');calls()
  # Thả tay khi mic chưa kịp mở, hệ thống cướp ngón tay, lỗi mic, câu trả lời muộn của lần đã bỏ
- calls();down('#new');p.clock.run_for(500);p.mouse.up();assert names()==['listen','cancelVoice'] and mode()=='idle';voice('listen');assert mode()=='idle'
- down('#new');voice('listen');p.evaluate('window.old=on');p.evaluate('id("new").onpointercancel()');p.mouse.up();assert mode()=='idle';p.evaluate('old.text("muộn")');assert mode()=='idle'
- for e in ('denied','error','short'):p.click('#keep');voice(e);assert mode()=='idle' and line()!='Giữ nút rồi nói',e
+ grab();swipe('new');p.clock.run_for(600);p.mouse.up();assert names()==['listen','cancelVoice'] and mode()=='idle';voice('listen');assert mode()=='idle'
+ grab();swipe('new');voice('listen');p.evaluate('window.old=on');p.evaluate('orb.onpointercancel()');p.mouse.up();assert mode()=='idle';p.evaluate('old.text("muộn")');assert mode()=='idle'
+ for e in ('denied','error','short'):grab();swipe('keep');voice(e);assert mode()=='idle' and 'Giữ quả cầu' not in line(),e;p.mouse.up();assert mode()=='idle'
  # Trình đọc màn hình chỉ gửi click
- calls();p.evaluate('id("keep").click()');voice('listen');p.evaluate('id("keep").click()');assert names()==['listen','stopVoice'];p.evaluate('idle()');calls()
+ calls();p.evaluate('orb.click()');assert mode()=='open';p.evaluate('id("keep").click()');voice('listen');p.evaluate('orb.click()');assert names()==['listen','stopVoice'];p.evaluate('idle()');calls()
  # Lối tắt nghe luôn; bận, thiếu key, thiếu Debian, thiếu quyền thì không
  emit('state',dict(ok,auto='NEW'));assert names()==['listen'] and p.evaluate('kind')=='new';p.evaluate('idle()');calls()
  for k,v,app in (('busy',True,1),('has',False,1),('installed',False,1),('mic',False,0)):
-  emit('state',{**ok,'auto':'MIC',k:v});assert 'listen' not in names() and not p.locator('#hold').is_visible() and p.locator('#app').is_visible()==bool(app),k
+  emit('state',{**ok,'auto':'MIC',k:v});assert 'listen' not in names() and not p.locator('#pad').is_visible() and p.locator('#app').is_visible()==bool(app),k
  emit('state',dict(ok,busy=True));p.click('#app');assert names()==['open']
  emit('state',dict(ok,notify=False));assert 'Thông báo đang tắt' in line()
  emit('state',ok);p.mouse.click(180,60);assert names()==['close']
- # Chữ dài và máy nhỏ: nút gửi vẫn nằm trong màn hình; giao diện tối
- p.evaluate('document.documentElement.classList.add("dark")')
+ # Vòng lặp vẽ phải tự nghỉ khi đứng yên
+ p.clock.run_for(3000);assert p.evaluate('frame')==0
+ # Máy nhỏ, xoay ngang, giảm chuyển động: hai nút và nút gửi nằm trọn trong màn hình
  for size in ((320,480),(360,720),(740,360)):
-  p.set_viewport_size(dict(width=size[0],height=size[1]));p.evaluate('idle()');p.click('#keep');voice('listen');p.click('#keep');p.evaluate('on.text("một câu rất dài ".repeat(60))');p.clock.run_for(300)
-  r=p.locator('#go').bounding_box();assert r['y']>=0 and r['y']+r['height']<=size[1] and '8 giây' in line(),size
-  p.screenshot(path=f'/tmp/talk-long-{size[0]}.png');p.click('#undo');r=p.locator('#keep').bounding_box();assert r['y']+r['height']<=size[1],size
+  p.emulate_media(reduced_motion='reduce' if size[0]==320 else 'no-preference')
+  p.set_viewport_size(dict(width=size[0],height=size[1]));p.evaluate('idle()');grab();p.mouse.up();p.clock.run_for(900)
+  for k in ('keep','new','orb'):r=spot(k);assert r['x']>=0 and r['x']+r['width']<=size[0] and r['y']>=20 and r['y']+r['height']<=size[1],(size,k,r)
+  p.click('#keep');voice('listen');p.click('#orb');p.evaluate('on.text("một câu rất dài ".repeat(60))');p.clock.run_for(300)
+  r=spot('go');assert r['y']>=0 and r['y']+r['height']<=size[1] and spot('text')['y']>=0 and '8 giây' in line(),size
+  p.click('#undo')
  assert not bad,bad
  print('Talk panel OK')
