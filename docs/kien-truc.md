@@ -37,7 +37,9 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Khối sáng của bảng nói | `app/assets/ui/orb.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
 | Mức quyền, hỏi trước khi chạy lệnh | `approve()` và `question()` trong `PiProcess.kt`, `app/assets/ui/approve.mjs` |
-| Mẫu server, lưu và dùng mật khẩu | `app/src/Servers.kt` |
+| Mẫu server, lưu và dùng mật khẩu, danh sách bí mật cần che (`secrets()`) | `app/src/Servers.kt` |
+| Luật của mục tiêu: trạng thái, phiên bản, điều kiện xong | `app/src/GoalRules.kt` |
+| Lưu mục tiêu, lần thử, bằng chứng, đề xuất | `app/src/GoalStore.kt` |
 | Kết nối SSH (JSch) | `app/src/Ssh.kt` |
 | Công cụ `ssh` cho Pi | `app/assets/ui/ssh.mjs` |
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
@@ -96,6 +98,7 @@ Tính từ `filesDir` của app:
 | `debian/root/.pocket-v2/` | Cấu hình và skills của Pi |
 | `run-<phiên>-<thời điểm>.json` | Thống kê từng lượt |
 | `stage/`, `restore-*/`, `previous-*/` | Bản cài dở, bản đang phục hồi, bản cũ |
+| `../databases/goals.db` | Mục tiêu, không nằm trong `.pp4` và không lên kho ghi chú |
 
 API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Android Keystore. Không chọn lưu thì key chỉ ở trong RAM của app.
 
@@ -130,6 +133,18 @@ HTML mở bằng `Page`, Activity không exported với WebView riêng **không 
 - **Ghi** bằng `createCommitOnBranch` kèm `expectedHeadOid`: repo vừa có ai sửa thì GitHub từ chối, app lấy lại rồi thử thêm một lần.
 - **Xóa:** mất hơn 5 tệp cùng lúc hoặc mất cả kho thì lấy lại từ GitHub, không xóa trên đó.
 - **Không gửi:** liên kết, tệp trên 5 MB, tệp chứa API key, token, mật khẩu SSH đã lưu hoặc khóa riêng. App chạy ngoài PRoot nên đi theo liên kết là đọc được dữ liệu riêng của app.
+
+## Mục tiêu
+Mới có phần lưu trữ, gọi qua `core.goals`. Chưa có lệnh `Bridge`, giao diện hay lượt Pi nào dùng tới.
+
+- **Theo phiên:** mọi hàm nhận `GoalRef(phiên, id)`. Sai phiên thì như không có.
+- **Ai được sửa:** `create`, `edit`, `accept`, `reject` chỉ gọi từ thao tác của anh. Thứ model viết ra chỉ đi qua `propose`, nằm chờ anh nhận và không mang hạn mức. Đây là quy ước khi gọi trong Kotlin. Lệnh của Pi có cùng quyền với app, nên `goals.db` không được bảo vệ khỏi một lệnh cố ý ra ngoài PRoot.
+- **Phiên bản:** mỗi lần sửa thêm một bản, bản cũ và yêu cầu gốc còn nguyên. Sửa một tiêu chí thì bằng chứng của nó hết hiệu lực, sửa yêu cầu thì tất cả, sửa hạn mức thì không. Mục tiêu đã xong mà bị sửa thì về `READY`.
+- **Một lượt:** `start(runId)` ghi trước khi gọi Pi; `finish` ghi kết quả, bằng chứng và checkpoint (trạng thái, bước kế tiếp, lý do) trong một giao dịch. Mở lại app không tự đổi gì: lượt dở vẫn `RUNNING` với `outcome` trống, phải `finish` nó (ví dụ `INTERRUPTED`) rồi mới sửa hay chạy tiếp.
+- **Xong:** chỉ khi mọi tiêu chí bắt buộc có kết quả chấm mới nhất là đạt và còn hiệu lực. Chấm lại mà không còn đạt thì mục tiêu về `READY`.
+- **Bí mật:** chữ anh nhập có key hoặc mật khẩu app đang giữ (từ 6 ký tự) thì bị từ chối; chữ của model và ghi chú lượt thì che rồi cắt còn 500 ký tự. Bộ lọc không nhận ra mật khẩu lạ hay kết quả SSH, nên nơi gọi không được đưa lệnh, log hay kết quả SSH vào.
+- **Phục hồi `.pp4`** không đổi mục tiêu, nên có thể còn mục tiêu của phiên không có trong bản sao.
+- Chỉ viết SQL có từ SQLite 3.22 (Android 9). Bản dùng khi test mới hơn nên không bắt được lỗi này.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

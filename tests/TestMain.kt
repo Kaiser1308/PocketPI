@@ -742,7 +742,7 @@ object Shard{
    override fun shouldRun(d:org.junit.runner.Description):Boolean=if(d.isTest)d.methodName in a else d.children.any{shouldRun(it)}
    override fun describe()=a.joinToString()
   }
-  val r=org.junit.runner.JUnitCore().run(org.junit.runner.Request.aClass(TestMain::class.java).filterWith(pick))
+  val r=org.junit.runner.JUnitCore().run(org.junit.runner.Request.classes(TestMain::class.java,TestGoals::class.java).filterWith(pick))
   r.failures.forEach{println("HỎNG ${it.description.methodName}: ${it.message?.take(3000)?:it.trace.take(3000)}")}
   println("${r.runCount} test, ${r.failureCount} hỏng");System.exit(if(r.failureCount==0&&r.runCount==a.size)0 else 1)
  }

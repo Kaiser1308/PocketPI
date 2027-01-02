@@ -2,6 +2,9 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## Chưa phát hành
+- Nền cho chế độ Mục tiêu: app lưu được mục tiêu, tiêu chí, hạn mức, lần thử và bằng chứng theo từng phiên. Chưa có giao diện và chưa nối vào lượt chat, nên app chạy như cũ.
+
 ## 0.11.8 (bản thử)
 - Quả cầu nhỏ lại khoảng 16%.
 

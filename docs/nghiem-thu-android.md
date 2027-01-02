@@ -33,4 +33,5 @@ Dùng dữ liệu giả. Máy thử: Android 17. Ghi kết quả kèm ngày và 
 - [ ] **Vòng đời:** đang chạy thì chuyển app rồi quay lại. Bấm dừng lúc khởi động và lúc đang chạy. Sau đó PRoot và Node phải thoát hết.
 - [ ] **Thư mục Android:** chỉ đọc, đọc ghi, thu hồi quyền.
 - [ ] **Sao lưu và phục hồi:** tạo `.pp4`, phục hồi, dữ liệu đúng.
+- [ ] **Mục tiêu** (khi đã có giao diện): tạo, tắt hẳn app, mở lại còn nguyên; tắt app lúc đang chạy thì lượt dở còn được ghi nhận. Mới thử trên máy tính bằng Robolectric.
 - [ ] **Đổi nhà cung cấp:** tạo phiên mới, key cũ không bị chuyển sang.
