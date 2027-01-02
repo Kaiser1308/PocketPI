@@ -53,6 +53,7 @@ class Core(app:Context):ContextWrapper(app){
  @Volatile var notesLink:java.net.HttpURLConnection?=null
  val notesLock=Any()
  val goals by lazy{GoalStore(this){secrets()}}
+ val goalRuns by lazy{GoalController(this)}
  // Quyền chỉ có hiệu lực trong một lượt: "all", "local" hoặc "ssh<số>".
  val grants:MutableSet<String> =java.util.concurrent.ConcurrentHashMap.newKeySet()
  val links=mutableMapOf<Int,Pair<SshLink,String>>()
@@ -74,11 +75,16 @@ class Core(app:Context):ContextWrapper(app){
  fun push(type:String,value:Any)=show(obj("type" to type,"v" to value.let{if(it is StringBuilder)it.toString() else it}).toString())
  // quiet: gửi từ bảng nói, không mở app.
  fun send(msg:String,quiet:Boolean=false){
-  require(msg.isNotEmpty()&&key.isNotBlank())
-  seq++
-  if(!prefs.contains(sid)&&!session.exists())prefs.edit().putString(sid,msg.take(55)).apply()
-  turn=Turn(msg,session.length(),quiet);untell(DONE)
+  require(msg.isNotEmpty()&&key.isNotBlank());free()
+  begin(msg,quiet)
   launch(msg)
+ }
+ fun free()=check(!busy){"Chờ hoặc dừng tác vụ trước"}
+ // Mở lượt mới trên giao diện. Gọi trước khi Pi ghi vào tệp phiên.
+ fun begin(msg:String,quiet:Boolean=false){
+  if(!prefs.contains(sid)&&!session.exists())prefs.edit().putString(sid,msg.take(55)).apply()
+  val t=Turn(msg,session.length(),quiet)
+  runOnUiThread{seq++;turn=t;untell(DONE)}
  }
  fun say(s:String)=emit("notice",s)
  fun state(s:String)=emit("status",s)

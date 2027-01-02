@@ -20,25 +20,55 @@ if mode=='update':
 print('POCKET_GATE_READY',file=sys.stderr,flush=True)
 if mode=='test':
  print('12.0',flush=True);open(home+'/work/PocketPi-demo.xlsx','w').write('x')
+elif os.path.exists(home+'/../dies-early'):time.sleep(.3);sys.exit(1)
 else:log.write('KEY '+sys.stdin.readline())
 def read():
  l=sys.stdin.readline()
  if not l:log.write('EOF\n');sys.exit()
  log.write('IN '+l);return json.loads(l)
-def end(text,**m):
- out(type='message_end',message=dict(role='assistant',timestamp=1700000000000,content=[dict(type='thinking',thinking='nghĩ'),dict(type='thinking',thinking='giấu',redacted=True),dict(type='text',text=text)],usage=dict(totalTokens=12,cost=dict(total=.01)),**m))
+total=0;stale=False;stats=''
+def end(text,n=12,**m):
+ global total;total+=n
+ out(type='message_end',message=dict(role='assistant',timestamp=1700000000000,content=[dict(type='thinking',thinking='nghĩ'),dict(type='thinking',thinking='giấu',redacted=True),dict(type='text',text=text)],usage=dict(totalTokens=n,cost=dict(total=.01)),**m))
 while True:
  m=read()
- if m['type']=='get_state':out(type='response',id=m['id'],success=True,data=dict(model=dict(id=model)))
- elif m['type']=='get_session_stats':out(type='response',id=m['id'],success=True,data=dict(contextUsage=dict(tokens=5,contextWindow=100,percent=5)))
+ if m['type']=='get_state':
+  if stale:
+   # Phần còn sót của lượt trước, nằm trong ống của tiến trình ấm.
+   end('CŨ',stopReason='error',errorMessage='lỗi cũ');out(type='extension_ui_request',id='cu',method='confirm',title='Chạy lệnh',message='lệnh cũ')
+   out(type='agent_settled');out(type='response',id='final-stats:cu:1',success=False,error='phản hồi cũ')
+  out(type='response',id=m['id'],success=True,data=dict(model=dict(id=model)))
+ elif m['type']=='get_session_stats':out(type='response',id=m['id'],success=True,data=dict(tokens=dict(total=total),contextUsage=dict(tokens=5,contextWindow=100,percent=5))) if stats=='' or 'start' in m['id'] else stats=='error' and out(type='response',id=m['id'],success=False,error='không đọc được')
+ elif m['type']=='extension_ui_response':pass
  elif m['type']=='prompt':
   t=m['message']
+  if t=='reject':out(type='response',id=m['id'],success=False,error='không nhận');continue
+  # Nhận prompt rồi mới phát sự kiện, đúng thứ tự của Pi thật.
+  if stale:out(type='agent_settled')
+  out(type='response',id=m['id'],command='prompt',success=True,data=dict(disposition='handled' if t=='handled' else 'started'))
+  if t=='handled':continue
+  if t=='idle':out(type='agent_settled');continue
+  if stale:out(type='agent_settled',aborted=True);stale=False
+  if t=='slow':
+   # Câu trả lời thống kê cho agent_settled sót lại tới sau agent_settled thật.
+   out(type='agent_settled');out(type='agent_start');a=read();old=total;end('Xong',stopReason='stop');out(type='agent_settled');b=read()
+   for r,n in((a,old),(b,total)):out(type='response',id=r['id'],success=True,data=dict(tokens=dict(total=n)))
+   continue
+  out(type='agent_start')
+  if t in('blind','half'):
+   # API không trả usage: Pi ghi 0.
+   if t=='half':end('một',stopReason='toolUse')
+   end('Xong',0,stopReason='stop');out(type='agent_settled');continue
+  if t=='aborted':end('dở',stopReason='aborted');out(type='agent_settled',aborted=True);continue
+  if t=='lost':end('dở',stopReason='stop');out(type='agent_end',willRetry=False);sys.exit(0)
+  if t=='twice':end('Xong',stopReason='stop');out(type='agent_settled');out(type='agent_settled');continue
+  if t=='late':stale=True
+  if t in('stats error','stats none'):stats=t[6:]
   if t=='die':print('boom KEY-1234',file=sys.stderr,flush=True);time.sleep(.2);sys.exit(1)
   if t=='hang':
    out(type='tool_execution_start',toolName='bash',toolCallId='h',args=dict(command='sleep'));time.sleep(60)
-  if t=='reject':out(type='response',id='run',success=False,error='không nhận');continue
   if t=='fail':end('',stopReason='error',errorMessage='bad KEY-1234');out(type='agent_settled');continue
-  if t=='retry':end('',stopReason='error',errorMessage='mất mạng');out(type='auto_retry_start',attempt=1);end('Xong',stopReason='stop');out(type='agent_settled');continue
+  if t=='retry':end('',stopReason='error',errorMessage='mất mạng');out(type='agent_end',willRetry=True);out(type='auto_retry_start',attempt=1);out(type='agent_start');end('Xong',stopReason='stop');out(type='agent_settled');continue
   if t=='work':
    out(type='tool_execution_start',toolName='bash',toolCallId='c1',args=dict(command='make'))
    out(type='extension_ui_request',id='u1',method='confirm',title='Chạy lệnh',message='make '+'x'*12100)

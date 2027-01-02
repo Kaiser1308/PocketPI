@@ -38,16 +38,26 @@ fun Core.inspectRuntime(){
  val bad=Debian.missing(root)
  check(bad.isEmpty()){"Thiếu hoặc không chạy được: "+bad.joinToString()+". Hãy xuất tệp quan trọng và khôi phục bản sao tốt. Không xóa dữ liệu ứng dụng."}
 }
+// Dọn sau một lượt: tiến trình, kết nối SSH, quyền của lượt. Trả về false nếu tiến trình vẫn chưa chịu dừng.
+fun Core.tidy(chat:Boolean):Boolean{
+ val p=proc
+ runCatching{p?.let{kill(it)}};proc=null
+ closeLinks();if(chat)grants.clear()
+ return p?.isAlive!=true
+}
+fun Core.complain(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
+fun Core.keepAwake(){runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}}
+// Mỗi lúc chỉ một job giữ Core. cancel chỉ được xóa ở đây, nên job nhiều lượt không đánh rơi lệnh dừng giữa hai lượt.
 fun Core.job(chat:Boolean=false,fn:()->Unit){
+ synchronized(this){free();busy=true}
  if(!chat)retire()
- busy=true;cancel=false;emit("busy",true)
- runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}
+ cancel=false;emit("busy",true)
+ keepAwake()
  thread{
   var bad=false
-  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){bad=true;if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
+  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){bad=true;complain(e)}
   finally{
-   runCatching{proc?.let{kill(it)}};proc=null
-   closeLinks();if(chat)grants.clear()
+   tidy(chat)
    runOnUiThread{busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");val t=turn;if(chat)turn=null;emit("busy",false);config()
     if(t!=null&&t.quiet&&!cancel&&!front){cue(if(bad)Cue.FAILED else Cue.DONE);tell(DONE,if(bad)"Pi chưa làm xong" else "Pi làm xong",(if(bad)t.notices().replace(Regex("Lỗi · [A-Za-z.]+: "),"Lỗi · ") else t.answer().replace(Regex("[*`#]+"),"")).ifBlank{t.msg}.take(1500))}
     rest()}
@@ -146,7 +156,9 @@ fun Core.prootCommand(action:String,provider:String,selected:String):ProcessBuil
  pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");if(!fast)put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
 }
-fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
+fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){runPi(msg,update)}
+// Một lượt Pi, chạy trong job. run chỉ có ở lượt của mục tiêu: nhận kết quả lượt và gắn runId vào mọi RPC.
+fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
  install();check(!cancel)
  inspectRuntime()
  val test=msg==null
@@ -177,7 +189,8 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  val warm=synchronized(this){
   val old=idle
   if(old!=null&&old.id==sid&&old.p.isAlive&&!test){
-   idle=null;idleTimer.removeCallbacksAndMessages(null);old
+   // Gán proc ngay trong khóa: lấy khỏi idle mà chưa vào proc thì stopRun và tidy không thấy tiến trình này.
+   idle=null;idleTimer.removeCallbacksAndMessages(null);proc=old.p;old
   }else{retire();null}
  }
  awaitRetired()
@@ -186,20 +199,38 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
- val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else 600000L)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
+ val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else if(run!=null)goalRuns.runLimit else 600000L)&&p===proc){say("Hết thời gian chờ.");run?.late=true;kill(p)}}catch(_:InterruptedException){}}
  if(update){
   state("Đang tải và kiểm tra Pi…")
   var ver=""
   p.inputStream.bufferedReader().forEachLine{if(it.startsWith("UPDATED="))ver=it.substringAfter("=")}
   check(p.waitFor()==0&&ver.isNotBlank()){"Cập nhật thất bại. "+err.toString().takeLast(600)}
-  prefs.edit().putString("engine",ver).apply();say("Đã cập nhật Pi "+ver);return@job
+  prefs.edit().putString("engine",ver).apply();say("Đã cập nhật Pi "+ver);return
  }
  val w=warm?.w?:p.outputStream.bufferedWriter()
- fun command(o:JSONObject){w.write(o.toString()+"\n");w.flush()}
+ var eof=false
+ fun line(s:String){try{w.write(s+"\n");w.flush()}catch(e:IOException){eof=true;throw e}}
+ fun command(o:JSONObject)=line(o.toString())
  var done=false;var failed=false
+ // Tiến trình ấm có thể còn sự kiện của lượt trước trong ống. accepted: Pi đã nhận prompt của lượt này.
+ // active: đã thấy Pi làm việc. early: lần hỏi thống kê gần nhất là do một agent_settled tới trước khi Pi làm gì.
+ var accepted=false;var active=false;var asked=false;var early=false;var asks=0;var idleRun=false;var aborted=false
+ // blind: có câu trả lời mà API không cho biết usage. Pi cộng nó là 0, nên tổng không còn đúng.
+ var tokens:Long?=null;var blind=false;var watch:Thread?=null
+ fun tag(s:String)=if(run==null)s else s+":"+run.id
+ fun statsId()=tag("final-stats")+if(run==null)"" else ":$asks"
+ fun total(o:JSONObject)=o.optJSONObject("data")?.optJSONObject("tokens")?.let{if(it.has("total"))it.optLong("total") else null}
+ fun conclude(){if(run!=null&&run.outcome==null)run.outcome=when{
+  cancel||aborted->Outcome.CANCELLED
+  run.late->Outcome.ERROR
+  idleRun->Outcome.NOT_STARTED
+  done->if(failed)Outcome.ERROR else Outcome.SETTLED
+  eof->Outcome.LOST
+  else->Outcome.ERROR
+ }}
  try{
-  if(!test&&warm==null){w.write(key+"\n");w.flush()}
-  command(JSONObject().put("type","get_state").put("id","check"))
+  if(!test&&warm==null)line(key)
+  command(JSONObject().put("type","get_state").put("id",tag("check")))
   val reader=warm?.r?:p.inputStream.bufferedReader()
   val partial=StringBuilder()
   var lastFlush=0L
@@ -207,13 +238,28 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
    if(partial.isEmpty())return
    emit("delta",partial.toString());partial.clear();lastFlush=android.os.SystemClock.elapsedRealtime()
   }
+  fun prompt(){
+   check(gate.await(3,TimeUnit.SECONDS)){"Không tải được bước xác nhận. Hãy quay về Pi gốc."}
+   awaitNotes(notes);if(cancel)return
+   startup=android.os.SystemClock.elapsedRealtime()-started
+   state("Pi đang làm việc…")
+   command(JSONObject().put("id",tag("run")).put("type","prompt").put("message",msg))
+  }
   while(!cancel){
-   val s=reader.readLine()?:break
+   val s=try{reader.readLine()}catch(e:IOException){eof=true;throw e}
+   if(s==null){eof=true;break}
    if(!s.startsWith("{")){if(test)say(s+"\n");continue}
    if(unused.any{s.startsWith(it)}){flushText();continue}
    val o=JSONObject(s)
-   if(o.optString("type")!="message_update")flushText()
-   when(o.optString("type")){
+   val type=o.optString("type")
+   if(type!="message_update")flushText()
+   if(!accepted&&type!="response"){
+    // Của lượt trước, hoặc chưa tới lượt: không hiện, không duyệt.
+    if(type=="extension_ui_request")command(obj("type" to "extension_ui_response","id" to o.optString("id"),"confirmed" to false,"cancelled" to true))
+    continue
+   }
+   if(type=="agent_start"||type.startsWith("message_")||type.startsWith("tool_execution_"))active=true
+   when(type){
     "extension_ui_request"->{
      if(o.optString("method")=="input"&&o.optString("title")=="pocket-ssh"){
       val answer=sshCall(o.optString("placeholder")){snapshot();changed=true}
@@ -224,20 +270,31 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
      if(permit){snapshot();changed=true}
      command(obj("type" to "extension_ui_response","id" to o.getString("id"),"confirmed" to permit,"cancelled" to !permit))
     }
-    "response"->{
-     if(o.optString("id")=="final-stats"){
+    "response"->when(o.optString("id")){
+     statsId()->if(asked){
+      if(run!=null&&early){
+       if(active){asked=false;watch?.interrupt();continue} // agent_settled đó là của lượt trước
+       idleRun=true;break
+      }
       context=o.optJSONObject("data")?.optJSONObject("contextUsage")
+      val end=total(o);val from=tokens
+      run?.tokens=if(blind||end==null||from==null||end<=from)null else end-from
       done=true
       break
      }
-     if(!o.optBoolean("success"))error(o.optString("error"))
-     if(o.optString("id")=="check"){
-      require(o.optJSONObject("data")?.optJSONObject("model")?.optString("id")==selected){"Pi chưa nhận đúng model"};if(test){done=true;break}
-      check(gate.await(3,TimeUnit.SECONDS)){"Không tải được bước xác nhận. Hãy quay về Pi gốc."}
-      awaitNotes(notes);if(cancel)break
-      startup=android.os.SystemClock.elapsedRealtime()-started
-      state("Pi đang làm việc…")
-      command(JSONObject().put("id","run").put("type","prompt").put("message",msg))
+     // Thống kê của Pi cộng dồn cả phiên, nên phải có mốc trước lượt.
+     tag("start-stats")->if(run!=null&&!accepted){tokens=total(o);prompt()}
+     // Không có id: Pi không đọc được lệnh vừa gửi. id khác: phản hồi của lượt khác, bỏ qua.
+     tag("check"),tag("run"),""->{
+      if(!o.optBoolean("success"))error(o.optString("error"))
+      if(o.optString("id")==tag("check")){
+       require(o.optJSONObject("data")?.optJSONObject("model")?.optString("id")==selected){"Pi chưa nhận đúng model"};if(test){done=true;break}
+       if(run==null)prompt() else command(obj("type" to "get_session_stats","id" to tag("start-stats")))
+      }else if(o.optString("id")==tag("run")){
+       // Nhận prompt chưa phải kết quả. "handled": Pi nuốt prompt, sẽ không có agent_settled.
+       if(o.optJSONObject("data")?.optString("disposition")=="handled"){idleRun=true;break}
+       accepted=true
+      }
      }
     }
     "tool_execution_start"->{if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
@@ -251,14 +308,22 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
       emit("answer",obj("text" to text,"thought" to thinking(a),"usage" to m.optJSONObject("usage")))
       // Pi tự thử lại khi mạng chập chờn, nên chỉ câu trả lời cuối mới quyết định lượt này hỏng hay không.
       failed=m.optString("stopReason")=="error"
+      if(!failed&&(m.optJSONObject("usage")?.optLong("totalTokens")?:0)<=0)blind=true
       if(failed){say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
      }
     }
-    "agent_settled"->command(obj("type" to "get_session_stats","id" to "final-stats"))
+    // agent_end còn có thể thử lại nên không dùng. Chỉ hỏi thống kê một lần cho một lượt.
+    "agent_settled"->if(!asked||run!=null&&early&&active){
+     asked=true;early=!active;asks++;aborted=run!=null&&!early&&o.optBoolean("aborted")
+     command(obj("type" to "get_session_stats","id" to statsId()))
+     watch?.interrupt()
+     if(run!=null)watch=thread(isDaemon=true){try{if(!p.exits(goalRuns.statsWait)&&run.outcome==null&&!Thread.interrupted())kill(p)}catch(_:InterruptedException){}}
+    }
    }
   }
-  deadline.interrupt()
-  if(done&&!cancel&&!failed&&keep&&!test&&p.isAlive&&front){
+  conclude()
+  deadline.interrupt();watch?.interrupt()
+  if(done&&!cancel&&!failed&&!aborted&&keep&&!test&&p.isAlive&&front){
    val cache=Warm(p,w,reader,sid)
    synchronized(this){
     if(front&&!cancel){
@@ -272,14 +337,15 @@ fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
    if(done&&!test&&!cancel)files // quét trong lúc chờ Pi thoát
    if(!p.exits(5000))kill(p)
   }
+  check(!idleRun||cancel){"Pi không khởi chạy lượt này"}
   check(done){"Pi đã thoát trước khi hoàn tất"}
   if(!test&&!cancel){
-   val run=obj("startup" to startup,"warm" to (warm!=null),"files" to files,"ms" to (android.os.SystemClock.elapsedRealtime()-started),"ctx" to context,"custom" to (provider=="pocketcustom"))
-   if(lastAt>0)runCatching{recordFile(sid,lastAt).writeText(run.toString())}
-   emit("run",run)
+   val stats=obj("startup" to startup,"warm" to (warm!=null),"files" to files,"ms" to (android.os.SystemClock.elapsedRealtime()-started),"ctx" to context,"custom" to (provider=="pocketcustom"))
+   if(lastAt>0)runCatching{recordFile(sid,lastAt).writeText(stats.toString())}
+   emit("run",stats)
    if(!failed)pushNotes()
   }
   check(!failed){"Kiểm tra mạng, key và hạn mức API"}
   if(test){check(File(work,"PocketPi-demo.xlsx").length()>0);say("✓ Pi RPC · DeepSeek Flash\n✓ Excel sẵn sàng. Mở /work để tải xuống.\n")}
- }finally{deadline.interrupt();if(notes?.isAlive==true)stopNotes();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
+ }finally{conclude();deadline.interrupt();watch?.interrupt();if(notes?.isAlive==true)stopNotes();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
 }

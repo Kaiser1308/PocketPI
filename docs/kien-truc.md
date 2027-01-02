@@ -40,23 +40,24 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Mẫu server, lưu và dùng mật khẩu, danh sách bí mật cần che (`secrets()`) | `app/src/Servers.kt` |
 | Luật của mục tiêu: trạng thái, phiên bản, điều kiện xong | `app/src/GoalRules.kt` |
 | Lưu mục tiêu, lần thử, bằng chứng, đề xuất | `app/src/GoalStore.kt` |
+| Chạy lượt Pi cho mục tiêu, điểm nối nghiệm thu | `app/src/GoalController.kt` |
 | Chấm tiêu chí của mục tiêu; chấm rồi ghi vào store | `app/src/GoalCheck.kt`; `app/src/GoalReview.kt` |
 | Kết nối SSH (JSch) | `app/src/Ssh.kt` |
 | Công cụ `ssh` cho Pi | `app/assets/ui/ssh.mjs` |
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
-Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`.
+Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`. Lấy tiến trình khỏi `idle` thì gán `proc` ngay trong khóa, để lúc nào Dừng cũng thấy nó.
 
 `marked`, `purify` và `lucide` trong `app/assets/ui/` là thư viện đóng gói sẵn, không sửa tay.
 
 ## Một lượt chat
-1. `app.js` gửi `send`, `Bridge.post` gọi `launch(msg)`.
-2. `launch` cài Debian nếu thiếu, chép `start`, `guard2.cjs`, `approve.mjs`, `pocket-install` vào `/opt/pocket`, ghi `models.json` và DNS, rồi chạy PRoot.
+1. `app.js` gửi `send`, `Bridge.post` gọi `launch(msg)`. `launch` mở một `job` giữ Core rồi chạy `runPi`.
+2. `runPi` cài Debian nếu thiếu, chép `start`, `guard2.cjs`, `approve.mjs`, `pocket-install` vào `/opt/pocket`, ghi `models.json` và DNS, rồi chạy PRoot.
 3. Key đi qua dòng stdin đầu tiên, xem [Đường đi của API key](#đường-đi-của-api-key). `start` rồi `exec` Node.
-4. App gửi `get_state`, kiểm tra đúng model và chờ `POCKET_GATE_READY` để chắc bước xác nhận đã nạp, rồi mới gửi `prompt`.
+4. App gửi `get_state`, kiểm tra đúng model và chờ `POCKET_GATE_READY` để chắc bước xác nhận đã nạp, rồi mới gửi `prompt`. Trước khi Pi nhận `prompt`, mọi sự kiện đều là của lượt cũ: bỏ qua, câu xin duyệt thì từ chối.
 5. Pi gọi API và công cụ. App đổi sự kiện của Pi thành `delta`, `tool`, `result`, `answer` cho giao diện.
-6. Gặp `agent_settled`, app lấy thống kê, quét `/work` tìm tệp mới rồi gửi `run`.
+6. Gặp `agent_settled` (không phải `agent_end`, vì Pi còn có thể thử lại), app lấy thống kê, quét `/work` tìm tệp mới rồi gửi `run`.
 
 `start` được chép vào Debian với tên `start2`.
 
@@ -136,7 +137,7 @@ HTML mở bằng `Page`, Activity không exported với WebView riêng **không 
 - **Không gửi:** liên kết, tệp trên 5 MB, tệp chứa API key, token, mật khẩu SSH đã lưu hoặc khóa riêng. App chạy ngoài PRoot nên đi theo liên kết là đọc được dữ liệu riêng của app.
 
 ## Mục tiêu
-Mới có phần lưu trữ, gọi qua `core.goals`, và bộ chấm. Chưa có lệnh `Bridge`, giao diện hay lượt Pi nào dùng tới.
+Lưu trữ gọi qua `core.goals`, chạy qua `core.goalRuns`, cùng một bộ chấm chưa nối vào `reviewer`. Chưa có lệnh `Bridge` hay giao diện nào dùng tới.
 
 - **Theo phiên:** mọi hàm nhận `GoalRef(phiên, id)`. Sai phiên thì như không có.
 - **Ai được sửa:** `create`, `edit`, `accept`, `reject` chỉ gọi từ thao tác của anh. Thứ model viết ra chỉ đi qua `propose`, nằm chờ anh nhận và không mang hạn mức. Đây là quy ước khi gọi trong Kotlin. Lệnh của Pi có cùng quyền với app, nên `goals.db` không được bảo vệ khỏi một lệnh cố ý ra ngoài PRoot.
@@ -144,6 +145,11 @@ Mới có phần lưu trữ, gọi qua `core.goals`, và bộ chấm. Chưa có 
 - **Một lượt:** `start(runId)` ghi trước khi gọi Pi; `finish` ghi kết quả, bằng chứng và checkpoint (trạng thái, bước kế tiếp, lý do) trong một giao dịch. Mở lại app không tự đổi gì: lượt dở vẫn `RUNNING` với `outcome` trống, phải `finish` nó (ví dụ `INTERRUPTED`) rồi mới sửa hay chạy tiếp.
 - **Xong:** chỉ khi mọi tiêu chí bắt buộc có kết quả chấm mới nhất là đạt và còn hiệu lực. Chấm lại mà không còn đạt thì mục tiêu về `READY`.
 - **Bí mật:** chữ anh nhập có key hoặc mật khẩu app đang giữ (từ 6 ký tự) thì bị từ chối; chữ của model và ghi chú lượt thì che rồi cắt còn 500 ký tự. Bộ lọc không nhận ra mật khẩu lạ hay kết quả SSH, nên nơi gọi không được đưa lệnh, log hay kết quả SSH vào.
+- **Chạy:** `goalRuns.start(ref)` mở một `job` duy nhất cho cả mục tiêu, lượt kế là một vòng lặp trong đó. Đừng chạy lượt kế bằng `launch` hay từ callback lúc xong: `job()` xóa `cancel`, nên lệnh Dừng bấm giữa hai lượt sẽ mất. Mỗi lượt: ghi `start(runId)`, chạy `runPi`, dọn tiến trình, SSH và `grants`, nghiệm thu, rồi `finish`. Tiến trình ấm vẫn được dùng lại.
+- **runId** gắn vào id của mọi RPC. Chỉ tính là `SETTLED` khi có `agent_settled` và phản hồi `final-stats` của đúng lượt. Thống kê báo lỗi, hoặc có câu trả lời mà API không cho usage (Pi ghi 0), thì token là chưa biết; quá 30 giây không trả lời thì ngắt Pi và ghi `LOST`. Token của lượt là hiệu trước và sau, vì Pi cộng dồn cả phiên.
+- **Nghiệm thu:** gắn `GoalReviewer` vào `goalRuns.reviewer`. Nó chỉ được gọi sau lượt `SETTLED`, ở luồng nền, và trả về trạng thái kế, bằng chứng, lời giao cho lượt kế. Chưa gắn thì mục tiêu về `WAITING`. `goalRuns.auto` mặc định tắt và phần điều phối không giới hạn số lượt, nên chỉ bật khi đã có hạn mức.
+- **Kho không ghi được** lúc đóng lượt: app báo lỗi, không chạy lượt kế, giữ kết quả trong RAM và tự ghi lại sau 5 giây, rồi thưa dần tới 5 phút một lần. `start` cũng ghi lại trước khi chạy và từ chối nếu còn nợ. `goalRuns.unsaved` cho biết mục tiêu nào đang nợ. App bị đóng lúc đó thì coi như lượt bị ngắt.
+- **Dừng** đưa mục tiêu về `PAUSED`, bỏ kết quả nghiệm thu dở, và chỉ thao tác của anh mới đưa về `READY`. Dừng trước khi lượt đầu kịp mở thì mục tiêu vẫn `READY`, chưa có lượt nào. Lỗi, mất kết nối, không khởi chạy thì về `WAITING`.
 - **Phục hồi `.pp4`** không đổi mục tiêu, nên có thể còn mục tiêu của phiên không có trong bản sao.
 - Chỉ viết SQL có từ SQLite 3.22 (Android 9). Bản dùng khi test mới hơn nên không bắt được lỗi này.
 
