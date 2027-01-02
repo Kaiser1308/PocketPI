@@ -9,10 +9,10 @@ import java.util.Locale
 // Câu xác nhận ngắn cho việc giao bằng bảng nói, đọc bằng giọng có sẵn của Android. Chỉ có các câu cố định dưới đây:
 // nội dung chat không bao giờ tới bộ đọc. Mọi hàm chạy ở luồng giao diện.
 enum class Cue(val vi:String,val en:String){
- SENT("Vâng, em làm đây.","On it."),
- DONE("Xong rồi anh.","All done."),
- FAILED("Em chưa làm xong, anh xem lại nhé.","I couldn't finish. Please take a look."),
- ASK("Em cần anh duyệt.","I need your approval.")
+ SENT("Vâng, em làm đây.","On it, sir."),
+ DONE("Xong rồi anh.","All done, sir."),
+ FAILED("Em chưa làm xong, anh xem lại nhé.","I couldn't finish, sir. Please take a look."),
+ ASK("Em cần anh duyệt.","I need your approval, sir.")
 }
 val Core.spoken get()=prefs.getBoolean("spoken",true)
 private var current:Utter?=null

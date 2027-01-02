@@ -636,7 +636,7 @@ class TestMain{
   fun give(m:String){speak(tap("TALK")).apply{say("ready");ask(m)}}
   c.cue(Cue.DONE);Assert.assertNull("Máy không có giọng nào thì im",heard());Assert.assertTrue(last()!!.isShutdown)
   ShadowTextToSpeech.addLanguageAvailability(java.util.Locale.US)
-  c.cue(Cue.DONE);Assert.assertEquals("All done.",heard())
+  c.cue(Cue.DONE);Assert.assertEquals("All done, sir.",heard())
   ShadowTextToSpeech.addLanguageAvailability(java.util.Locale("vi","VN"))
   val host=shadowOf(a as Application);fun stopped():Boolean{var hit=false;while(true){val i=host.nextStoppedService?:break;if(i.component?.className==Runner::class.java.name)hit=true};return hit}
   stopped()
@@ -645,7 +645,7 @@ class TestMain{
   Assert.assertEquals("Xong rồi anh.",heard());Assert.assertTrue("Chưa đóng bộ đọc",last()!!.isShutdown);Assert.assertTrue("Đọc xong phải tắt Runner",stopped());Assert.assertFalse("Còn giữ CPU",ShadowPowerManager.getLatestWakeLock().isHeld)
   give("fail");done(c);idle();Assert.assertEquals("Em chưa làm xong, anh xem lại nhé.",heard())
   give("work");pump{ASK in notices(c)};Assert.assertEquals("Em cần anh duyệt.",heard());var n=last();c.stopRun();done(c);idle();Assert.assertSame("Anh tự dừng thì không nói",n,last())
-  c.prefs.edit().putString("reply","mic").putString("speech","en").commit();c.cue(Cue.ASK);Assert.assertEquals("I need your approval.",heard())
+  c.prefs.edit().putString("reply","mic").putString("speech","en").commit();c.cue(Cue.ASK);Assert.assertEquals("I need your approval, sir.",heard())
   c.cue(Cue.DONE);Assert.assertNull("Bộ đọc hỏng",heard(-1));Assert.assertTrue(last()!!.isShutdown)
   c.cue(Cue.DONE);idle(10001);Assert.assertNull("Không đọc muộn",heard())
   c.cue(Cue.DONE);val v=Voice(c,{},{true}){};c.useGoogle(true);v.begin();Assert.assertTrue("Mở mic thì ngừng đọc",last()!!.isShutdown);c.useGoogle(false)

@@ -2,6 +2,9 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.4 (bản thử)
+- Câu xác nhận tiếng Anh gọi anh là "sir".
+
 ## 0.11.3 (bản thử)
 - **Câu xác nhận bằng giọng nói** cho việc giao từ bảng nói: một câu ngắn lúc nhận việc, lúc xong, lúc chưa làm xong và lúc cần anh duyệt. Không đọc câu trả lời. Theo ngôn ngữ trả lời; máy thiếu giọng tiếng Việt thì nói tiếng Anh. Im khi máy để im lặng, rung, Không làm phiền hoặc đang gọi. Tắt được trong Cài đặt.
 
