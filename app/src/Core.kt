@@ -52,6 +52,7 @@ class Core(app:Context):ContextWrapper(app){
  @Volatile var notesTicket=0
  @Volatile var notesLink:java.net.HttpURLConnection?=null
  val notesLock=Any()
+ val goals by lazy{GoalStore(this){secrets()}}
  // Quyền chỉ có hiệu lực trong một lượt: "all", "local" hoặc "ssh<số>".
  val grants:MutableSet<String> =java.util.concurrent.ConcurrentHashMap.newKeySet()
  val links=mutableMapOf<Int,Pair<SshLink,String>>()

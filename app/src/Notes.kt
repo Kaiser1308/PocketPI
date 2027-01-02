@@ -97,12 +97,6 @@ private fun Core.place(f:File,b:ByteArray){
  val t=File.createTempFile("kho",".part",cacheDir)
  try{t.writeBytes(b);if(!t.renameTo(f))throw NotesError("Không ghi được ${f.name}")}finally{t.delete()}
 }
-// Chữ không được rời máy, dù Pi có lỡ ghi vào ghi chú.
-private fun Core.notesSecrets(token:String):List<String>{
- val list=mutableListOf(key,token);val rows=servers()
- for(i in 0 until rows.length())runCatching{JSONObject(secure(rows.getJSONObject(i).getString("secret"),false)).let{list.add(it.optString("value"));list.add(it.optString("passphrase"))}}
- return list.map{it.trim()}.filter{it.length>=6}
-}
 private class Report{var up=0;var down=0;val notes=mutableListOf<String>()
  fun text()=(listOf(listOfNotNull(if(up>0)"đã lưu $up thay đổi lên GitHub" else null,if(down>0)"đã lấy $down thay đổi về" else null).joinToString(", "))+notes.distinct()).filter{it.isNotEmpty()}.joinToString(". ")}
 
@@ -125,7 +119,7 @@ private fun Core.syncOnce(git:GitHub,r:Report){
  fun fetch(p:String,sha:String)=git.call("/repos/${git.repo}/git/blobs/$sha",raw=true).also{if(blob(it)!=sha)throw NotesError("Tải $p bị lỗi")}
  fun take(p:String,sha:String,b:ByteArray=fetch(p,sha)){still(p);place(file(p),b);base[p]=sha;r.down++}
  near.big.forEach{r.notes.add("Bỏ qua $it vì trên 5 MB")}
- val secrets=notesSecrets(git.token)
+ val secrets=secrets(git.token)
  fun give(p:String,b:ByteArray){
   val s=String(b)
   if("PRIVATE KEY-----" in s||secrets.any{it in s})r.notes.add("Không gửi $p vì có key hoặc mật khẩu") else add[p]=b

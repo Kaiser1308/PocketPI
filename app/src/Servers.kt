@@ -93,3 +93,9 @@ private class Limited(val o:OutputStream,var left:Long):OutputStream(){
  override fun write(b:ByteArray,off:Int,len:Int){left-=len;if(left<0)throw IOException("Tệp quá lớn, tối đa 500 MB hoặc hết chỗ trống.");o.write(b,off,len)}
  override fun close()=o.close()
 }
+// Mọi bí mật app đang giữ. Kho ghi chú và mục tiêu dùng để không lỡ lưu hay gửi đi.
+fun Core.secrets(token:String?=null):List<String>{
+ val list=mutableListOf(key,token?:runCatching{secure(prefs.getString("notesToken","")!!,false)}.getOrDefault(""));val rows=servers()
+ for(i in 0 until rows.length())runCatching{JSONObject(secure(rows.getJSONObject(i).getString("secret"),false)).let{list.add(it.optString("value"));list.add(it.optString("passphrase"))}}
+ return list.map{it.trim()}.filter{it.length>=6}
+}

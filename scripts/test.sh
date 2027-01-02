@@ -9,7 +9,9 @@ rm -rf out/log; mkdir -p out/log
 run(){ local n=$1 s=$SECONDS; shift
  if timeout 170 "$@" >"out/log/$n.log" 2>&1; then echo "ĐẠT  $n $((SECONDS-s))s"; else echo "HỎNG $n (xem out/log/$n.log)"; return 1; fi; }
 runtime(){ "$KOTLIN/bin/kotlinc" app/src/Runtime.kt tests/TestRuntime.kt -include-runtime -d out/test.jar && java -jar out/test.jar; }
-export -f runtime
+# Không đưa android.jar vào: luật của mục tiêu phải là Kotlin thuần.
+goal(){ "$KOTLIN/bin/kotlinc" app/src/GoalRules.kt tests/TestGoalRules.kt -include-runtime -d out/goal.jar && java -cp out/goal.jar TestGoalRulesKt; }
+export -f runtime goal
 pids=()
 run ui uv run -q --no-project --with playwright python tests/test_ui.py & pids+=($!)
 run voice uv run -q --no-project --with playwright python tests/test_voice.py & pids+=($!)
@@ -18,5 +20,6 @@ for t in rpc warm deny install key ssh_tool; do run $t python3 tests/test_$t.py 
 run ssh tests/test_ssh.sh & pids+=($!)
 run main scripts/test-main.sh & pids+=($!)
 run runtime bash -c runtime & pids+=($!)
+run goal bash -c goal & pids+=($!)
 bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
 exit $bad
