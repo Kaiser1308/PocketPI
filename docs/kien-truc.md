@@ -41,6 +41,8 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Luật của mục tiêu: trạng thái, phiên bản, điều kiện xong | `app/src/GoalRules.kt` |
 | Lưu mục tiêu, lần thử, bằng chứng, đề xuất | `app/src/GoalStore.kt` |
 | Chạy lượt Pi cho mục tiêu, điểm nối nghiệm thu | `app/src/GoalController.kt` |
+| Khảo sát trước khi làm: hạn mức, cửa chỉ đọc, đọc và duyệt đề xuất | `app/src/GoalSurvey.kt` |
+| Lệnh nào chắc chắn chỉ đọc | `app/src/ReadOnly.kt` |
 | Chấm tiêu chí của mục tiêu; chấm rồi ghi vào store | `app/src/GoalCheck.kt`; `app/src/GoalReview.kt` |
 | Kết nối SSH (JSch) | `app/src/Ssh.kt` |
 | Công cụ `ssh` cho Pi | `app/assets/ui/ssh.mjs` |
@@ -170,6 +172,32 @@ Lưu trữ gọi qua `core.goals`, chạy qua `core.goalRuns`, cùng một bộ 
 - **Đưa tới `DONE`:** chỉ qua `conclude` (kết thúc lượt) hoặc `confirm` (sau khi anh đánh giá). Cả hai chấm lại hết rồi mới ghi, vì `GoalRules` chỉ nhìn kết quả ghi sau cùng: c1 đạt trên tệp cũ cộng c2 đạt trên tệp mới vẫn lọt nếu gọi thẳng `finish` hay `move`. Không ghi cho lượt cũ. Anh đánh giá đúng lúc `confirm` đang chấm thì nó chấm lại. Còn khe nhỏ: tệp đổi sau lần băm cuối và trước khi ghi, khi đó `DONE` là của bản vừa chấm.
 - **Chưa có:** nơi lưu `Plan` và quan sát. Tắt app là mất, khi đó mọi tiêu chí chờ anh chứ không tự đạt; gọi `confirm` thiếu chúng thì mục tiêu đã xong cũng mở lại.
 - `/work` dùng chung mọi phiên, nên giới hạn đường dẫn là `/work`, không phải riêng từng phiên.
+
+### Khảo sát và đề xuất
+Yêu cầu mơ hồ thì tạo mục tiêu không có tiêu chí rồi gọi `goalRuns.survey(ref)`. Pi chỉ đọc, sau đó đề xuất. Mục tiêu về `WAITING`, không qua `reviewer`, không tự chạy tiếp. Chưa có tiêu chí thì `goalRuns.start` từ chối, nên phải duyệt mới làm được. Việc đã rõ thì tạo tiêu chí ngay và bỏ qua khảo sát; khảo sát một việc đơn giản thì Pi đề xuất luôn, không gọi công cụ.
+
+| Giao diện gọi | Để làm gì |
+|---|---|
+| `goalRuns.survey(ref, say, limits)` | Khảo sát, hoặc khảo sát lại kèm câu trả lời `say` của anh. Gọi ở luồng giao diện |
+| `goalRuns.surveyed` | Kết quả gần nhất: điều đã biết kèm nguồn, giả định, chưa biết, câu hỏi, chỗ bị hụt, đề xuất, lỗi |
+| `goals.approve(survey, check, edited)` | Duyệt, hoặc duyệt bản anh đã sửa. Trả về mục tiêu ở `READY` và `Plan`. Đọc tệp nên gọi ở luồng nền |
+| `goals.reject(ref, id)` | Từ chối, mục tiêu giữ nguyên |
+| `stopRun()` | Dừng như mọi lượt khác |
+
+- **Chỉ đọc do app chặn.** Mọi công cụ trừ `read` đi qua `Core.survey()`. Ghi, sửa, gửi tệp lên, tải tệp về: từ chối. Lệnh shell, trên máy lẫn SSH, qua `readOnly()`:
+  - `READ`: bảng trong `ReadOnly.kt` có tên lệnh, có từng tùy chọn, và mọi chữ còn lại đúng loại đã khai. Theo ba mức quyền như thường. Không lệnh nào được nhận tham số bất kỳ: thêm lệnh thì phải khai từng tham số, loại của nó (`FILE` mở nội dung, `LOOK` chỉ nhìn tên, `TEXT`, `NUM`…), và chỉ khai thứ có cùng nghĩa, đều vô hại trên GNU, BusyBox lẫn macOS. Bảng cố ý nhỏ: ít dùng, mỗi nơi một nghĩa, hay khó phân tích thì để app hỏi. Tùy chọn có giá trị tùy ý (`date -I`, `diff --color`) không được khai dạng tách rời, vì chữ đứng sau là tham số khác. `tests/TestReadOnly.kt` có bảng khai riêng và tự ghép mỗi lệnh với tùy chọn lạ, tham số dư, `~+`, `--`, tệp mật; thêm lệnh thì phải sửa cả hai. Nó cũng ghép từng tên tệp mật với mọi lệnh đọc tệp và các cách viết cùng đường dẫn.
+  - Đường dẫn chỉ được đọc ở `reach()`: gộp `//`, bỏ `/./` và `/` cuối, ghép với thư mục sau `cd`, có `..` thì hỏi. Phép kiểm tệp mật và thiết bị chỉ nhận kết quả đó, đừng so chữ thô. Trong các tên có `passw`, chỉ `/etc/passwd` được miễn.
+  - `DENY`: thấy rõ là ghi, ví dụ `rm`, `systemctl restart`, `> tệp`. Từ chối, không hỏi.
+  - `ASK`: còn lại, gồm `git`, `curl`, `sudo`, biến shell, script, đọc tệp qua `..`, tệp trong `/dev`, tệp có vẻ chứa mật khẩu, `diff`, `lsof`, `go`, đường dẫn kiểu `~+`, `~-`, `~tên`. `grep -r` chỉ tự chạy trong `/var/log/…`, chỗ khác hỏi kể cả khi có `--include`. Đọc nội dung mà dùng `*` hay `?` thì hỏi, vì `*.csv` khớp cả `passwords.csv`; `ls`, `stat`, `du`, `find` thì không. Luôn hỏi từng lệnh, kể cả khi toàn quyền hay đã cho hết lượt.
+- **Giới hạn của cách phân loại:** app chỉ nhìn chữ của lệnh. Nó không biết alias, hàm hay chương trình trùng tên trên máy kia, liên kết trỏ tới thiết bị, hay shell không theo kiểu POSIX (Windows, thiết bị mạng). Lệnh `ASK` mà anh đồng ý thì chạy thật, app không kiểm được nó có ghi gì không. Đọc vẫn để lại giờ truy cập và nhật ký đăng nhập. Tệp mật được nhận ra theo tên quen thuộc, nên mật khẩu trong tệp tên lạ, tệp cấu hình hay `systemctl cat` vẫn đọc được. Pipe có tên thì không phân biệt được với tệp thường. `read` không hỏi, vẫn chỉ bị chặn ở `/proc`, `/dev`, `/sys` như chat thường. Muốn chắc hơn thì dùng tài khoản SSH chỉ có quyền đọc.
+- **Vân tay server lạ** vẫn hỏi như cũ.
+- **Hạn mức:** mặc định 30 lần gọi công cụ và 5 phút, tính cả lúc chờ anh duyệt lệnh, không vượt phần còn lại của mục tiêu. Khảo sát tính là một lượt của mục tiêu, ghi chú của lượt bắt đầu bằng `Khảo sát`. Lời gọi sai tham số cũng tính. Hết số lần thì app từ chối tiếp để Pi kịp viết đề xuất; gọi thêm quá 10 lần nữa thì ngắt. Hết giờ hoặc hết token thì ngắt, không có đề xuất.
+- **Ba loại kết quả:** Pi khai nguồn cho từng điều đã biết. Nguồn là điện thoại hay server mà lượt này chưa có lệnh đọc nào ở đó chạy thành công thì điều ấy bị chuyển thành giả định; nguồn là lời anh thì phải trích đúng nguyên văn lời anh. Mã thoát khác 0 vẫn tính là đã đọc khi lệnh dùng nó để trả lời, như `grep` không khớp hay `systemctl status` của dịch vụ hỏng. App chỉ kiểm được nơi đọc, không kiểm được nội dung Pi kể có đúng không. Mất kết nối, thiếu quyền đọc, lệnh bị chặn do app tự đếm trong `gaps`.
+- **Đề xuất** là đúng một khối JSON `khao-sat` trong câu trả lời cuối, đọc ở chế độ chặt. Thiếu mục, thừa mục (như hạn mức hay tự duyệt), sai kiểu thì báo lỗi và không ghi gì. Lời anh giao luôn còn nguyên văn ở đầu yêu cầu, Pi chỉ thêm kết quả cần đạt và hướng làm. Khảo sát lại thì phần thêm cũ được thay: `goals.asked` tìm lời gốc theo các bản đã lưu, không dò chữ. Anh tự sửa yêu cầu thì cả bản sửa là lời anh. Đề xuất mới thay đề xuất đang chờ; khảo sát lại mà hỏng thì đề xuất cũ còn nguyên.
+- **Nội dung đọc được là dữ liệu:** dù Pi nghe theo chỉ dẫn trong tài liệu thì vẫn không ghi được, không đổi được mục tiêu, quyền hay hạn mức. Nó vẫn có thể làm lệch nội dung đề xuất, nên anh cần đọc trước khi duyệt.
+- **Phép kiểm gợi ý** dùng các loại của `Check`. Tệp gốc do app ghim lúc đề xuất và kiểm lại lúc duyệt. Chưa có nguồn đọc nào cho `Observed`, nên loại này vẫn chờ anh xác nhận.
+- **Kho chỉ nhận** yêu cầu, tiêu chí kèm cách đo, và một câu do app viết. Đề xuất chép nguyên lệnh đã chạy, dòng kết quả dài, hoặc giá trị giống mật khẩu của lượt đó thì bị từ chối. Chép lại bằng lời khác thì app không nhận ra.
+- **Chưa có:** `surveyed` và `Plan` chỉ ở RAM, tắt app là mất; đề xuất thì còn và vẫn `accept` được, khi đó mọi tiêu chí chờ anh. Lời dặn khảo sát được gửi như một tin nhắn nên hiện trong lịch sử chat. Khảo sát là lượt đầu nên bộ chấm coi tệp có sau khảo sát là tệp mới.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

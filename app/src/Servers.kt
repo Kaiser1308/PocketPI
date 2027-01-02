@@ -57,7 +57,8 @@ fun Core.testServer(n:Int){
 }
 fun Core.closeLinks(){synchronized(links){links.values.forEach{runCatching{it.first.close()}};links.clear()}}
 // Pi gọi công cụ ssh. Trả về chữ cho Pi đọc, không ném lỗi ra ngoài.
-fun Core.sshCall(raw:String,touch:()->Unit):JSONObject=try{
+fun Core.sshCall(raw:String,probe:Probe?=null,touch:()->Unit):JSONObject=try{
+ if(probe?.step()==true)throw IOException(ENOUGH) // đếm cả lời gọi sai tham số
  val o=JSONObject(raw)
  val s=server(o.getInt("server"))?:throw IOException("Không có mẫu số "+o.getInt("server")+".")
  val n=s.getInt("n")
@@ -66,10 +67,12 @@ fun Core.sshCall(raw:String,touch:()->Unit):JSONObject=try{
  require(command.length<=8000){"Lệnh quá dài. Ghi script vào /work rồi gửi bằng stdin_file."}
  val from=o.optString("stdin_file").ifEmpty{null}?.let{workFile(it).also{f->require(f.isFile){"Không thấy tệp "+it}}}
  val to=o.optString("stdout_file").ifEmpty{null}?.let{workFile(it).also{f->require(!f.exists()){"Đã có tệp $it. Chọn tên khác."};require(f.parentFile!!.isDirectory){"Chưa có thư mục chứa $it"}}}
- val seconds=o.optInt("timeout",60).coerceIn(1,300)
+ val seconds by lazy{o.optInt("timeout",60).coerceIn(1,300).let{if(probe==null)it else minOf(it,probe.left())}} // tính sau khi anh duyệt
  val about=s.getString("label")+"\n"+s.getString("user")+"@"+s.getString("host")+":"+s.getInt("port")+"\n\n"+command+
   (from?.let{"\n\nGửi lên: /work/"+it.relativeTo(work).path+" (${it.length()} byte)"}?:"")+(to?.let{"\n\nTải về: /work/"+it.relativeTo(work).path}?:"")
- if(!approve("Chạy lệnh trên mẫu $n?",about,"ssh$n"))throw IOException("Người dùng không cho phép. Dừng thao tác này.")
+ val title="Chạy lệnh trên mẫu $n?"
+ if(probe==null){if(!approve(title,about,"ssh$n"))throw IOException("Người dùng không cho phép. Dừng thao tác này.")}
+ else survey(probe,title,about,"ssh$n",command.takeIf{from==null&&to==null})?.let{throw IOException(it)}
  val secret=JSONObject(secure(s.getString("secret"),false))
  val l=synchronized(links){links[n]?.takeIf{it.second==s.getString("secret")}?.first}?:link(s,secret).also{synchronized(links){links[n]=Pair(it,s.getString("secret"))}}
  state("Đang chạy trên "+s.getString("label")+"…")
@@ -80,9 +83,12 @@ fun Core.sshCall(raw:String,touch:()->Unit):JSONObject=try{
    val input=from?.inputStream()
    try{(part?.let{Limited(it.outputStream(),minOf(500_000_000L,filesDir.usableSpace-100_000_000L))}).let{out->try{l.run(command,seconds,input,out)}finally{out?.close()}}}finally{input?.close()}
   }
+  // Đứt mạng giữa lệnh thì JSch không báo lỗi, chỉ thiếu mã thoát. Chat thường vẫn thấy [exit -1] như cũ.
+  if(probe!=null&&r.exit==-1)throw IOException("Kết nối bị ngắt giữa chừng nên chưa đọc được hết.")
   if(part!=null)check(part.renameTo(to)){"Không ghi được tệp"}
   r
- }finally{part?.delete()}
+ }catch(e:Exception){probe?.lost(n);throw e}finally{part?.delete()}
+ probe?.reached(n,answered(command,r.exit),r.out)
  var text=r.out
  for(k in listOf("value","passphrase"))secret.optString(k).let{if(it.length>=4)text=text.replace(it,"***")}
  obj("text" to text+(if(to!=null)"\nĐã lưu ${to.length()} byte vào /work/"+to.relativeTo(work).path else "")+"\n[exit ${r.exit}]","failed" to (r.exit!=0))

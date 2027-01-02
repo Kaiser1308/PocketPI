@@ -12,6 +12,7 @@ class GoalRun(val id:String){
  @Volatile var outcome:Outcome?=null
  @Volatile var late=false // quá 10 phút
  var tokens:Long?=null
+ var probe:Probe?=null // chỉ có ở lượt khảo sát
 }
 // goal: mục tiêu lúc bắt đầu lượt, đang RUNNING trong kho. result.tokens null: không có thống kê, hoặc API không trả usage.
 data class GoalTurn(val goal:Goal,val run:String,val n:Int,val result:RunResult)
@@ -37,39 +38,54 @@ class GoalController(private val core:Core){
  val unsaved get()=ending?.ref
  private val timer by lazy{Handler(Looper.getMainLooper())}
 
+ // Kết quả lượt khảo sát gần nhất, chỉ ở RAM.
+ @Volatile var surveyed:Survey?=null
  // Gọi ở luồng giao diện, như send(). Ném lỗi thì chưa có gì chạy.
- fun start(ref:GoalRef,prompt:String?=null){
+ fun start(ref:GoalRef,prompt:String?=null)=open(ref,prompt,null)
+ // Khảo sát chỉ đọc rồi đề xuất, xem GoalSurvey.kt. Gọi từ thao tác của anh, kể cả khi mục tiêu đang chờ hoặc tạm dừng.
+ // say: câu trả lời hay góp ý của anh cho lần khảo sát trước.
+ fun survey(ref:GoalRef,say:String="",limits:SurveyLimits=SurveyLimits())=open(ref,say,limits)
+ private fun open(ref:GoalRef,prompt:String?,limits:SurveyLimits?){
   core.free()
   check(flush()){UNSAVED}
   check(core.key.isNotBlank()){"Chưa có API key"}
   check(ref.session==core.sid){"Mục tiêu thuộc phiên khác"}
-  val g=core.goals.get(ref)?:error("Không thấy mục tiêu trong phiên này")
+  var g=core.goals.get(ref)?:error("Không thấy mục tiêu trong phiên này")
+  if(limits!=null){
+   val probe=Probe(limits,g.limits,core.goals.spent(ref),runLimit,core.goals.asked(ref),prompt.orEmpty().trim())
+   if(g.state==GoalState.WAITING||g.state==GoalState.PAUSED)g=core.goals.move(ref,GoalState.READY,"")
+   g.start(true);surveyed=null
+   core.begin(g.request.take(300))
+   core.job(true){loop(g,surveyPrompt(g,probe),probe)}
+   return
+  }
   g.start() // kiểm luật trước, chưa ghi
   val msg=(prompt?:g.request).trim();require(msg.isNotEmpty()){"Chưa có lời giao việc"}
   core.begin(msg)
   core.job(true){loop(g,msg)}
  }
 
- private fun loop(first:Goal,prompt:String){
+ private fun loop(first:Goal,prompt:String,probe:Probe?=null){
   var g=first;var msg=prompt
   while(true){
    if(core.cancel){
     if(g.state==GoalState.READY)core.goals.move(g.ref,GoalState.PAUSED,STOPPED)
     return
    }
-   val run=GoalRun(newId())
-   val n=core.goals.start(g.ref,run.id,g.version).n
+   val run=GoalRun(newId());run.probe=probe
+   val n=core.goals.start(g.ref,run.id,g.version,probe!=null).n
    val at=SystemClock.elapsedRealtime()
    try{core.runPi(msg,run=run)}catch(e:Throwable){core.complain(e)}
    val ms=SystemClock.elapsedRealtime()-at
    val clean=sweep()
    val outcome=run.outcome?:if(core.cancel)Outcome.CANCELLED else Outcome.ERROR
-   val result=RunResult(outcome,ms,run.tokens,if(run.late)"Hết thời gian chờ" else why(outcome))
+   val result=RunResult(outcome,ms,run.tokens,(if(run.late)probe?.over?:"Hết thời gian chờ" else why(outcome)).let{if(probe==null)it else listOf(SURVEY,it).filter{x->x.isNotEmpty()}.joinToString(" · ")})
    val r=when{
     core.cancel->stop(GoalState.PAUSED,STOPPED)
     outcome==Outcome.CANCELLED->stop(GoalState.PAUSED,result.note)
     outcome!=Outcome.SETTLED->stop(GoalState.WAITING,result.note)
     !clean->stop(GoalState.WAITING,"Tiến trình của lượt trước chưa dừng")
+    probe!=null->survey(GoalTurn(g,run.id,n,result),probe)
     else->review(GoalTurn(g,run.id,n,result))
    }
    val end=Ending(g.ref,run.id,result,r)
@@ -109,6 +125,12 @@ class GoalController(private val core:Core){
   val r=try{judge.review(t){core.cancel}}catch(e:Throwable){core.complain(e);stop(GoalState.WAITING,"Phần nghiệm thu bị lỗi")}
   // Dừng giữa lúc nghiệm thu thì kết quả có thể dở dang, không nhận.
   return if(core.cancel)stop(GoalState.PAUSED,STOPPED) else r
+ }
+ // Không qua reviewer và không bao giờ tự chạy tiếp: luôn chờ anh.
+ private fun survey(t:GoalTurn,probe:Probe):GoalReview{
+  val s=try{core.conclude(t,probe){core.cancel}}catch(e:Throwable){core.complain(e);return stop(GoalState.WAITING,"Phần khảo sát bị lỗi")}
+  surveyed=s;s.error?.let{core.say("Lỗi · $it")}
+  return if(core.cancel)stop(GoalState.PAUSED,STOPPED) else stop(GoalState.WAITING,if(s.error!=null)"Đề xuất sau khảo sát không hợp lệ" else if(s.proposal==null)"Cần anh trả lời để chọn hướng làm" else "Có đề xuất chờ anh duyệt")
  }
  private fun stop(to:GoalState,why:String)=GoalReview(Checkpoint(to,"",why))
  // Câu cố định: lỗi của Pi có thể kèm lệnh hoặc bí mật nên không đưa vào kho.

@@ -71,9 +71,10 @@ fun Goal.edit(s:GoalSpec,now:Long):Goal{
 fun staleAfter(old:Goal,new:Goal)=old.criteria.filter{old.request!=new.request||it !in new.criteria}.map{it.id}.toSet()
 // Tiêu chí bắt buộc chưa đạt. Kết quả chấm sau cùng được tính, nên evidence phải theo thứ tự ghi.
 fun Goal.unmet(evidence:List<Evidence>)=criteria.filter{c->c.required&&evidence.lastOrNull{it.criterion==c.id&&!it.stale}?.verdict!=Verdict.PASS}
-fun Goal.start():Goal{
+// survey: lượt khảo sát chạy được khi chưa có tiêu chí, vì nó là nơi sinh ra đề xuất. Lượt làm việc thì không.
+fun Goal.start(survey:Boolean=false):Goal{
  check(state==GoalState.READY){"Mục tiêu chưa sẵn sàng chạy: $state"}
- check(criteria.any{it.required}){"Cần ít nhất một tiêu chí bắt buộc"}
+ check(survey||criteria.any{it.required}){"Cần ít nhất một tiêu chí bắt buộc"}
  return copy(state=GoalState.RUNNING)
 }
 private fun Goal.enter(to:GoalState,evidence:List<Evidence>){
