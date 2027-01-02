@@ -4,6 +4,8 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 
 ## Chưa phát hành
 - Nền cho chế độ Mục tiêu: app lưu được mục tiêu, tiêu chí, hạn mức, lần thử và bằng chứng theo từng phiên. Chưa có giao diện và chưa nối vào lượt chat, nên app chạy như cũ.
+- App chạy được một lượt Pi cho mục tiêu, phân biệt xong, hủy, lỗi, mất kết nối và không khởi chạy. Vẫn chưa có nút bấm. Tự chạy lượt kế đang tắt, và chưa có phần nghiệm thu nên mục tiêu không tự báo xong.
+- Chat: Pi nhận câu hỏi mà không chạy thì báo ngay, trước đây đứng chờ tới 10 phút. Sự kiện còn sót của lượt trước, khi giữ Pi lại 60 giây, không lọt sang lượt sau.
 
 ## 0.11.8 (bản thử)
 - Quả cầu nhỏ lại khoảng 16%.
