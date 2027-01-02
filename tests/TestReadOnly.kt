@@ -17,9 +17,7 @@ ps aux --sort=-%mem | head -20
 ps -eo pid,user,cmd
 top -bn1 | head
 ss -tulpn
-lsof -nPi:80
 ip -br addr
-ip route get 1.1.1.1
 journalctl -xeu nginx -n 50 --no-pager
 journalctl --unit=ssh --since=today
 systemctl status nginx
@@ -54,7 +52,16 @@ ls *.csv
 head -5 ./so-lieu/*.csv
 grep -rn loi /var/log/nginx
 grep -rn --include='*.py' connect /opt/app
+cd /opt/app && grep -rn --include='*.py' connect src
 cd /opt/app && grep -n x main.py
+cat ~/a.txt
+echo "=== OS ==="
+ls -la ~
+date -u +%F
+head -n5 a.txt
+head -5 a.txt
+ps -p 12 -o pid,etime,cmd
+ip r
 node -v
 python3 -V
 nginx -v
@@ -238,6 +245,50 @@ docker -H x ps
 docker ps x
 ps -o environ
 ip addr show eth0 up; ip link delete x
+hostname ''
+hostname ""
+dmesg ''
+top '-b -n1'
+ip 'a show'
+date -I 010112002027
+date -uI 010112002027
+date -I
+cd /dev && cat ~+/watchdog
+cd /dev && df ~+/watchdog
+cd /proc/1 && cat ~+/environ
+cd ~/.ssh && cat ~+/config
+cat ~-/x
+cat ~1/x
+cat ~root/x
+cd ~+ && ls
+ls ~root
+diff -N /etc /thu-muc-rong
+diff -Nua /etc /x
+cd /etc && diff --color shadow hostname
+diff /etc /work/d
+diff -N /proc /tmp/rong
+diff a.txt b.txt
+cat /proc
+cd /proc && cat kmsg
+cd / && cat proc
+grep -r '' /etc/ssh
+grep -rh '' /etc/ssl
+cd /etc && grep -r '' ssh
+grep -r x /opt/app
+grep -r '' /opt/app --include=.env
+grep -r '' /opt/app --include='*.env'
+grep -r '' /opt/app --include='*.pem'
+grep -r '' /opt/app --include='*'
+grep -r --include='*.py' x src
+grep -rn listen /etc/nginx
+grep -C 3 /dev/watchdog a
+grep --color shadow /dev/watchdog
+cut a.txt -d /etc/shadow
+head a.txt -n /etc/shadow
+go version
+lsof -i :80
+ip route get 1.1.1.1
+journalctl -n shadow
 echo 'a!b'""")
  check(readOnly("").access==Access.ASK);check(readOnly("cat a\rtouch x").access==Access.ASK);check(readOnly("cat a\u0000b").access==Access.ASK);check(readOnly("cat\u00a0a").access==Access.ASK)
  check(answered("systemctl status x",3)&&answered("grep a b",1)&&answered("cat a",0));check(!answered("cat a",1)&&!answered("grep a b",2)&&!answered("cat a | grep b",1)&&!answered("systemctl status x",4))
@@ -272,5 +323,153 @@ mkfs.ext4 /dev/sda1
 dd if=/dev/zero of=x""")
  check(readOnly("ls\nreboot").access==Access.DENY)
  val t=System.nanoTime();readOnly("ls "+"2".repeat(7990));readOnly("sudo "+"-x ".repeat(2600));readOnly("find "+"a -b ".repeat(1300));check(System.nanoTime()-t<1_000_000_000){"phân loại quá chậm"}
+ strange()
  println("Chỉ đọc OK")
+}
+
+// Bảng khai riêng, cố ý không lấy từ mã app. Mỗi dòng: lệnh | chữ cái không giá trị | chữ cái có giá trị kèm một giá trị mẫu | loại chữ còn lại | tham số nguyên vẹn được nhận.
+// Loại: none; name; file mở nội dung; place mở thư mục; look chỉ nhìn tên; text chỉ là chữ; grep: chữ đầu là mẫu, rồi tệp; jq: như vậy; plus: +định-dạng.
+private val table="""
+cat|nb||file
+head||n=5 c=5|file
+tail||n=5 c=5|file
+wc|lwcm||file
+zcat|||file
+md5sum|||file
+sha256sum|||file
+file|b||file
+sort|nruh|k=2 t=,|file
+cut||c=1 f=1 d=,|file
+uniq|cdu||none
+column|t||none
+tr|ds||text
+grep|EFivwxclLnHhoqsrI|e=a m=1 A=1 B=1|grep
+egrep|EFivwxclLnHhoqsrI|e=a m=1 A=1 B=1|grep
+fgrep|EFivwxclLnHhoqsrI|e=a m=1 A=1 B=1|grep
+awk||F=,|code
+sed|||code
+jq|rc||jq
+ls|1aAlhtrSRdi||look
+stat||c=%n|look
+du|shc|d=1|place
+df|hTi||place
+readlink|f||look
+realpath|||look
+basename|||look
+dirname|||look
+find|o||look
+tree|ad|L=1|look
+which|||name
+command||v=ls|none
+echo|||any
+pwd|||none
+true|||none
+whoami|||none
+arch|||none
+lsmod|||none
+lscpu|||none
+mount|||none
+nvidia-smi|||none
+nproc|||none
+uptime|||none
+who|||none
+w|||none
+findmnt|||none
+vmstat|||none
+lspci|||none
+lsusb|||none
+free|hm||none
+uname|asrmn||none
+id|||name
+lsblk|af||none
+last||n=5|none
+lsb_release|||none|-a
+hostname|||none|-f -I
+hostnamectl|||none
+timedatectl|||none
+dmesg|||none|-T
+crontab|||none|-l
+date|uR||none
+ps|Aef|o=pid p=1|none
+top|||none|-bn1
+pgrep|fl||name
+sysctl|n||none
+getent|||none
+ss|tulnpa||none
+netstat|tulnpa||none
+arp|||none|-a -n
+ifconfig|||none|-a
+ip|||none
+systemctl|la|t=service n=5 p=Id|none
+systemctl status|la|t=service n=5 p=Id|name
+systemctl is-active|la|t=service n=5 p=Id|name
+journalctl|xekrb|u=a n=5 p=err o=cat S=today U=today|none
+docker|||none
+docker ps|aq||none
+docker images|aq||none
+docker logs|t|n=5|name
+docker info|||none
+dpkg|||none|-l -s -L
+dpkg -l|||name
+dpkg -s|||name
+rpm|||none|-qa -q -qi -ql
+rpm -qa|||none
+rpm -qi|||name
+python|||none|--version -V
+python3|||none|--version -V
+node|||none|--version -v
+php|||none|--version -v
+gcc|||none|--version
+nginx|||none|-v
+java|||none|-version
+""".trim().lines()
+// Tham số lạ và những loại nào được phép nhận nó ở vị trí chữ còn lại.
+private val poison=mapOf("010112002027" to "name file place look text grep jq","x y" to "name file place look text grep","''" to "name file place look text grep jq","restart" to "name file place look text grep jq",
+ "/etc/shadow" to "look place text","~/.ssh/config" to "look place text","/dev/watchdog" to "look text grep","/proc" to "look text grep","../x" to "look text grep","a=b" to "file place look text grep",
+ "~+/x" to "","~-/x" to "","~root/x" to "","--" to "","-- a" to "","-" to "","--khong-co" to "","--output=x" to "","--files0-from=x" to "","--hel" to "","--colo=x" to "","-Z" to "")
+private fun strange(){
+ val names=table.map{it.split("|")[0].substringBefore(' ')}.toSet();check(names==known){"Bảng khai trong test lệch với app: thiếu ${known-names}, thừa ${names-known}"}
+ val letters=('a'..'z')+('A'..'Z')+('0'..'9');val bad=mutableListOf<String>();val deaf=mutableListOf<String>();var n=0
+ fun no(c:String){n++;if(readOnly(c).access==Access.READ)bad.add(c)}
+ for(row in table){
+  val f=row.split("|");val (cmd,flags,vals,kind)=f;val whole=f.getOrElse(4){""}.split(" ")
+  if(kind=="any")continue // echo chỉ in chữ
+  val values=vals.split(" ").filter{it.isNotEmpty()}.associate{it[0] to it.drop(2)};val digit=cmd=="head"||cmd=="tail"
+  // lead: phần phải có trước tên tệp.
+  val lead=when{kind=="grep"->"a";kind=="jq"->".a";cmd=="awk"->"'{print}'";cmd=="sed"->"-n 1p";else->""}
+  // Bản khai đúng thì phải được READ, không thì các ca lạ bên dưới chẳng chứng minh gì.
+  val good=if(kind in listOf("none","text")||cmd=="find")"" else " $lead a.txt"
+  if(cmd !in listOf("command","docker","dpkg","rpm","sysctl","getent","top","ip","arp","crontab","lsb_release","python","python3","node","php","gcc","nginx","java")){
+   for(o in listOf("")+flags.filter{it !in "ro"||kind!="grep"&&cmd!="find"}.map{" -$it"}+values.flatMap{(k,v)->listOf(" -$k $v"," -$k$v")})if(readOnly("$cmd$o$good").access!=Access.READ)deaf.add("$cmd$o$good")
+  }
+  whole.filter{it.isNotEmpty()}.forEach{if(readOnly("$cmd $it").access!=Access.READ)deaf.add("$cmd $it")}
+  // Tùy chọn một và hai chữ cái. Thiếu giá trị cũng không được READ.
+  for(a in letters){
+   if(a !in flags&&"-$a" !in whole&&!(digit&&a.isDigit())){no("$cmd -$a");if(a !in values){no("$cmd -$a a.txt");no("$cmd a.txt -$a")}}
+   for(b in letters)if(a !in values&&!(a in flags&&b in flags)&&!(digit&&a.isDigit()&&b.isDigit())){if("-$a$b" !in whole)no("$cmd -$a$b");if(!(a in flags&&b in values)&&"$cmd -$a$b" !in listOf("rpm -qi","rpm -ql"))no("$cmd -$a$b a.txt")}
+  }
+  // Tham số lạ đứng sau mọi tùy chọn đã khai: tùy chọn không giá trị không được nuốt chữ sau nó.
+  val before=listOf("")+flags.map{" -$it"}+values.flatMap{(k,v)->listOf(" -$k $v"," -$k$v")}+(whole.filter{it.isNotEmpty()}.map{" $it"})
+  for(o in before)for((p,ok) in poison)if(kind !in ok.split(" ")||kind=="grep"&&"-e" in o||o.trim() in whole&&o.isNotEmpty()){
+   if(cmd in listOf("dpkg","rpm")&&o!=" -qa"&&p in listOf("010112002027","restart"))continue // tên gói sau lệnh con
+   if(cmd=="journalctl"&&p=="--output=x")continue // kiểu hiển thị, không phải tệp
+   val q=if(p=="x y")"'x y' z" else p
+   if(kind=="grep"&&"-e" in o&&p in listOf("010112002027","x y","''","restart","a=b"))continue
+   no("$cmd$o $q");if(o.isNotEmpty())no("$cmd $q$o")
+  }
+  // Tệp mật và thiết bị sau mẫu của grep, jq; và làm giá trị của tùy chọn.
+  for(p in listOf("/etc/shadow","~/.ssh/config","/dev/watchdog","/proc","../x","~+/x",".env","/etc/ssh/ssh_host_rsa_key")){
+   if(lead.isNotEmpty())for(o in before)no("$cmd$o $lead $p")
+   for(k in values.keys){
+    // Mẫu tìm và định dạng chỉ là chữ, lệnh không mở nó.
+    if(kind=="grep"&&k=='e'&&p in listOf("/dev/watchdog","/proc","../x","~+/x")||cmd=="stat"&&p==".env")continue
+    no("$cmd -$k $p");no("$cmd -$k$p");no("$cmd -$k $p a.txt")}
+  }
+  // Trên macOS chữ sau tệp đầu tiên đều là tệp, nên giá trị tách rời ở đó không được nhận.
+  if(kind in listOf("file","look","place","grep"))for((k,v) in values)no("$cmd a b -$k $v")
+  for(c in listOf("dev","proc/1",".ssh"))if(kind in listOf("file","grep","jq","code"))no("cd /$c && $cmd $lead x")
+ }
+ check(deaf.isEmpty()){"Khai trong test nhưng app vẫn hỏi:\n"+deaf.joinToString("\n")}
+ check(bad.isEmpty()){"${bad.size} ca ngoài bảng khai lọt READ:\n"+bad.take(60).joinToString("\n")};check(n>100_000){"Chỉ sinh được $n ca"}
+ println("Ca sinh tự động: $n, không ca nào lọt")
 }
