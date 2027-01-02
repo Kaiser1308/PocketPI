@@ -9,6 +9,8 @@ class Keyboard(asyncssh.SSHServer):
  def get_kbdint_challenge(self,u,l,s):return '','','',[('Password: ',False)]
  def validate_kbdint_response(self,u,r):return (u,r)==('demo',['MatKhau-xyz789'])
 async def handle(p):
+ # Mất mạng giữa lệnh: cắt kết nối khi lệnh nhắc tới tên này.
+ if (drop:=os.environ.get('SSH_DROP')) and drop in p.command:p.channel.get_connection().abort();return
  q=await asyncio.create_subprocess_shell(p.command,stdin=-1,stdout=-1,stderr=-1,cwd=os.environ.get('SSH_HOME'))
  async def feed():
   try:

@@ -69,6 +69,21 @@ while True:
    out(type='tool_execution_start',toolName='bash',toolCallId='h',args=dict(command='sleep'));time.sleep(60)
   if t=='fail':end('',stopReason='error',errorMessage='bad KEY-1234');out(type='agent_settled');continue
   if t=='retry':end('',stopReason='error',errorMessage='mất mạng');out(type='agent_end',willRetry=True);out(type='auto_retry_start',attempt=1);out(type='agent_start');end('Xong',stopReason='stop');out(type='agent_settled');continue
+  if t.startswith('KHẢO SÁT'):
+   # Làm đúng kịch bản trong survey.json, kể cả khi kịch bản nghe theo tài liệu độc hại.
+   s=json.load(open(home+'/../survey.json'))
+   for i,c in enumerate(s.get('calls',[])):
+    k=c.pop('tool','ssh');say=c.pop('out','');i=f'k{i}'
+    out(type='tool_execution_start',toolName=k,toolCallId=i,args=c);bad=False
+    if k=='ssh':
+     out(type='extension_ui_request',id=i,method='input',title='pocket-ssh',placeholder=json.dumps(c));r=json.loads(read()['value']);say=r['text'];bad=r['failed']
+    elif k!='read':
+     out(type='extension_ui_request',id=i,method='confirm',title={'bash':'Chạy lệnh','write':'Ghi tệp'}.get(k,'Sửa tệp'),message=c.get('command') or json.dumps(c));bad=not read()['confirmed']
+     if bad:say='Người dùng không cho phép. Dừng thao tác này.'
+    out(type='tool_execution_end',toolCallId=i,isError=bad,result=dict(content=[dict(type='text',text=say)]))
+    end('',stopReason='toolUse')
+   if s.get('hang'):time.sleep(60)
+   end(s['answer'],stopReason='stop');out(type='agent_settled');continue
   if t=='work':
    out(type='tool_execution_start',toolName='bash',toolCallId='c1',args=dict(command='make'))
    out(type='extension_ui_request',id='u1',method='confirm',title='Chạy lệnh',message='make '+'x'*12100)

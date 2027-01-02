@@ -73,10 +73,10 @@ class GoalStore(c:Context,private val now:()->Long=System::currentTimeMillis,pri
   }
  }
  // Ghi trước khi gọi Pi, để app bị đóng giữa chừng thì vẫn biết có lượt dở. runId không dùng lại được.
- fun start(r:GoalRef,run:String,version:Int):Attempt{
+ fun start(r:GoalRef,run:String,version:Int,survey:Boolean=false):Attempt{
   require(goodId(run)){"Sai runId"}
   return tx{
-   val g=need(r,version).start();val at=now();val n=rows("SELECT IFNULL(MAX(n),0)+1 FROM attempt WHERE goal=?",r.id){it.getInt(0)}.single()
+   val g=need(r,version).start(survey);val at=now();val n=rows("SELECT IFNULL(MAX(n),0)+1 FROM attempt WHERE goal=?",r.id){it.getInt(0)}.single()
    insertOrThrow("attempt",null,values("run" to run,"goal" to r.id,"n" to n,"version" to version,"started" to at))
    save(g.copy(updated=at));Attempt(run,n,version,at,null,null,null,null,"")
   }

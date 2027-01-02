@@ -199,7 +199,8 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
- val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else if(run!=null)goalRuns.runLimit else 600000L)&&p===proc){say("Hết thời gian chờ.");run?.late=true;kill(p)}}catch(_:InterruptedException){}}
+ val probe=run?.probe;probe?.begin()
+ val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else if(run!=null)run.probe?.ms?:goalRuns.runLimit else 600000L)&&p===proc){say("Hết thời gian chờ.");run?.late=true;kill(p)}}catch(_:InterruptedException){}}
  if(update){
   state("Đang tải và kiểm tra Pi…")
   var ver=""
@@ -259,14 +260,17 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
     continue
    }
    if(type=="agent_start"||type.startsWith("message_")||type.startsWith("tool_execution_"))active=true
+   // Quá hạn mức khảo sát mà Pi vẫn gọi công cụ.
+   if(probe?.over!=null){say("${probe.over}.");run.late=true;kill(p);eof=true;break}
    when(type){
     "extension_ui_request"->{
      if(o.optString("method")=="input"&&o.optString("title")=="pocket-ssh"){
-      val answer=sshCall(o.optString("placeholder")){snapshot();changed=true}
+      val answer=sshCall(o.optString("placeholder"),probe){snapshot();changed=true}
       if(!cancel)command(obj("type" to "extension_ui_response","id" to o.getString("id"),"value" to answer.toString()))
       continue
      }
-     val permit=o.optString("method")=="confirm"&&approve("Cho phép "+o.optString("title").lowercase()+"?",o.optString("message"),"local")
+     val ask="Cho phép "+o.optString("title").lowercase()+"?";val text=o.optString("message")
+     val permit=o.optString("method")=="confirm"&&if(probe==null)approve(ask,text,"local") else survey(probe,ask,text,"local",text.takeIf{o.optString("title")=="Chạy lệnh"})==null
      if(permit){snapshot();changed=true}
      command(obj("type" to "extension_ui_response","id" to o.getString("id"),"confirmed" to permit,"cancelled" to !permit))
     }
@@ -297,8 +301,8 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       }
      }
     }
-    "tool_execution_start"->{if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
-    "tool_execution_end"->emit("result",obj("id" to o.optString("toolCallId"),"failed" to o.optBoolean("isError"),"out" to (o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"").take(6000)))
+    "tool_execution_start"->{probe?.tool(o.optString("toolCallId"),o.optString("toolName"));if(o.optString("toolName") !in listOf("read","ssh"))changed=true;emit("tool",obj("name" to o.optString("toolName"),"id" to o.optString("toolCallId"),"args" to (o.opt("args")?.toString()?:"").take(4000)))}
+    "tool_execution_end"->{probe?.result(o.optString("toolCallId"),o.optBoolean("isError"),o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"");emit("result",obj("id" to o.optString("toolCallId"),"failed" to o.optBoolean("isError"),"out" to (o.optJSONObject("result")?.optJSONArray("content")?.optJSONObject(0)?.optString("text")?:"").take(6000)))}
     "message_update"->{val v=o.optJSONObject("assistantMessageEvent");if(v?.optString("type")=="text_delta"){partial.append(v.optString("delta"));if(partial.length>=512||android.os.SystemClock.elapsedRealtime()-lastFlush>=60)flushText()}}
     "message_end"->{val m=o.optJSONObject("message")
      if(m?.optString("role")=="assistant"){
@@ -309,6 +313,7 @@ fun Core.runPi(msg:String?,update:Boolean=false,run:GoalRun?=null){
       // Pi tự thử lại khi mạng chập chờn, nên chỉ câu trả lời cuối mới quyết định lượt này hỏng hay không.
       failed=m.optString("stopReason")=="error"
       if(!failed&&(m.optJSONObject("usage")?.optLong("totalTokens")?:0)<=0)blind=true
+      probe?.reply(text,m.optString("stopReason"),m.optJSONObject("usage")?.optLong("totalTokens")?:0)
       if(failed){say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
      }
     }
