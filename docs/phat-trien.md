@@ -38,10 +38,10 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket -keyalg RSA -keysi
 | `ssh_tool` | Pi thật gọi công cụ `ssh`, app giả trả lời |
 | `install` | `pocket-install` với `apt-get` giả |
 | `main` | Code Android qua Robolectric, với PRoot giả |
-| `goal` | Luật của mục tiêu, biên dịch không có Android |
+| `goal` | Luật và bộ chấm của mục tiêu, biên dịch không có Android |
 | `runtime` | Cài Debian: thiếu chỗ, ngắt, sửa khối hỏng, cài tiếp |
 
-Trong bộ `main`, `tests/TestGoals.kt` thử lưu mục tiêu trên SQLite thật và so trực tiếp, không dùng mốc. `tests/TestGoalRun.kt` thử điều phối lượt của mục tiêu với Pi giả: `tests/fake_proot.py` chọn tình huống theo lời giao việc (`retry`, `twice`, `late`, `stats none`, `lost`…).
+Trong bộ `main`, `tests/TestGoals.kt` thử lưu và chấm mục tiêu trên SQLite thật và so trực tiếp, không dùng mốc. `tests/TestGoalRun.kt` thử điều phối lượt của mục tiêu với Pi giả: `tests/fake_proot.py` chọn tình huống theo lời giao việc (`retry`, `twice`, `late`, `stats none`, `lost`…).
 
 Bộ `main` cần chạy `scripts/setup-robolectric.sh` một lần. Nó bấm từng chức năng qua `Bridge`, ghi lại mọi thứ app phát ra rồi so với `tests/golden/`. Chạy riêng một test: `scripts/test-main.sh chat`. Khi cố ý đổi hành vi, ghi lại mốc bằng `GOLDEN=write scripts/test-main.sh` và **đọc kỹ `git diff tests/golden`** trước khi commit.
 
