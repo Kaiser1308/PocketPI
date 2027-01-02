@@ -1,0 +1,92 @@
+— Pi xin duyệt lúc không có màn hình nào
+TAP TALK
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+BẢNG >> send {"msg":"work","fresh":false}
+BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+THÔNG BÁO [23 | Pi cần anh duyệt | Cho phép chạy lệnh?
+make xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx | khóa: null]
+— bảng nói lúc Pi bận
+TAP MIC
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":"MIC"}}
+BẢNG >> send {"msg":"chen","fresh":true}
+BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+— mở app
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[{"role":"user","content":[{"type":"text","text":"cũ"}]},{"role":"assistant","content":[{"type":"text","text":"xong cũ"}],"thought":""}]}
+{"type":"user","v":"work"}
+{"type":"busy","v":true}
+{"type":"tool","v":{"name":"bash","id":"c1","args":"{\"command\":\"make\"}"}}
+{"type":"status","v":"Chờ anh xác nhận…"}
+— app bị hủy, câu hỏi vẫn còn
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[{"role":"user","content":[{"type":"text","text":"cũ"}]},{"role":"assistant","content":[{"type":"text","text":"xong cũ"}],"thought":""}]}
+{"type":"user","v":"work"}
+{"type":"busy","v":true}
+{"type":"tool","v":{"name":"bash","id":"c1","args":"{\"command\":\"make\"}"}}
+{"type":"status","v":"Chờ anh xác nhận…"}
+DIALOG Cho phép chạy lệnh? | 12013 | make <x*195> | xxxxxxx
+… Đã rút gọn
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"result","v":{"id":"c1","failed":false,"out":"<y*6000>"}}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[{"path":"sub\/new.txt","size":11,"updated":false}],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+THÔNG BÁO []
+— gửi từ bảng lúc app đang mở phía sau
+TAP TALK
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+BẢNG >> send {"msg":"chào","fresh":false}
+{"type":"busy","v":true}
+BẢNG {"type":"state","v":{"busy":true,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+{"type":"history","v":[]}
+{"type":"history","v":[{"role":"user","content":[{"type":"text","text":"cũ"}]},{"role":"assistant","content":[{"type":"text","text":"xong cũ"}],"thought":""},{"role":"user","content":[{"type":"text","text":"work"}]},{"role":"assistant","content":[{"type":"text","text":"dở dang"}],"thought":""}]}
+{"type":"user","v":"chào"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"delta","v":"Xin <z*600>"}
+{"type":"answer","v":{"text":"Xin chào","thought":"nghĩ","usage":{"totalTokens":12,"cost":{"total":0.01}}}}
+{"type":"run","v":{"startup":<N>,"warm":false,"files":[],"ms":<N>,"ctx":{"tokens":5,"contextWindow":100,"percent":5},"custom":false}}
+{"type":"busy","v":false}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+THÔNG BÁO [22 | Pi làm xong | Xin chào | khóa: null]
+— quay lại app thì xóa thông báo
+THÔNG BÁO []
+— việc gửi trong app vẫn dừng theo app
+>> send {"msg":"hang"}
+{"type":"busy","v":true}
+{"type":"status","v":"Đang khởi động Pi…"}
+{"type":"status","v":"Pi đang làm việc…"}
+{"type":"tool","v":{"name":"bash","id":"h","args":"{\"command\":\"sleep\"}"}}
+THÔNG BÁO []
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"work"}
+IN {"type":"extension_ui_response","id":"u1","confirmed":true,"cancelled":false}
+IN {"type":"extension_ui_response","id":"u2","confirmed":false,"cancelled":true}
+IN {"type":"get_session_stats","id":"final-stats"}
+EOF
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"chào"}
+IN {"type":"get_session_stats","id":"final-stats"}
+EOF
+ARGS ["--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0", "--rootfs=<FILES>/debian", "--cwd=/work", "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/dev/urandom:/dev/random", "-b", "/proc/self/fd:/dev/fd", "-b", "<FILES>/debian/var/lib/pocket/shm:/dev/shm", "-b", "<FILES>/debian/var/lib/pocket/empty:/sys/fs/selinux", "-b", "/system", "-b", "/apex", "/usr/bin/env", "-i", "HOME=/root", "SHELL=/bin/bash", "UV_USE_IO_URING=0", "USER=root", "LANG=C.UTF-8", "TERM=dumb", "TMPDIR=/tmp", "PI_SKIP_VERSION_CHECK=1", "PI_CODING_AGENT_DIR=/root/.pocket-v2", "PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin", "NODE_OPTIONS=--dns-result-order=ipv4first", "SMALL=0", "ECONOMY=1", "REPLY=vi", "PROFILE=", "UPDATED=0", "SKILLS=0", "USEGUIDE=0", "NETWORK_BRIDGE=0", "SERVERS=", "PROVIDER=deepseek", "MODEL=deepseek-flash", "/bin/bash", "/opt/pocket/start2", "chat", "pocket"]
+ENV {"LD_LIBRARY_PATH": "<FILES>/lib", "PATH": "/system/bin", "PROOT_L2S_DIR": "<FILES>/debian/root/.l2s", "PROOT_LOADER": "<FILES>/lib/libproot-loader.so", "PROOT_NO_SECCOMP": "1", "PROOT_TMP_DIR": "<CACHE>/proot"}
+KEY KEY-1234
+IN {"type":"get_state","id":"check"}
+IN {"id":"run","type":"prompt","message":"hang"}
+SIGABRT

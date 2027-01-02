@@ -43,11 +43,13 @@ fun Core.job(chat:Boolean=false,fn:()->Unit){
  busy=true;cancel=false;emit("busy",true)
  runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}
  thread{
-  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
+  var bad=false
+  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){bad=true;if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
   finally{
    runCatching{proc?.let{kill(it)}};proc=null
    closeLinks();if(chat)grants.clear()
-   runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");emit("busy",false);config()}
+   runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");val t=turn;if(chat)turn=null;emit("busy",false);config()
+    if(t!=null&&t.quiet&&!cancel&&!front)tell(DONE,if(bad)"Pi chưa làm xong" else "Pi làm xong",(if(bad)t.notices().replace(Regex("Lỗi · [A-Za-z.]+: "),"Lỗi · ") else t.answer().replace(Regex("[*`#]+"),"")).ifBlank{t.msg}.take(1500))}
   }
  }
 }
@@ -84,28 +86,20 @@ fun Core.approve(title:String,text:String,scope:String):Boolean{
  if(r==2)grants.add(scope)
  return r!=0
 }
-// 0: từ chối, 1: đồng ý một lần, 2: đồng ý hết lượt.
+// Trả về như Ask. App không ở trước mặt thì gọi anh bằng thông báo và chờ lâu hơn.
 fun Core.question(title:String,text:String,turn:Boolean):Int{
- val result=java.util.concurrent.ArrayBlockingQueue<Int>(1)
- var dialog:AlertDialog?=null
+ val a=Ask(title,text,turn)
  val owner=proc
- runOnUiThread{
-  val ui=ui
-  if(ui!=null&&!ui.isDestroyed&&!ui.isFinishing&&!cancel){
-   val b=AlertDialog.Builder(ui).setTitle(title).setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
-     .setNegativeButton("Từ chối"){_,_->result.offer(0)}.setPositiveButton(if(turn)"Một lần" else "Đồng ý"){_,_->result.offer(1)}.setOnCancelListener{result.offer(0)}
-   if(turn)b.setNeutralButton("Hết lượt này"){_,_->result.offer(2)}
-   dialog=b.show()
-  }
- }
+ val seen=front
+ runOnUiThread{if(!cancel){ask=a;ui?.showAsk();if(!front)tell(ASK,"Pi cần anh duyệt",title+"\n"+text.take(300))}}
  state("Chờ anh xác nhận…")
  try{
-  val until=android.os.SystemClock.elapsedRealtime()+120000
+  val until=android.os.SystemClock.elapsedRealtime()+if(seen)120000 else 300000
   while(!cancel&&(owner==null||owner.isAlive)&&android.os.SystemClock.elapsedRealtime()<until){
-   val r=result.poll(300,TimeUnit.MILLISECONDS);if(r!=null)return r
+   val r=a.answer.poll(300,TimeUnit.MILLISECONDS);if(r!=null)return r
   }
   return 0
- }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
+ }finally{runOnUiThread{if(ask===a)ask=null;ui?.closeAsk();untell(ASK)};state("Pi đang làm việc…")}
 }
 // Chép script khởi động từ APK vào Debian nếu khác bản đang có.
 fun Core.copyBootFiles(){

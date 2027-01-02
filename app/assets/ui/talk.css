@@ -1,0 +1,39 @@
+/* Bảng nói. Màu và nút lấy từ app.css. */
+html,body{background:transparent}
+body{justify-content:flex-end;user-select:none;-webkit-user-select:none}
+#away{flex:1;width:100%;border-radius:0;background:var(--shade)}
+#away:active:not(:disabled){background:var(--shade);transform:none}
+#card{
+ margin-top:-24px;
+ padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));
+ background:var(--bg);
+ border-radius:24px 24px 0 0;
+ box-shadow:var(--sheet-shadow);
+ animation:cardIn 220ms var(--ease);
+}
+@keyframes cardIn{from{transform:translateY(40px);opacity:0}}
+.top{display:flex;align-items:center;gap:8px}
+#line{flex:1;min-width:0;font-weight:600;font-variant-numeric:tabular-nums}
+#close{color:var(--dim)}
+#text{margin:4px 0 14px;font-size:19px;line-height:1.45;max-height:38vh;overflow-y:auto;overflow-wrap:anywhere}
+#hold,#done{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#hold button{
+ flex-direction:column;
+ gap:2px;
+ min-height:104px;
+ min-width:0;
+ background:var(--soft);
+ border:1px solid var(--line);
+ border-radius:20px;
+ touch-action:none;
+ text-align:center;
+}
+#hold strong{font-size:17px}
+#hold small{color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hold button.on{background:var(--green);border-color:var(--green);color:var(--bg)}
+#hold button.on small{color:inherit}
+#done button,#app{min-height:54px;border:1px solid var(--line);font-weight:600}
+#app{width:100%;margin-top:6px}
+#go,#app{background:var(--green);border-color:var(--green);color:var(--bg)}
+#go:active:not(:disabled),#app:active:not(:disabled){background:var(--green)}
+@media (prefers-reduced-motion:reduce){#card{animation:none}}

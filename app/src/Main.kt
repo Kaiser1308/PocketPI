@@ -17,6 +17,18 @@ class Main:Activity(){
  @Volatile var appInFront=false
  @Volatile var ready=false
  var asked:String?=null
+ fun dropVoice(){if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))}}
+ // Câu đang chờ duyệt nằm ở Core. Main tạo lại thì hỏi lại, đóng Main không tính là trả lời.
+ private var asking:Pair<Ask,AlertDialog>?=null
+ fun showAsk(){
+  val a=core.ask?:return
+  if(asking?.first===a||isDestroyed||isFinishing)return
+  val b=AlertDialog.Builder(this).setTitle(a.title).setMessage(a.text.take(12000)+if(a.text.length>12000)"\n… Đã rút gọn" else "")
+   .setNegativeButton("Từ chối"){_,_->a.answer.offer(0)}.setPositiveButton(if(a.turn)"Một lần" else "Đồng ý"){_,_->a.answer.offer(1)}.setOnCancelListener{a.answer.offer(0)}
+  if(a.turn)b.setNeutralButton("Hết lượt này"){_,_->a.answer.offer(2)}
+  asking=a to b.show()
+ }
+ fun closeAsk(){asking?.second?.dismiss();asking=null}
  fun run(js:String){if(ready&&!isDestroyed)web.evaluateJavascript(js,null)}
  fun emit(type:String,value:Any="")=core.emit(type,value)
  fun confirm(title:String,msg:String,fn:()->Unit){
@@ -32,7 +44,7 @@ class Main:Activity(){
     if(a=="cancelVoice"){voice.cancel();return@with}
     if(a=="stopVoice"){voice.stop();return@with}
     if(voice.active&&a !in listOf("copy","theme")){emit("toast","Dừng mic trước");return@with}
-    if(busy&&a !in listOf("stop","copy","theme")){emit("toast","Chờ hoặc dừng tác vụ trước");return@with}
+    if(busy&&a !in listOf("stop","copy","theme","ready")){emit("toast","Chờ hoặc dừng tác vụ trước");return@with}
     when(a){
      "listen"->voice.begin()
      "language"->{
@@ -72,17 +84,16 @@ class Main:Activity(){
      "factory"->{retire();prefs.edit().remove("engine").apply();options()}
      "backup"->startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"PocketPi-"+System.currentTimeMillis()+".pp4"),4)
      "restore"->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),5)
-     "ready"->{ready=true;config();history();quick()}
+     "ready"->{ready=true;config();history(true);quick()}
      "keyboard"->keyboard()
+     // Tên màn hình chọn trợ lý khác nhau giữa các hãng, không có thì mở Cài đặt chung.
+     "assist"->runCatching{startActivity(Intent("android.settings.VOICE_INPUT_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}.onFailure{startActivity(Intent("android.settings.SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
      "theme"->{val dark=o.optBoolean("dark");val c=if(dark)0xff171819.toInt() else -1;window.statusBarColor=c;window.navigationBarColor=c;window.decorView.systemUiVisibility=if(dark)0 else 8208}
      "save"->settings(o)
      "list"->sessions()
      "new"->newSession()
      "select"->select(o.getString("id"))
-     "send"->{val msg=o.getString("msg").trim();require(msg.isNotEmpty()&&key.isNotBlank())
-      seq++
-      if(!prefs.contains(sid)&&!session.exists())prefs.edit().putString(sid,msg.take(55)).apply()
-      launch(msg)}
+     "send"->send(o.getString("msg").trim())
      "runtime"->job{
       install();check(!cancel);inspectRuntime()
       say("✓ Có đủ tệp chính của Debian, Bash, Python, Node và Pi. Còn trống "+filesDir.usableSpace/1000000+" MB. Chọn Kiểm tra ngoại tuyến để thử chạy.")
@@ -137,12 +148,14 @@ class Main:Activity(){
  }
  override fun onBackPressed(){web.evaluateJavascript("window.back ? back() : false"){if(it!="true")moveTaskToBack(true)}}
  override fun onStart(){super.onStart();appInFront=true}
- override fun onResume(){super.onResume();Quick.take()?.let{asked=it};quick()}
- override fun onStop(){appInFront=false;asked=null;if(voice.active){voice.cancel();emit("voice",obj("event" to "reset"))};core.retire();super.onStop()}
+ override fun onResume(){super.onResume();core.untell(DONE);showAsk();Quick.take(false)?.let{asked=it};quick()}
+ override fun onStop(){appInFront=false;asked=null;dropVoice();core.retire();super.onStop()}
  override fun onTrimMemory(level:Int){
   super.onTrimMemory(level)
   if(level>=10)core.retire()
  }
  // Main mới có thể lên trước khi Main cũ bị hủy.
- override fun onDestroy(){ready=false;voice.cancel();if(core.ui===this){core.retire();core.stopRun();core.ui=null};web.destroy();super.onDestroy()}
+ override fun onDestroy(){ready=false;voice.cancel();asking?.second?.dismiss()
+  // Việc gửi từ bảng nói thì chạy tiếp, việc gửi trong app thì dừng theo app.
+  if(core.ui===this){core.retire();if(core.turn?.quiet!=true)core.stopRun();core.ui=null};web.destroy();super.onDestroy()}
 }

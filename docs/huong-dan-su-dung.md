@@ -14,9 +14,11 @@ Xuất tệp quan trọng, rồi cài APK mới đè lên. **Không gỡ app**: 
 - **Chat:** gõ hoặc nói, bấm gửi. Nút vuông để dừng. Mỗi tác vụ tối đa 10 phút.
 - **Xác nhận:** mặc định app hỏi trước mỗi lệnh Bash và mỗi lần ghi, sửa tệp. Quá 120 giây coi như từ chối. Đọc tệp thì không hỏi. Xem [Quyền của Pi](#quyền-của-pi).
 - **Tệp:** dấu cộng để nhập bản sao vào `/work`. Chạm vào tệp để xem (chữ, ghi chú, Excel, Word, PowerPoint, PDF, ảnh, HTML); trong đó có nút đính kèm và lưu ra điện thoại. Chạm ảnh hoặc trang PDF để phóng to. HTML tải thư viện từ mạng thì phần đó không hiện: nhờ Pi gộp hết vào một tệp. Các phiên dùng chung `/work`.
-- **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Luôn đọc lại trước khi gửi.
+- **Giọng nói:** nút VI/EN đổi ngôn ngữ, ghi tối đa 45 giây, nhận dạng ngay trên máy. Trong app, chữ vào ô nháp để đọc lại trước khi gửi.
 - **Phiên:** nút góc trái mở lịch sử, nút bút tạo phiên mới.
-- **Gọi nhanh:** thêm widget PocketPi ra màn hình chính, chạm ô chữ để gõ, chạm mic để nói, đều tiếp tục phiên đang dùng. Nhấn giữ icon app có Việc mới, Nói, Tệp. Chỉ Việc mới tạo phiên mới, khi đó chữ đang gõ dở, chưa gửi ở phiên cũ sẽ mất.
+- **Gọi nhanh:** thêm widget PocketPi ra màn hình chính. Chạm ô chữ để mở app và gõ, chạm mic để mở bảng nói. Nhấn giữ icon app có Nói tiếp, Việc mới (cả hai nghe luôn) và Tệp.
+- **Bảng nói:** giữ **Tiếp tục** hoặc **Việc mới** rồi nói, thả tay là thành chữ. Chạm nhanh thì nghe rảnh tay, chạm lần nữa để xong. Chữ hiện vài giây rồi tự gửi; nghe sai thì bấm Hủy, rời bảng cũng là hủy. Pi xong việc hoặc cần anh duyệt thì báo qua thông báo. Đang bật Toàn quyền thì nhớ đọc lại chữ, vì gửi là Pi làm luôn.
+- **Giữ nút nguồn:** Cài đặt → Giữ nút nguồn để gọi Pi, rồi chọn PocketPi làm trợ lý mặc định. Nó thay trợ lý đang dùng, ví dụ Gemini.
 - **Thêm công cụ:** nhắn Pi "cài giúp anh nmap bằng apt". Cài một lần, dùng cho mọi phiên.
 
 ## Quyền của Pi

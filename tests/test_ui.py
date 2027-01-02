@@ -164,16 +164,23 @@ with sync_playwright() as w:
  calls=lambda:p.evaluate('calls.splice(0)')
  focus=lambda:p.evaluate('document.activeElement.id')
  emit('config',dict(cfg,sid='p1111111111111'));emit('history',[]);p.click('#profile');p.evaluate('document.activeElement.blur()');p.evaluate('box.value="nháp"');calls()
- emit('quick','new');assert focus()=='prompt' and not p.evaluate('panelOpen') and calls()==[{'a':'keyboard'}]
+ emit('quick','chat');assert focus()=='prompt' and not p.evaluate('panelOpen') and calls()==[{'a':'keyboard'}]
  assert p.input_value('#prompt')=='nháp' and p.evaluate('box.selectionStart')==4
  emit('quick','chat');assert focus()=='prompt' and calls()==[{'a':'keyboard'}] and p.input_value('#prompt')=='nháp'
  emit('quick','files');assert calls()==[{'a':'files'}];emit('files',dict(path='',items=[]));assert p.evaluate('panelOpen')
- emit('quick','mic');assert calls()==[{'a':'listen'}] and not p.evaluate('panelOpen') and p.locator('#voiceBar').is_visible() and focus()!='prompt'
- for v in ('mic','new','files','settings'):emit('quick',v)
+ p.evaluate('closePanel()');p.click('#mic');calls()
+ for v in ('chat','files','settings'):emit('quick',v)
  assert calls()==[] and p.locator('#voiceBar').is_visible()
  emit('voice',dict(event='denied'));assert not p.locator('#voiceBar').is_visible() and calls()==[{'a':'cancelVoice'}]
  emit('config',dict(cfg,has=False));calls();emit('quick','settings');assert p.locator('#secret').is_visible() and calls()==[]
  emit('config',cfg);p.evaluate('closePanel()')
+ # Hướng dẫn giữ nút nguồn
+ p.click('#profile');p.click('text=Giữ nút nguồn để gọi Pi');calls();p.click('text=Mở cài đặt trợ lý');assert calls()==[{'a':'assist'}];p.evaluate('closePanel()')
+ # Mở app giữa lượt gửi từ bảng nói: lịch sử, câu hỏi, rồi phần đã chạy của lượt này, mỗi thứ một lần
+ emit('history',[dict(role='user',content='việc cũ'),dict(role='assistant',content=[dict(type='text',text='xong cũ')])]);emit('user','việc mới');emit('busy',True)
+ emit('tool',dict(name='bash',id='t1',args='{"command":"make"}'));emit('status','Chờ anh xác nhận…');emit('delta','Đang');emit('delta',' làm')
+ assert p.locator('.user').all_inner_texts()==['việc cũ','việc mới'] and p.locator('.answer').all_inner_texts()==['xong cũ','Đang làm']
+ emit('answer',dict(text='Đã làm',usage=None));emit('busy',False);assert p.locator('.answer').all_inner_texts()==['xong cũ','Đã làm'] and p.evaluate('!busy')
  print('Quick UI OK')
 
  # Mở/đóng/mở lại nhanh, không chặn thao tác khi đang đóng
@@ -252,8 +259,9 @@ with sync_playwright() as w:
  # Người dùng cuộn lên giữa stream thì không bị kéo xuống (cả wheel và cuộn quán tính)
  p.mouse.move(180,350)
  p.mouse.wheel(0,-400)
- p.wait_for_timeout(80)
- pos_up=p.evaluate("id('scroll').scrollTop")
+ for _ in range(40):
+  p.wait_for_timeout(80);pos_up=p.evaluate("id('scroll').scrollTop")
+  if pos_up<p.evaluate("id('scroll').scrollHeight-id('scroll').clientHeight-200"):break
  assert pos_up<p.evaluate("id('scroll').scrollHeight-id('scroll').clientHeight-200")
  p.evaluate("""async () => {
   const s=('dòng mới sau khi cuộn lên\\n').repeat(12);

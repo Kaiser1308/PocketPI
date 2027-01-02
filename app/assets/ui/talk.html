@@ -1,0 +1,11 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline' file:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Nói với Pi</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="talk.css"></head>
+<body>
+<button id="away" aria-label="Đóng bảng nói"></button>
+<section id="card" hidden>
+<div class="top"><span id="line" role="status"></span><button id="close">Đóng</button></div>
+<p id="text" hidden></p>
+<div id="hold"><button id="keep" aria-describedby="keepHelp"><strong>Tiếp tục</strong><small id="keepHelp"></small></button><button id="new" aria-describedby="newHelp"><strong>Việc mới</strong><small id="newHelp">Mở phiên mới</small></button></div>
+<div id="done" hidden><button id="undo">Hủy</button><button id="go">Gửi ngay</button></div>
+<button id="app" hidden>Mở PocketPi</button>
+</section>
+<script src="asr.js"></script><script src="talk.js"></script></body></html>

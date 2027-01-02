@@ -16,17 +16,22 @@ class Quick:Activity(){
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
   val a=intent.action?.removePrefix("vn.pocketpi.lab.")
-  if(b==null&&a in listOf(NEW,CHAT,MIC,FILES))asked=a!! to SystemClock.elapsedRealtime()
-  // Giống hệt intent của launcher, nếu không lần mở bằng icon sau đó có thể tạo thêm một Main.
-  startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this,Main::class.java)
-   .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+  if(b==null&&(a in toMain||a in toTalk))asked=a!! to SystemClock.elapsedRealtime()
+  startActivity(if(a in toTalk)Intent(this,Talk::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else mainIntent())
   finish()
  }
  companion object{
-  const val NEW="NEW";const val CHAT="CHAT";const val MIC="MIC";const val FILES="FILES"
+  const val CHAT="CHAT";const val FILES="FILES"
+  // TALK chỉ mở bảng nói; MIC và NEW nghe luôn, cho phiên đang dùng và cho việc mới.
+  const val TALK="TALK";const val MIC="MIC";const val NEW="NEW"
+  private val toMain=listOf(CHAT,FILES);private val toTalk=listOf(TALK,MIC,NEW)
   private var asked:Pair<String,Long>?=null
-  // Main không mở được ngay thì bỏ, tránh bật mic khi anh mở app vào lúc khác.
-  fun take():String?{val v=asked;asked=null;return v?.first?.takeIf{SystemClock.elapsedRealtime()-v.second<10000}}
+  // Màn hình đích không mở được ngay thì bỏ, tránh bật mic khi anh mở app vào lúc khác.
+  fun take(talk:Boolean):String?{
+   val v=asked?:return null
+   if(v.first !in if(talk)toTalk else toMain)return null
+   asked=null;return v.first.takeIf{SystemClock.elapsedRealtime()-v.second<10000}
+  }
  }
 }
 class Widget:AppWidgetProvider(){
@@ -35,7 +40,7 @@ class Widget:AppWidgetProvider(){
   fun open(a:String)=PendingIntent.getActivity(c,0,Intent("vn.pocketpi.lab.$a").setClass(c,Quick::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   val v=RemoteViews(c.packageName,id("layout","widget"))
   v.setOnClickPendingIntent(id("id","widget_text"),open(Quick.CHAT))
-  v.setOnClickPendingIntent(id("id","widget_mic"),open(Quick.MIC))
+  v.setOnClickPendingIntent(id("id","widget_mic"),open(Quick.TALK))
   m.updateAppWidget(ids,v)
  }
 }
@@ -48,11 +53,7 @@ fun Main.quick(){
   voice.active->emit("toast","Mic đang dùng, anh dừng mic trước")
   a==Quick.FILES->emit("quick","files")
   key.isBlank()->emit("quick","settings")
-  else->{
-   // Chỉ nút Việc mới tạo phiên mới. Gõ và nói thì tiếp tục phiên đang dùng.
-   if(a==Quick.NEW&&(prefs.contains(sid)||session.exists()))newSession()
-   emit("quick",a.lowercase())
-  }
+  else->emit("quick","chat")
  }}
 }
 // WebView không tự mở bàn phím khi focus bằng code, và chỉ mở được khi cửa sổ đã nhận focus.

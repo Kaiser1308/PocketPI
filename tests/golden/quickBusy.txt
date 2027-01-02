@@ -10,15 +10,11 @@
 {"type":"status","v":"Đang khởi động Pi…"}
 {"type":"status","v":"Pi đang làm việc…"}
 {"type":"tool","v":{"name":"bash","id":"h","args":"{\"command\":\"sleep\"}"}}
-TAP NEW
-{"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP MIC
+TAP CHAT
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
 TAP FILES
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP NEW
-{"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP MIC
+TAP CHAT
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
 TAP FILES
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
@@ -34,15 +30,11 @@ TAP FILES
 {"type":"status","v":"Pi đang làm việc…"}
 {"type":"tool","v":{"name":"bash","id":"c1","args":"{\"command\":\"make\"}"}}
 {"type":"status","v":"Chờ anh xác nhận…"}
-TAP NEW
-{"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP MIC
+TAP CHAT
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
 TAP FILES
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP NEW
-{"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
-TAP MIC
+TAP CHAT
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}
 TAP FILES
 {"type":"toast","v":"Pi đang làm việc. Chờ xong hoặc dừng rồi thử lại nhé."}

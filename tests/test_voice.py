@@ -32,3 +32,15 @@ with sync_playwright() as w:
  assert p.evaluate("calls.at(-1).lang")=='vi'
  p.click('#close');p.click('#mic');emit('voice',dict(event='denied'));assert p.is_enabled('#send')
  p.click('#mic');p.click('#discard');assert p.evaluate("calls.at(-1).a")=='cancelVoice'
+ # Bảng nói dùng cùng bộ nhận dạng, trong trang và CSP riêng của nó
+ p.goto(pathlib.Path('app/assets/ui/talk.html').resolve().as_uri())
+ emit('state',dict(busy=False,has=True,installed=True,mic=True,notify=True,title='',auto='NEW'))
+ for i,name in enumerate(['app/assets/voice/tinyasr.wasm','app/assets/voice/vi.tzf.gz','app/assets/voice/vad.gz','tests/fixtures/vi.pcm']):
+  buf=pathlib.Path(name).read_bytes()
+  if name.endswith('.gz'):buf=gzip.decompress(buf)
+  p.evaluate('i=>store[i]=[]',i)
+  for start in range(0,len(buf),196608*8):
+   p.evaluate('([i,a])=>store[i].push(...a)',[i,[base64.b64encode(buf[x:x+196608]).decode() for x in range(start,min(start+196608*8,len(buf)),196608)]])
+ emit('voice',dict(event='listen',id=1,lang='vi'));p.click('#new');emit('voice',dict(event='audio',id=1,n=len(buf)))
+ p.locator('#done').wait_for(state='visible');text=p.inner_text('#text');print('talk',text,flush=True);assert len(text)>5
+ p.wait_for_timeout(9000);assert p.evaluate("calls.find(x=>x.a==='send')")==dict(a='send',msg=text,fresh=True)

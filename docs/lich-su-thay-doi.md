@@ -2,6 +2,13 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.0 (chưa phát hành)
+- **Bảng nói.** Chạm mic trên widget, hoặc nhấn giữ icon app chọn Nói tiếp / Việc mới: một bảng nhỏ hiện trên màn hình, giữ nút rồi nói, thả tay thành chữ, tự gửi sau 3 đến 8 giây tùy câu dài ngắn, hủy được. App không mở ra. Trước đây mic của widget mở app và chỉ đưa chữ vào ô nháp.
+- **Giữ nút nguồn** để gọi bảng nói, sau khi chọn PocketPi làm trợ lý mặc định. Hướng dẫn trong Cài đặt. Không có gì chạy nền để chờ nút này.
+- Pi làm xong việc gửi từ bảng nói, hoặc cần anh duyệt lúc app không mở, thì có thông báo. Màn hình khóa chỉ hiện tiêu đề.
+- Việc gửi từ bảng nói chạy tiếp khi đóng app. Mở app giữa chừng thấy đủ phần đã làm.
+- Lối tắt Việc mới trước đây mở app với bàn phím, nay mở bảng nói. Muốn gõ việc mới thì mở app, bấm nút bút.
+
 ## 0.10.3 (chưa phát hành)
 - Xem trong app thêm: Excel, Word, PowerPoint, PDF, ảnh, danh sách tệp trong zip, trang HTML. Word và PowerPoint chỉ hiện chữ và bảng. Ô Excel chưa có kết quả thì hiện công thức.
 - Trang HTML chạy ở màn hình riêng, không tải được gì từ mạng và không gọi được app.

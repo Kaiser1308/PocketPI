@@ -61,3 +61,31 @@ function recognitionWorker(){
   }catch(e){postMessage({error:e.message})}
  }
 }
+
+// Một lần nhận dạng, dùng chung cho app và bảng nói. v là sự kiện "listen" của Voice.kt.
+// on.start: bắt đầu đổi thành chữ. on.text(chữ). on.error(câu báo lỗi).
+function recognize(v,on){
+ let bytes=0,ready=false,worker=null
+ const sizes=[885977,v.lang==='en'?38257705:41179177,2204103]
+ const fail=m=>{stop();on.error(m)}
+ const stop=()=>{worker?.terminate();worker=null}
+ const go=()=>{if(bytes&&ready&&worker){on.start();worker.postMessage({pcm:bytes})}}
+ try{
+  const url=URL.createObjectURL(new Blob(['('+recognitionWorker.toString()+')()'],{type:'text/javascript'}))
+  worker=new Worker(url);URL.revokeObjectURL(url)
+  worker.onerror=()=>{if(worker)fail('Không khởi chạy được TinyASR. Kiểm tra Android System WebView.')}
+  worker.onmessage=({data:d})=>{
+   if(!worker)return
+   if(d.error)return fail('TinyASR · '+d.error)
+   if(d.get!=null){
+    try{worker.postMessage({index:d.get,chunk:Native.voiceData(v.id,d.get),sizes})}
+    catch{fail('Lỗi đọc dữ liệu giọng nói')}
+   }else if(d.ready){ready=true;go()}
+   else if(typeof d.text==='string'){stop();on.text(d.text.trim())}
+  }
+  worker.postMessage({init:true,sizes,language:v.lang})
+ }catch{worker=null;setTimeout(()=>on.error('Không khởi chạy được TinyASR'))}
+ return {audio(n){bytes=n;go()},stop}
+}
+// Lỗi của Voice.kt, kèm câu báo.
+const voiceErrors={denied:'Cần quyền micro. Anh có thể cấp lại trong Cài đặt Android.',error:'Không mở được mic. Kiểm tra quyền và ứng dụng ghi âm khác.',short:'Đoạn ghi quá ngắn, anh thử lại nhé.'}

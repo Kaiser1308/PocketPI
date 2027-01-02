@@ -1,7 +1,7 @@
 <!-- Android bắt nhãn của lối tắt phải là tài nguyên. -->
 <resources>
 <string name="new_task">Việc mới</string>
-<string name="speak">Nói</string><string name="speak_long">Nói với Pi</string>
+<string name="speak">Nói tiếp</string><string name="speak_long">Nói với Pi</string>
 <string name="files">Tệp</string><string name="files_long">Tệp trong /work</string>
 <string name="hint">Nhắn cho Pi…</string>
 <string name="widget_about">Giao việc cho Pi bằng chữ hoặc giọng nói</string>

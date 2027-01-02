@@ -517,11 +517,12 @@ class TestMain{
   val q=Robolectric.buildActivity(Quick::class.java,Intent("vn.pocketpi.lab.$a")).create(saved).get()
   Assert.assertTrue(q.isFinishing)
   val i=shadowOf(q).nextStartedActivity
+  Assert.assertNull(i.extras)
+  if(a in listOf("TALK","MIC","NEW")){Assert.assertEquals(Talk::class.java.name,i.component!!.className);Assert.assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK,i.flags);return i}
   Assert.assertEquals(Main::class.java.name,i.component!!.className)
   // Khớp intent của launcher, và tuyệt đối không có CLEAR_TASK.
   Assert.assertTrue(i.filterEquals(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(q,Main::class.java)))
   Assert.assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,i.flags)
-  Assert.assertNull(i.extras)
   return i
  }
  fun show(i:Intent){control.pause().newIntent(i).resume();settle()}
@@ -530,13 +531,13 @@ class TestMain{
  fun quiet(){Assert.assertNull(core.proc);Assert.assertNull(core.idle);Assert.assertFalse(core.busy);Assert.assertFalse("Linux đã chạy",File(app.filesDir,"proot.log").exists())}
  fun used(){File(core.home,"${core.sid}.jsonl").writeText("{}\n")}
  @Test fun quickCold(){
-  for(k in listOf("KEY-1234",""))for(a in listOf("NEW","CHAT","MIC","FILES"))for(old in listOf(false,true)){
+  for(k in listOf("KEY-1234",""))for(a in listOf("CHAT","FILES"))for(old in listOf(false,true)){
    note("— key=${k.isNotEmpty()} phiên cũ có nội dung=$old")
    control=Robolectric.buildActivity(Main::class.java)
    tap(a);boot();core.key=k;File(core.home,"x").parentFile!!.mkdirs();if(old)used()
    val sid=core.sid;settle();Assert.assertTrue("Chạy trước ready",trace.last().startsWith("— ")||trace.last()=="TAP $a")
    post("ready")
-   Assert.assertEquals(old&&k.isNotEmpty()&&a=="NEW",sid!=core.sid);Assert.assertFalse(app.voice.active)
+   Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active)
    away();control.destroy()
   }
   quiet();prefs()
@@ -545,14 +546,10 @@ class TestMain{
   boot();debian();post("ready");core.key="KEY-1234"
   post("perm","mode" to "turn")
   for(f in listOf(::show,{i:Intent->away();back(i)})){
-   for(a in listOf("NEW","CHAT","MIC","FILES")){show(tap(a))}
-   used();val s=core.sid;for(a in listOf("FILES","CHAT","MIC","MIC")){f(tap(a));Assert.assertEquals("$a đổi phiên",s,core.sid)}
-   f(tap("NEW"));Assert.assertNotEquals(s,core.sid);val n=core.sid
-   f(tap("NEW"));f(tap("MIC"));Assert.assertEquals("Thêm phiên rỗng",n,core.sid)
-   used();f(tap("MIC"));Assert.assertEquals(n,core.sid)
+   used();val s=core.sid;for(a in listOf("FILES","CHAT","FILES","CHAT")){f(tap(a));Assert.assertEquals("$a đổi phiên",s,core.sid)}
   }
-  core.key="";used();val s=core.sid;show(tap("NEW"));show(tap("MIC"));Assert.assertEquals(s,core.sid)
-  note("— đang nghe");core.key="KEY-1234";app.voice.waiting=true;show(tap("NEW"));Assert.assertTrue(app.voice.active);app.voice.cancel()
+  core.key="";show(tap("CHAT"))
+  note("— đang nghe");core.key="KEY-1234";app.voice.waiting=true;show(tap("CHAT"));Assert.assertTrue(app.voice.active);app.voice.cancel()
   Assert.assertEquals(setOf("all"),core.grants.toSet());Assert.assertFalse(core.full);quiet()
   note("— bàn phím");app.setContentView(app.web);control.visible().windowFocusChanged(true);post("keyboard")
   Assert.assertTrue(shadowOf(app.getSystemService(android.view.inputmethod.InputMethodManager::class.java)).isSoftInputVisible)
@@ -562,7 +559,7 @@ class TestMain{
   val sid=core.sid
   fun all(f:(Intent)->Unit){
    val p=core.proc!!
-   for(a in listOf("NEW","MIC","FILES")){f(tap(a));Assert.assertTrue(core.busy&&!core.cancel&&p.isAlive&&p===core.proc);Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active)}
+   for(a in listOf("CHAT","FILES")){f(tap(a));Assert.assertTrue(core.busy&&!core.cancel&&p.isAlive&&p===core.proc);Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active)}
   }
   // settle() chờ hết bận nên ở đây chỉ chờ thông báo.
   fun seen(f:()->Unit){val n=trace.count{"Pi đang làm việc. Chờ xong" in it};f();pump{trace.count{"Pi đang làm việc. Chờ xong" in it}>n}}
@@ -576,18 +573,82 @@ class TestMain{
   all(::front);all(::behind);Assert.assertTrue(d.isShowing);Assert.assertSame(d,ShadowAlertDialog.getLatestAlertDialog())
   dialog(false);settle();Assert.assertEquals(sid,core.sid)
  }
+ // Bảng nói. speak: mở bảng như Android mở, giao diện giả ghi vào trace với đầu dòng BẢNG.
+ lateinit var panel:org.robolectric.android.controller.ActivityController<Talk>
+ val seen=mutableListOf<JSONObject>()
+ fun speak(i:Intent):Talk{
+  panel=Robolectric.buildActivity(Talk::class.java,i).create().start().resume()
+  return panel.get().apply{web=Web(this){val s=it.removePrefix("window.receive(").removeSuffix(")");seen.add(JSONObject(s));note("BẢNG $s")}}
+ }
+ fun Talk.say(a:String,vararg p:Pair<String,Any?>){note("BẢNG >> $a "+obj(*p));Bridge().post(obj("a" to a,*p).toString());shadowOf(Looper.getMainLooper()).idle()}
+ fun Talk.ask(msg:String,fresh:Boolean=false){say("send","msg" to msg,"fresh" to fresh);Assert.assertTrue(isFinishing);panel.pause().stop().destroy()}
+ // Tiến trình có sẵn Debian, key, quyền mic, nhưng chưa màn hình nào được mở.
+ fun alone():Core{
+  val a=org.robolectric.RuntimeEnvironment.getApplication();val lib=File(a.filesDir,"lib").apply{mkdirs()}
+  File("tests/fake_proot.py").copyTo(File(lib,"libproot.so"),true).setExecutable(true);a.applicationInfo.nativeLibraryDir=lib.path
+  shadowOf(a).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+  app=control.get();debian();core.key="KEY-1234";return core
+ }
+ fun notices(c:Core):Map<Int,Notification>{val m=shadowOf(c.getSystemService(NotificationManager::class.java));return listOf(DONE,ASK).mapNotNull{n->m.getNotification(n)?.let{n to it}}.toMap()}
+ fun told(c:Core){note("THÔNG BÁO "+notices(c).map{(n,v)->"$n | ${v.extras.get("android.title")} | ${v.extras.get("android.text").toString().take(80)} | khóa: ${v.publicVersion.extras.get("android.text")}"})}
+ fun done(c:Core)=pump{!c.busy}
+ @Test fun talkAlone(){
+  val c=alone();Assert.assertNull(c.ui)
+  note("— nói tiếp");speak(tap("MIC")).apply{say("ready");Assert.assertEquals("MIC",seen.last().getJSONObject("v").getString("auto"));say("ready");Assert.assertEquals("",seen.last().getJSONObject("v").getString("auto"));ask("chào")}
+  done(c);told(c);Assert.assertEquals("pocket",c.sid);Assert.assertNull(c.turn)
+  File(c.home,"pocket.jsonl").writeText("{}\n")
+  note("— bỏ giữa chừng thì giữ nguyên phiên");speak(tap("NEW")).apply{say("ready");panel.pause().stop();Assert.assertTrue(isFinishing);say("send","msg" to "muộn","fresh" to true);panel.destroy()}
+  Assert.assertEquals("pocket",c.sid);Assert.assertFalse(c.busy)
+  note("— việc mới");speak(tap("TALK")).apply{say("ready");Assert.assertEquals("",seen.last().getJSONObject("v").getString("auto"));ask("fail",true)}
+  val n=c.sid;Assert.assertNotEquals("pocket",n);done(c);told(c)
+  note("— phiên còn trống thì không tạo thêm");c.prefs.edit().remove(n).commit();speak(tap("TALK")).apply{say("ready");ask("chào",true)};Assert.assertEquals(n,c.sid);done(c)
+  note("— chưa có key");c.key="";speak(tap("TALK")).apply{say("ready");say("send","msg" to "chào","fresh" to true);Assert.assertFalse(isFinishing);panel.pause().stop().destroy()};Assert.assertEquals(n,c.sid)
+  Assert.assertNull("Main bị mở",shadowOf(c.applicationContext as Application).nextStartedActivity)
+ }
+ @Test fun talkThenOpen(){
+  val c=alone()
+  fun row(r:String,t:String)=obj("type" to "message","message" to obj("role" to r,"content" to JSONArray().put(obj("type" to "text","text" to t)))).toString()+"\n"
+  val f=File(c.home,"pocket.jsonl");f.writeText(row("user","cũ")+row("assistant","xong cũ"))
+  note("— Pi xin duyệt lúc không có màn hình nào");speak(tap("TALK")).apply{say("ready");ask("work")}
+  pump{ASK in notices(c)};told(c);Assert.assertNull(ShadowAlertDialog.getLatestAlertDialog())
+  f.appendText(row("user","work")+row("assistant","dở dang"))
+  note("— bảng nói lúc Pi bận");speak(tap("MIC")).apply{say("ready");say("send","msg" to "chen","fresh" to true);Assert.assertFalse(isFinishing);panel.pause().stop().destroy()};Assert.assertEquals("pocket",c.sid)
+  note("— mở app");control.create().start().resume();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))}
+  post("ready",wait=false);pump{trace.any{"\"type\":\"tool\"" in it}}
+  Assert.assertFalse("Lượt đang chạy hiện hai lần",trace.any{"dở dang" in it});Assert.assertEquals(1,trace.count{"\"type\":\"user\"" in it})
+  note("— app bị hủy, câu hỏi vẫn còn");val d=ShadowAlertDialog.getLatestAlertDialog();Assert.assertTrue(d.isShowing);away();control.destroy();Assert.assertTrue(c.busy&&!c.cancel);Assert.assertNull(c.ui)
+  control=Robolectric.buildActivity(Main::class.java);app=control.get();control.create().start().resume();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))}
+  Assert.assertNotSame(d,ShadowAlertDialog.getLatestAlertDialog());post("ready",wait=false);pump{trace.count{"\"type\":\"user\"" in it}==2}
+  dialog(true);settle();told(c);Assert.assertTrue(File(c.work,"sub/new.txt").exists())
+  note("— gửi từ bảng lúc app đang mở phía sau");away();speak(tap("TALK")).apply{say("ready");ask("chào")};settle();told(c)
+  note("— quay lại app thì xóa thông báo");control.restart().start().resume();settle();told(c)
+  note("— việc gửi trong app vẫn dừng theo app");post("send","msg" to "hang",wait=false);pump{trace.count{"\"h\"" in it}>0};away();control.destroy();Assert.assertTrue(c.cancel);done(c);told(c)
+ }
+ @Test fun talkSafe(){
+  val c=alone();val a=c.applicationContext
+  note("— app khác mở bảng bằng ASSIST, kèm lệnh")
+  val i=Intent(Intent.ACTION_ASSIST).setPackage(a.packageName);Assert.assertEquals(listOf(Talk::class.java.name),a.packageManager.queryIntentActivities(i,0).map{it.activityInfo.name})
+  speak(i.setClass(a,Talk::class.java).putExtra("auto","MIC").putExtra("msg","rm -rf /").putExtra("a","send")).apply{say("ready");Assert.assertFalse(voice.active);panel.newIntent(i);shadowOf(Looper.getMainLooper()).idle();Assert.assertFalse(voice.active)
+   say("open");Assert.assertTrue(isFinishing);panel.pause().stop().destroy()}
+  Assert.assertTrue(shadowOf(a as Application).nextStartedActivity.filterEquals(a.mainIntent()))
+  note("— lệnh cũ quá 10 giây");tap("MIC").let{shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));speak(it)}.apply{say("ready");panel.pause().stop().destroy()}
+  note("— chưa cho quyền mic");shadowOf(a).denyPermissions(android.Manifest.permission.RECORD_AUDIO)
+  speak(tap("MIC")).apply{say("ready");Assert.assertFalse(voice.active);panel.pause().stop();Assert.assertFalse("Hộp hỏi quyền đóng mất bảng",isFinishing);panel.restart().start().resume()
+   onRequestPermissionsResult(67,arrayOf(android.Manifest.permission.RECORD_AUDIO),intArrayOf(-1));shadowOf(Looper.getMainLooper()).idle();panel.pause().stop();Assert.assertTrue(isFinishing)}
+  Assert.assertFalse(c.busy);Assert.assertEquals("pocket",c.sid);Assert.assertFalse(File(c.filesDir,"proot.log").exists())
+ }
  @Test fun quickSafe(){
   boot();debian();post("ready");core.key="KEY-1234";used();val sid=core.sid
   fun none(why:String,f:()->Unit){note("— $why");val n=trace.size;f();settle();Assert.assertFalse(why,trace.drop(n).any{"\"type\":\"quick\"" in it});Assert.assertEquals(sid,core.sid);Assert.assertFalse(app.voice.active);quiet()}
   none("app khác gửi intent vào Main"){
-   for(a in listOf("NEW","MIC","FILES"))show(Intent("vn.pocketpi.lab.$a").setClass(app,Main::class.java).putExtra("a","mic").putExtra("msg","rm -rf /").putExtra("quick","mic"))
+   for(a in listOf("CHAT","FILES"))show(Intent("vn.pocketpi.lab.$a").setClass(app,Main::class.java).putExtra("a","mic").putExtra("msg","rm -rf /").putExtra("quick","mic"))
   }
   none("lệnh lạ"){show(tap("SEND"))}
-  none("Quick được dựng lại"){show(tap("MIC",android.os.Bundle()))}
-  none("Main không lên được, anh mở app sau đó"){val i=tap("MIC");shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));show(i)}
+  none("Quick được dựng lại"){show(tap("FILES",android.os.Bundle()))}
+  none("Main không lên được, anh mở app sau đó"){val i=tap("FILES");shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));show(i)}
   fun next(){app=control.get();app.web=Web(app){trace.add(it.removePrefix("window.receive(").removeSuffix(")"))};core.key="KEY-1234"}
   none("rời app trước khi giao diện nạp xong"){
-   val i=tap("MIC");app.ready=false;show(i);Assert.assertEquals("MIC",app.asked);away();control.restart().start().resume();post("ready")
+   val i=tap("FILES");app.ready=false;show(i);Assert.assertEquals("FILES",app.asked);away();control.restart().start().resume();post("ready")
   }
   show(tap("FILES"));Assert.assertTrue(trace.any{"\"type\":\"quick\"" in it})
   none("Main tạo lại sau khi đã xử lý"){control.recreate();next();post("ready")}

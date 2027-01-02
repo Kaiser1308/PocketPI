@@ -1,0 +1,14 @@
+— app khác mở bảng bằng ASSIST, kèm lệnh
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+BẢNG >> open {}
+— lệnh cũ quá 10 giây
+TAP MIC
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":true,"notify":true,"title":"","auto":""}}
+— chưa cho quyền mic
+TAP MIC
+BẢNG >> ready {}
+BẢNG {"type":"state","v":{"wait":true}}
+BẢNG {"type":"state","v":{"busy":false,"has":true,"installed":true,"mic":false,"notify":true,"title":"","auto":"MIC"}}

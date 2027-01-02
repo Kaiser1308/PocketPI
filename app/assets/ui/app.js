@@ -358,11 +358,17 @@ function settings(){
  provider.onchange=()=>{id('secret').value='';toggle()};id('url').oninput=toggle;toggle()
  panel.append(btn('Lưu cấu hình','check',()=>post('save',{url:provider.selectedIndex===2?id('url').value:ds,model:ids[provider.selectedIndex]||id('mid').value,key:id('secret').value,save:id('save').checked}),'primary'))
  if(cfg.has)panel.append(btn('Xóa key','key-round',()=>post('save',{url:cfg.url,model:cfg.model,clear:true}),'danger'))
- panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')))
+ panel.append(btn('Hồ sơ và hệ thống','sliders-horizontal',()=>post('options')),btn('Server SSH đã lưu','server',()=>post('servers')),btn('Kho ghi chú','book-open',()=>post('notes')),btn('Thông tin mạng Android','activity',()=>post('network')),btn('Giữ nút nguồn để gọi Pi','message-square',assistView))
  panel.append(btn(cfg.installed?'Kiểm tra tệp hệ thống':cfg.partial?'Tiếp tục cài Debian':'Cài Debian', 'activity',()=>{closePanel();post('runtime')}))
  if(!cfg.installed)panel.append(el('p','',cfg.partial?'Lần cài trước bị gián đoạn. App sẽ kiểm tra lại và chỉ ghi phần thiếu hoặc sai.':'Cần 900 MB trống. Có thể tạm dừng và cài tiếp sau.'))
- panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.10.3 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
+ panel.append(btn('Đổi sáng / tối','moon',()=>theme(!document.documentElement.classList.contains('dark'))),btn('Kiểm tra ngoại tuyến','activity',()=>{closePanel();post('test')}),el('p','callout','PocketPi 0.11.0 · Debian ARM64\n'+(cfg.installed?'Đã cài runtime':cfg.partial?'Cài đặt dở dang':'Chưa cài runtime')+' · Tác vụ tối đa 10 phút. Bài thử tạo lại PocketPi-demo.xlsx.'))
 
+}
+function assistView(){
+ sheet('Giữ nút nguồn để gọi Pi')
+ panel.append(el('p','callout','Chọn PocketPi làm trợ lý mặc định thì giữ nút nguồn là bảng nói hiện lên, kể cả khi đang ở app khác. PocketPi sẽ thay trợ lý đang dùng, ví dụ Gemini.'),
+  el('p','','1. Bấm nút dưới đây, chọn PocketPi ở mục trợ lý kỹ thuật số.'),el('p','','2. Giữ nút nguồn mà máy vẫn hiện menu tắt máy thì vào Cài đặt Android, tìm “nút nguồn” hoặc “nút cạnh”, đặt giữ nút thành mở trợ lý.'),el('p','','Muốn bỏ thì chọn lại trợ lý cũ ở cùng chỗ.'),
+  btn('Mở cài đặt trợ lý','settings-2',()=>post('assist'),'primary'))
 }
 function fresh(){if(!busy){closePanel();post('new')}}
 function sessions(rows){
@@ -625,6 +631,7 @@ function receive({type,v}){
  case 'editor':editView(v);break
  case 'sessions':sessions(v);break
  case 'history':historyRows(v);break
+ case 'user':followStream=true;append(el('div','user',v));bottom();break // gửi từ bảng nói, hoặc mở app giữa lượt
  case 'files':files(v);break
  case 'view':if(v.path===wanted)fileView(v);break // tệp chậm về sau thì bỏ
   case 'page':pdfPage(v);break
@@ -670,7 +677,6 @@ function quick(v){
  if(v==='settings')return settings()
  if(v==='files')return post('files')
  closePanel()
- if(v==='mic')return mic.onclick()
  box.focus();box.setSelectionRange(box.value.length,box.value.length);post('keyboard')
 }
 function setPerm(){
@@ -693,7 +699,7 @@ id('menu').onclick=()=>post('list');id('profile').onclick=settings;id('folder').
 id('perm').onclick=permView;id('fresh').onclick=fresh;id('shade').onclick=id('close').onclick=closePanel;id('add').onclick=pick;id('send').onclick=send
 box.oninput=resize
 document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>{box.value=b.dataset.msg;resize();box.focus()})
-let voiceMode='',asr=null,voiceTimer=0,voiceID=0,audioBytes=0,modelReady=false
+let voiceMode='',asr=null,voiceTimer=0,voiceID=0
 const mic=id('mic'),micImage=mic.innerHTML
 function setVoice(mode,label=''){
  voiceMode=mode
@@ -712,53 +718,36 @@ function setVoice(mode,label=''){
 }
 function endVoice(message=''){
  clearTimeout(voiceTimer)
- if(asr)asr.terminate()
- asr=null;voiceID=0;modelReady=false;audioBytes=0
+ asr?.stop()
+ asr=null;voiceID=0
  post('cancelVoice');setVoice('')
  if(message)toast(message)
-}
-function startDecode(){
- if(!audioBytes||!modelReady||!asr)return
- setVoice('decode','Đang chuyển giọng nói thành chữ…')
- asr.postMessage({pcm:audioBytes})
 }
 function onVoice(v){
  if(!voiceMode)return
  switch(v.event){
  case 'reset':return endVoice()
- case 'denied':return endVoice('Cần quyền micro. Anh có thể cấp lại trong Cài đặt Android.')
- case 'error':return endVoice('Không mở được mic. Kiểm tra quyền và ứng dụng ghi âm khác.')
- case 'short':return endVoice('Đoạn ghi quá ngắn, anh thử lại nhé.')
+ case 'denied':case 'error':case 'short':return endVoice(voiceErrors[v.event])
  case 'tick':if(voiceMode==='listen'&&v.id===voiceID)id('voiceLabel').textContent='Đang nghe · '+v.lang.toUpperCase()+' · '+v.n+'/45 s';return
- case 'audio':if(v.id!==voiceID)return;audioBytes=v.n;setVoice('decode','Đang nạp TinyASR…');startDecode();return
+ case 'audio':if(v.id!==voiceID)return;setVoice('decode','Đang nạp TinyASR…');asr?.audio(v.n);return
  case 'listen':break
  default:return
  }
  voiceID=v.id
  setVoice('listen','Đang nghe · '+v.lang.toUpperCase()+' · 0/45 s')
  clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>endVoice('Hết thời gian nhận giọng nói'),100000)
- const sizes=[885977,v.lang==='en'?38257705:41179177,2204103]
- try{
-  const url=URL.createObjectURL(new Blob(['('+recognitionWorker.toString()+')()'],{type:'text/javascript'}))
-  const worker=new Worker(url);asr=worker;URL.revokeObjectURL(url)
-  worker.onerror=()=>{if(asr===worker)endVoice('Không khởi chạy được TinyASR. Kiểm tra Android System WebView.')}
-  worker.onmessage=({data:d})=>{
-   if(asr!==worker)return
-   if(d.error)return endVoice('TinyASR · '+d.error)
-   if(d.get!=null){
-    try{worker.postMessage({index:d.get,chunk:Native.voiceData(v.id,d.get),sizes})}
-    catch{endVoice('Lỗi đọc dữ liệu giọng nói')}
-   }else if(d.ready){modelReady=true;startDecode()}
-   else if(typeof d.text==='string'){
-    endVoice()
-    if(!d.text.trim())return toast('Chưa nghe rõ. Anh kiểm tra VI / EN rồi nói lại nhé.')
-    box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+d.text.trim()
-    resize();box.scrollTop=box.scrollHeight;box.setSelectionRange(box.value.length,box.value.length)
-    toast('Đã nhập giọng nói · Kiểm tra trước khi gửi')
-   }
+ const job=asr=recognize(v,{
+  start(){setVoice('decode','Đang chuyển giọng nói thành chữ…')},
+  error(m){if(asr===job)endVoice(m)},
+  text(t){
+   if(asr!==job)return
+   endVoice()
+   if(!t)return toast('Chưa nghe rõ. Anh kiểm tra VI / EN rồi nói lại nhé.')
+   box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+t
+   resize();box.scrollTop=box.scrollHeight;box.setSelectionRange(box.value.length,box.value.length)
+   toast('Đã nhập giọng nói · Kiểm tra trước khi gửi')
   }
-  worker.postMessage({init:true,sizes,language:v.lang})
- }catch{endVoice('Không khởi chạy được TinyASR')}
+ })
 }
 id('language').onclick=()=>{
  if(voiceMode||busy)return

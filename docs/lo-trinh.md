@@ -16,6 +16,9 @@ Thử nốt các mục trong [nghiệm thu trên điện thoại](nghiem-thu-and
 ## 0.10: kho ghi chú, gọi nhanh, giao diện, hiệu năng
 Đã có trong code. Còn phải thử trên điện thoại, riêng kho ghi chú phải thử với token và GitHub thật.
 
+## 0.11: bảng nói và nút nguồn
+Đã có trong code. Còn phải thử trên điện thoại.
+
 ## Tiếp theo: đo trên máy thật
 RAM cả các tiến trình con, CPU, pin, nhiệt, thời gian khởi động. Việc đầu tiên là thử bỏ `PROOT_NO_SECCOMP`, xem [Hiệu năng](hieu-nang.md#cần-đo-trên-điện-thoại).
 

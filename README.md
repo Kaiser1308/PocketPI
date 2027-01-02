@@ -9,7 +9,7 @@
 <br/>
 
 [![Trợ lý bỏ túi](https://img.shields.io/badge/tr%E1%BB%A3%20l%C3%BD-b%E1%BB%8F%20t%C3%BAi%20%C2%B7%20Android%20ARM64-07594F?style=flat-square&logo=android&logoColor=dafadb)](docs/quyet-dinh.md)
-[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.10.3-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
+[![Version](https://img.shields.io/badge/phi%C3%AAn%20b%E1%BA%A3n-0.11.0-191d20?style=flat-square)](docs/lich-su-thay-doi.md)
 [![Runtime](https://img.shields.io/badge/m%C3%B4i%20tr%C6%B0%E1%BB%9Dng-Debian%2012%20%C2%B7%20Node%2022%20%C2%B7%20Python%203.12-00705c?style=flat-square)](docs/kien-truc.md)
 [![Agent](https://img.shields.io/badge/agent-Pi%20RPC-191d20?style=flat-square)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Voice](https://img.shields.io/badge/gi%E1%BB%8Dng%20n%C3%B3i-TinyASR%20Offline%20VI%2FEN-07594F?style=flat-square)](docs/huong-dan-su-dung.md)
@@ -48,7 +48,7 @@ PocketPi mang trải nghiệm **agent trên máy tính** vào đúng nhịp dùn
     </td>
     <td width="50%" valign="top">
       <h3>Nói một câu khi không tiện gõ</h3>
-      Đang di chuyển? Bấm mic nói tiếng Việt hoặc tiếng Anh (tối đa 45 giây). Giọng nói được nhận dạng <b>ngoại tuyến ngay trên điện thoại</b> qua TinyASR + Silero VAD, không gửi âm thanh ra ngoài; chữ vào ô nháp để anh liếc qua rồi gửi.
+      Đang di chuyển? Bấm mic nói tiếng Việt hoặc tiếng Anh (tối đa 45 giây). Giọng nói được nhận dạng <b>ngoại tuyến ngay trên điện thoại</b> qua TinyASR + Silero VAD, không gửi âm thanh ra ngoài; chữ vào ô nháp để anh liếc qua rồi gửi. Bảng nói gọi từ màn hình chính hoặc nút nguồn thì tự gửi sau vài giây, kịp để hủy.
     </td>
   </tr>
   <tr>
@@ -173,7 +173,7 @@ scripts/setup-robolectric.sh # Tải bộ công cụ kiểm thử Android (Robol
 ### 2. Kiểm thử & Biên dịch
 
 ```sh
-scripts/test.sh              # Chạy song song toàn bộ 11 bộ test (log tại out/log/)
+scripts/test.sh              # Chạy song song toàn bộ 12 bộ test (log tại out/log/)
 scripts/build.sh --check     # Biên dịch thử không ký, in SHA-256 của classes*.dex
 ```
 
@@ -207,12 +207,13 @@ keytool -genkeypair -keystore keys/pocketpi.p12 -alias pocket \
 
 ## Kiểm thử
 
-`scripts/test.sh` chạy song song 11 bộ kiểm thử trên máy tính:
+`scripts/test.sh` chạy song song 12 bộ kiểm thử trên máy tính:
 
 | Bộ test | Phạm vi kiểm tra |
 |---|---|
 | `ui` | Giao diện WebView trong Chromium headless với cầu nối Android giả lập |
 | `voice` | Engine TinyASR thật trên hai mẫu âm thanh tổng hợp tiếng Việt &amp; tiếng Anh |
+| `talk` | Bảng nói: giữ, chạm, hủy, đếm ngược, máy bận, màn hình nhỏ |
 | `rpc` | Pi thật chạy cùng API giả lập: hội thoại, gọi tool, mở lại phiên |
 | `warm` | Cơ chế giữ ấm và tái sử dụng tiến trình Pi |
 | `deny` | Từ chối hộp xác nhận thì lệnh tuyệt đối không được thực thi |
@@ -237,6 +238,9 @@ PocketPI/
 │   ├── src/                      # Lớp vỏ Android Kotlin (tách theo chức năng)
 │   │   ├── Main.kt               # Cầu nối WebView (Bridge) & vòng đời Activity
 │   │   ├── Quick.kt              # Widget & lối tắt gọi nhanh từ màn hình chính
+│   │   ├── Talk.kt               # Bảng nói nổi, gửi việc mà không mở app
+│   │   ├── Core.kt               # Trạng thái và lượt chạy Pi, không gắn với màn hình nào
+│   │   ├── Notify.kt             # Thông báo khi Pi xong hoặc cần duyệt
 │   │   ├── PiProcess.kt          # Khởi chạy, dừng (SIGABRT), giữ ấm Pi & hộp xác nhận
 │   │   ├── Runtime.kt            # Giải nén & cài tiếp Debian theo khối 64 KiB
 │   │   ├── Servers.kt            # Mẫu server SSH, lưu mật khẩu (Keystore), chạy lệnh cho Pi
@@ -256,7 +260,7 @@ PocketPI/
 │       ├── ui/                   # Giao diện (HTML/CSS/JS), start, guard2.cjs, approve.mjs, ssh.mjs, pocket-install
 │       └── voice/                # Giấy phép & model TinyASR / Silero VAD (trích khi build)
 ├── scripts/                      # Bộ script setup toolchain, fetch runtime, test & build APK
-├── tests/                        # 11 bộ test (Python/Playwright, Kotlin/Robolectric) & tests/golden/
+├── tests/                        # 12 bộ test (Python/Playwright, Kotlin/Robolectric) & tests/golden/
 ├── docs/                         # Tài liệu thiết kế, vận hành, kiến trúc & nghiệm thu
 └── releases/                     # APK gốc & bản phát hành (không đưa vào git)
 ```
@@ -270,6 +274,7 @@ PocketPI/
 | **0.8.0** | Vá rò rỉ API key (`/proc`), sửa key máy chủ riêng, thông tin mạng Android, tự cài gói qua `pocket-install`, dừng bằng `SIGABRT`, tách `Main.kt`, thêm test Android &amp; build `--preview` | Đã chạy được trên điện thoại |
 | **0.9.0** | Lưu server SSH trong app, công cụ `ssh` cho Pi, ba mức quyền | Bản preview đã thử ổn trên điện thoại; đang thử nốt checklist nghiệm thu |
 | **0.10.0** | Kho ghi chú đồng bộ GitHub, gọi nhanh từ màn hình chính (widget, lối tắt), làm lại giao diện và chuyển động, app chạy nhẹ hơn | Bản preview, chưa thử trên điện thoại |
+| **0.11.0** | Bảng nói nổi trên màn hình, giữ nút nguồn để gọi Pi, báo khi xong hoặc cần duyệt | Bản preview, chưa thử trên điện thoại |
 | **Tiếp theo** | Đo đạc thực tế trên máy thật: RAM (gồm cả tiến trình con), CPU, pin, nhiệt, thời gian khởi động rồi mới tối ưu | Kế tiếp |
 | **1.0** | Đạt toàn bộ danh sách [nghiệm thu trên điện thoại](docs/nghiem-thu-android.md) | Mục tiêu ổn định |
 | **Tương lai** | Lưu tài khoản web, API, database cùng chỗ với server, nhận chia sẻ từ app khác | Đang lên kế hoạch |

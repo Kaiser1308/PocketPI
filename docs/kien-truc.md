@@ -26,8 +26,10 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Sao lưu, phục hồi | `app/src/Backup.kt` |
 | Xem tệp trong app | `app/src/Viewer.kt`, `app/src/Office.kt`, `fileView()` trong `app.js` |
 | Kho ghi chú, đồng bộ GitHub | `app/src/Notes.kt`, `notesView()` trong `app.js` |
+| Trạng thái dùng chung, gửi việc cho Pi | `app/src/Core.kt` |
+| Bảng nói, nút nguồn | `app/src/Talk.kt`, `app/assets/ui/talk.*` |
 | Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
-| Thông báo khi đang chạy | `app/src/Runner.kt` |
+| Thông báo khi đang chạy; khi xong, khi cần duyệt | `app/src/Runner.kt`; `app/src/Notify.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |
 | Nhận dạng giọng nói | `app/assets/ui/asr.js` |
@@ -39,7 +41,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
-Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Main.kt`. `retire()` và `launch()` phải cùng khóa trên `Main` khi đụng tới `idle`.
+Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`.
 
 `marked`, `purify` và `lucide` trong `app/assets/ui/` là thư viện đóng gói sẵn, không sửa tay.
 
@@ -67,9 +69,11 @@ Chưa thử trên điện thoại. Việc mới phải chờ tiến trình cũ t
 Chờ tiến trình bằng `exits()`, đừng dùng `waitFor(timeout)`: bản của Android thăm dò mỗi 100 ms.
 
 ## Gọi nhanh
-Widget và lối tắt chỉ mở `Quick`, Activity không exported. `Quick` giữ lệnh trong RAM rồi mở Main; Main lấy lệnh ở `onResume` và chạy khi WebView đã `ready`. Main phải exported nên không bao giờ đọc lệnh từ intent. Đừng trỏ lối tắt thẳng vào Main: Android gắn `CLEAR_TASK` cho lối tắt tĩnh, Main sẽ bị hủy và tác vụ đang chạy dừng.
+Widget và lối tắt chỉ mở `Quick`, Activity không exported. `Quick` giữ lệnh trong RAM rồi mở `Main` (`CHAT`, `FILES`) hoặc bảng nói `Talk` (`TALK`, `MIC`, `NEW`). Cả hai phải exported nên không bao giờ đọc lệnh từ intent. Đừng trỏ lối tắt thẳng vào Main: Android gắn `CLEAR_TASK` cho lối tắt tĩnh, Main sẽ bị hủy và tác vụ đang chạy dừng.
 
-Chỉ lệnh `NEW` (Việc mới) tạo phiên mới; `CHAT` và `MIC` tiếp tục phiên đang dùng.
+`Talk` nhận `ACTION_ASSIST`, đủ để Android cho chọn làm trợ lý mặc định. Không dùng `VoiceInteractionService` vì hệ thống giữ nó chạy thường trực. Bảng chỉ tự nghe khi lệnh tới từ `Quick`. Phiên mới chỉ tạo lúc gửi, nên hủy giữa chừng không đổi phiên. Rời bảng là hủy.
+
+Lượt gửi từ bảng nói có `turn.quiet`: hủy Main không dừng lượt đó, xong thì báo bằng thông báo. `turn` giữ sự kiện của lượt đang chạy; Main mở giữa chừng đọc tệp phiên tới `turn.from` rồi phát lại phần này, nên không hiện hai lần. Câu chờ duyệt nằm ở `core.ask`, không thuộc màn hình nào; đóng Main không tính là trả lời.
 
 Màu widget trong `app/res/values*/colors.xml` chép từ `app.css`; đổi một nơi thì đổi nơi kia.
 

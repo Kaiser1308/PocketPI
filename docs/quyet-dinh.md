@@ -32,6 +32,8 @@ Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, 
 | Không có máy chủ localhost | App nói chuyện với Pi qua stdin/stdout |
 | App tự kết nối SSH bằng JSch | Mật khẩu và khóa không vào Debian, Pi không đọc được |
 | Kho ghi chú là repo GitHub riêng tư, app đồng bộ qua API | Xem được trên mọi máy, có lịch sử sửa. Token không vào Debian, không cần `git` |
+| Bảng nói tự gửi sau vài giây, không mở app | Anh muốn nói là xong. Đổi lại có lúc đếm ngược để hủy; trong app thì vẫn vào ô nháp |
+| Nút nguồn qua `ACTION_ASSIST` | Không cần dịch vụ chạy nền chờ sẵn. Không làm nút tròn nổi vì che màn hình và phải chạy thường trực |
 | TinyASR trên máy | Giọng nói không rời điện thoại |
 | Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
 
