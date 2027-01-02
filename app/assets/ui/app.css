@@ -173,6 +173,7 @@ main{display:flex;flex-direction:column}
 /* Feed & messages */
 footer,#feed{width:100%;max-width:790px;margin:0 auto;flex:none}
 #feed{overflow-wrap:anywhere;padding:4px 16px 12px}
+#feed>.user,#feed>.answer,#feed>.steps,#feed>.stats,#feed>.artifact{contain:layout style}
 .user{
  width:fit-content;
  max-width:86%;
@@ -605,6 +606,7 @@ aside{
  margin:auto;
  display:flex;
  flex-direction:column;
+ contain:layout style;
  background:var(--surface);
  z-index:6;
  border-radius:24px 24px 0 0;
