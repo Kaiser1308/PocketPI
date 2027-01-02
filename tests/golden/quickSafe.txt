@@ -1,0 +1,24 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+— app khác gửi intent vào Main
+— lệnh lạ
+TAP SEND
+— Quick được dựng lại
+TAP FILES
+— Main không lên được, anh mở app sau đó
+TAP FILES
+— rời app trước khi giao diện nạp xong
+TAP FILES
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+TAP FILES
+{"type":"quick","v":"files"}
+— Main tạo lại sau khi đã xử lý
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}

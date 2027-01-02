@@ -1,0 +1,4 @@
+<!-- Lấy từ app/assets/ui/app.css, bản tối ở values-night. -->
+<resources>
+<color name="bg">#ffffff</color><color name="line">#e1e5e9</color><color name="dim">#596169</color><color name="mint">#e3f5ee</color><color name="green">#006b57</color>
+</resources>

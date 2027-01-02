@@ -31,7 +31,13 @@ Trình soạn code, terminal và trình duyệt có giao diện, nhiều agent, 
 | WebView cục bộ | Bản đầu định dùng Jetpack Compose, thực tế làm WebView |
 | Không có máy chủ localhost | App nói chuyện với Pi qua stdin/stdout |
 | App tự kết nối SSH bằng JSch | Mật khẩu và khóa không vào Debian, Pi không đọc được |
-| TinyASR trên máy | Giọng nói không rời điện thoại |
+| Kho ghi chú là repo GitHub riêng tư, app đồng bộ qua API | Xem được trên mọi máy, có lịch sử sửa. Token không vào Debian, không cần `git` |
+| Bảng nói tự gửi sau vài giây, không mở app | Anh muốn nói là xong. Đổi lại có lúc đếm ngược để hủy; trong app thì vẫn vào ô nháp |
+| Nút nguồn qua `ACTION_ASSIST` | Không cần dịch vụ chạy nền chờ sẵn. Không làm nút tròn nổi vì che màn hình và phải chạy thường trực |
+| Giữ CPU thức trong lúc Pi chạy | Tắt màn hình vẫn làm xong và báo được. Tối đa 11 phút, xong việc là nhả |
+| TinyASR trên máy là mặc định | Giọng nói không rời điện thoại |
+| Chỉ nói câu xác nhận, không đọc câu trả lời | Anh chỉ cần biết Pi đã nhận và đã xong. Câu cố định nên nội dung chat không tới bộ đọc của máy |
+| Bộ nghe Google là tùy chọn, mặc định tắt | TinyASR nghe câu ngắn tiếng Việt kém. Đổi lại âm thanh gửi tới Google, nên phải do anh tự bật và luôn ghi rõ |
 | Đóng Pi sau mỗi lượt | Tiết kiệm pin; giữ 60 giây là tùy chọn, mặc định tắt |
 
 DSH Go và AntiGem chỉ là nguồn tham khảo, PocketPi không fork từ chúng.

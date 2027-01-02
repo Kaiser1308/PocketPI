@@ -24,10 +24,17 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Thông tin mạng Android, chia sẻ cho Pi | `app/src/Network.kt` |
 | Cài gói Debian giúp Pi | `app/assets/ui/pocket-install` |
 | Sao lưu, phục hồi | `app/src/Backup.kt` |
-| Thông báo khi đang chạy | `app/src/Runner.kt` |
+| Xem tệp trong app | `app/src/Viewer.kt`, `app/src/Office.kt`, `fileView()` trong `app.js` |
+| Kho ghi chú, đồng bộ GitHub | `app/src/Notes.kt`, `notesView()` trong `app.js` |
+| Trạng thái dùng chung, gửi việc cho Pi | `app/src/Core.kt` |
+| Bảng nói, nút nguồn | `app/src/Talk.kt`, `app/assets/ui/talk.*` |
+| Widget, lối tắt của icon | `app/src/Quick.kt`, `app/res/`, hàm `quick()` trong `app.js` |
+| Câu xác nhận bằng giọng nói; giữ Runner tới khi đọc xong vì Android 17 tắt tiếng app ở nền | `app/src/Say.kt` |
+| Thông báo khi đang chạy; khi xong, khi cần duyệt | `app/src/Runner.kt`; `app/src/Notify.kt` |
 | Cài Debian, kiểm tra thành phần | `app/src/Runtime.kt` |
 | Ghi âm | `app/src/Voice.kt` |
-| Nhận dạng giọng nói | `app/assets/ui/asr.js` |
+| Nhận dạng giọng nói | `app/assets/ui/asr.js` (TinyASR), `app/src/Ears.kt` (Google, khi bật) |
+| Khối sáng của bảng nói | `app/assets/ui/orb.js` |
 | Lời nhắc hệ thống, tham số chạy Pi | `app/assets/ui/start` |
 | Mức quyền, hỏi trước khi chạy lệnh | `approve()` và `question()` trong `PiProcess.kt`, `app/assets/ui/approve.mjs` |
 | Mẫu server, lưu và dùng mật khẩu | `app/src/Servers.kt` |
@@ -36,7 +43,7 @@ PRoot → Debian → start → node Pi --mode rpc ──HTTPS──► API AI
 | Nhận API key, giữ nó khỏi tiến trình con | `app/assets/ui/guard2.cjs` |
 | Quyền Android, phiên bản | `app/AndroidManifest.xml` |
 
-Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Main.kt`. `retire()` và `launch()` phải cùng khóa trên `Main` khi đụng tới `idle`.
+Các tệp Kotlin này là hàm mở rộng của `Core` (`fun Core.xxx`). Biến dùng chung như `busy`, `proc`, `idle` khai báo trong `Core.kt`. `Core` sống theo tiến trình của app; `Main` chỉ là giao diện gắn vào qua `core.ui` và có thể không tồn tại. `retire()` và `launch()` phải cùng khóa trên `Core` khi đụng tới `idle`.
 
 `marked`, `purify` và `lucide` trong `app/assets/ui/` là thư viện đóng gói sẵn, không sửa tay.
 
@@ -60,6 +67,17 @@ Các tệp Kotlin này là hàm mở rộng của `Main` (`fun Main.xxx`). Biế
 | SIGTERM rồi SIGKILL (0.8 gốc) | thoát | còn chạy |
 
 Chưa thử trên điện thoại. Việc mới phải chờ tiến trình cũ thoát (`awaitRetired`).
+
+Chờ tiến trình bằng `exits()`, đừng dùng `waitFor(timeout)`: bản của Android thăm dò mỗi 100 ms.
+
+## Gọi nhanh
+Widget và lối tắt chỉ mở `Quick`, Activity không exported. `Quick` giữ lệnh trong RAM rồi mở `Main` (`CHAT`, `FILES`) hoặc bảng nói `Talk` (`TALK`, `MIC`, `NEW`). Cả hai phải exported nên không bao giờ đọc lệnh từ intent. Đừng trỏ lối tắt thẳng vào Main: Android gắn `CLEAR_TASK` cho lối tắt tĩnh, Main sẽ bị hủy và tác vụ đang chạy dừng.
+
+`Talk` nhận `ACTION_ASSIST`, đủ để Android cho chọn làm trợ lý mặc định. Không dùng `VoiceInteractionService` vì hệ thống giữ nó chạy thường trực. Bảng chỉ tự nghe khi lệnh tới từ `Quick`. Phiên mới chỉ tạo lúc gửi, nên hủy giữa chừng không đổi phiên. Rời bảng là hủy.
+
+Lượt gửi từ bảng nói có `turn.quiet`: hủy Main không dừng lượt đó, xong thì báo bằng thông báo. `turn` giữ sự kiện của lượt đang chạy; Main mở giữa chừng đọc tệp phiên tới `turn.from` rồi phát lại phần này, nên không hiện hai lần. Câu chờ duyệt nằm ở `core.ask`, không thuộc màn hình nào; đóng Main không tính là trả lời.
+
+Màu widget trong `app/res/values*/colors.xml` chép từ `app.css`; đổi một nơi thì đổi nơi kia.
 
 ## Thông tin mạng
 `PocketNetwork.snapshot` đọc từ Android, không quét mạng. Mặc định chỉ hiện trong app. Khi được phép, app ghi `/tmp/pocket-network.json` trước mỗi lượt chat và báo cho Pi qua `NETWORK_BRIDGE=1`. Tắt quyền thì tệp bị xóa, nhưng thông tin đã gửi trong hội thoại cũ vẫn còn.
@@ -97,6 +115,21 @@ API key nằm trong SharedPreferences, mã hóa AES-GCM bằng khóa của Andro
 4. Server lạ thì hỏi vân tay **trước khi** gửi mật khẩu, ở mọi mức quyền. Khóa server đổi thì chặn.
 
 Mật khẩu và khóa mã hóa bằng Android Keystore như API key, không gửi về WebView và không vào Debian. `ssh.jar` do `scripts/setup-ssh.sh` tạo: JSch cộng phần Bouncy Castle nó dùng, đã bỏ `META-INF/versions` để test trên máy tính chạy đúng những lớp Android chạy.
+
+## Xem tệp
+`view` trả về đúng một loại: `text`, `image`, `pages`, `sheets`, `blocks`, `entries` hoặc `error`. Ảnh và trang PDF gửi dưới dạng `data:`, CSP của giao diện không cho ảnh từ mạng. PDF chỉ vẽ trang sắp cuộn tới. `Office.kt` đọc XML trong zip và giới hạn 80 MB mỗi mục để tránh bom nén.
+
+HTML mở bằng `Page`, Activity không exported với WebView riêng **không có** `Native`: gắn cầu nối vào đó là trang lạ ra lệnh được cho app. Nó tự trả lời mọi yêu cầu tải nên trang không tải được gì từ mạng, chỉ đưa ra tệp cùng thư mục; `connect-src 'none'` chặn `fetch` và WebSocket. Còn hở: CSP không chặn WebRTC, và script xem được ảnh cùng thư mục. Tệp HTML nằm ngay ở `/work` thì cùng thư mục là cả `/work`.
+
+## Kho ghi chú
+`/work/kho` khớp với nhánh chính của một repo riêng tư. App gọi API GitHub, Pi chỉ đọc ghi tệp; `start` nhận `NOTES=1` để biết có kho.
+
+- **Khi nào:** đầu lượt lấy bản mới trong lúc Pi khởi động, nhiều nhất mỗi giờ một lần và không giữ Pi quá 6 giây. Cuối lượt chỉ gọi mạng khi ghi chú có thay đổi. Lỗi thì lượt sau tự làm lại.
+- **So ba bản:** lần đồng bộ trước, trên máy, trên GitHub, bằng mã blob của git. Một bên đổi thì lấy bên đó. Cả hai đổi thì bản trên máy lưu thành `ten.phone-<giờ>.md`.
+- **Mốc** nằm ở `/root/.pocket-v2/kho.json`, trong Debian, để `.pp4` phục hồi nó cùng ghi chú. Đưa ra ngoài thì ghi chú cũ vừa phục hồi sẽ đè lên bản mới.
+- **Ghi** bằng `createCommitOnBranch` kèm `expectedHeadOid`: repo vừa có ai sửa thì GitHub từ chối, app lấy lại rồi thử thêm một lần.
+- **Xóa:** mất hơn 5 tệp cùng lúc hoặc mất cả kho thì lấy lại từ GitHub, không xóa trên đó.
+- **Không gửi:** liên kết, tệp trên 5 MB, tệp chứa API key, token, mật khẩu SSH đã lưu hoặc khóa riêng. App chạy ngoài PRoot nên đi theo liên kết là đọc được dữ liệu riêng của app.
 
 ## Ranh giới bảo mật
 PRoot **không phải sandbox**. Mọi lệnh Pi chạy có cùng quyền với app. Lớp bảo vệ chính là hộp xác nhận, và nó chỉ hỏi ở mức công cụ, không thấy từng thao tác bên trong script.

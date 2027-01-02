@@ -1,9 +1,20 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.pocketpi.lab" android:versionCode="9" android:versionName="0.9.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.pocketpi.lab" android:versionCode="22" android:versionName="0.11.8">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-feature android:name="android.hardware.microphone" android:required="false"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application android:label="PocketPi" android:icon="@drawable/icon" android:extractNativeLibs="true" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.WAKE_LOCK"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application android:name=".App" android:label="PocketPi" android:icon="@drawable/icon" android:extractNativeLibs="true" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <service android:name=".Runner" android:exported="false"/><activity android:launchMode="singleTop" android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+</activity>
+<activity android:name=".Quick" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay"/>
+<!-- ASSIST: Android mở bảng này khi anh chọn PocketPi làm trợ lý mặc định và giữ nút nguồn. -->
+<activity android:name=".Talk" android:exported="true" android:launchMode="singleTask" android:taskAffinity="" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+<intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+</activity>
+<activity android:name=".Page" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize"/>
+<receiver android:name=".Widget" android:exported="false">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
+</receiver></application></manifest>

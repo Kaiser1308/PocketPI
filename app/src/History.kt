@@ -4,23 +4,27 @@ import kotlin.concurrent.thread
 import org.json.*
 
 // Danh sách phiên và nội dung hội thoại đọc từ tệp JSONL của Pi.
-fun Main.recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
-fun Main.thinking(a:JSONArray)=buildString{
+fun Core.recordFile(id:String,at:Long)=File(filesDir,"run-$id-$at.json")
+fun Core.thinking(a:JSONArray)=buildString{
  for(i in 0 until a.length()){
   val c=a.optJSONObject(i)?:continue
   if(c.optString("type")=="thinking"&&!c.optBoolean("redacted"))append(c.optString("thinking","").take(12000))
  }
 }.take(12000)
-fun Main.history(){
+// Đang chạy một lượt thì tệp phiên chỉ đọc tới đầu lượt đó, phần sau lấy từ `turn`.
+// attach: Main vừa mở, giao diện chưa biết gì.
+fun Core.history(attach:Boolean=false){
  val current=sid
  val f=session
  val ticket=++seq
+ val now=turn
+ val end=now?.from?:f.length()
  emit("history",JSONArray())
  thread{
-  val items=java.util.ArrayDeque<JSONObject>()
+  val items=java.util.ArrayDeque<String>()
   var n=0
   runCatching{
-   if(f.isFile&&f.canonicalFile==f.absoluteFile)newestLines(f){line->
+   if(f.isFile&&f.canonicalFile==f.absoluteFile)newestLines(f,end){line->
     if(line.length<4000000&&line.contains("\"message\"")&&!line.contains("\"message\":{\"role\":\"system\"")){
      val m=runCatching{JSONObject(line).optJSONObject("message")}.getOrNull()
      if(m!=null&&m.optString("role") in listOf("user","assistant","toolResult")){
@@ -47,26 +51,33 @@ fun Main.history(){
        }
       }
       m.remove("response");m.remove("details")
-      val length=m.toString().length
-      if(length+n>700000)return@newestLines false
-      items.addFirst(m);n+=length
+      val row=m.toString()
+      if(row.length+n>700000)return@newestLines false
+      items.addFirst(row);n+=row.length
      }
     }
     ticket==seq&&items.size<160&&n<700000
    }
   }.onFailure{say("Không đọc được lịch sử")}
-  runOnUiThread{if(ticket==seq&&current==sid&&!busy)emit("history",JSONArray(items))}
+  val json=items.joinToString(",","{\"type\":\"history\",\"v\":[","]}")
+  runOnUiThread{when{
+   ticket!=seq||current!=sid->{}
+   now!==turn->history(attach)
+   now!=null->{show(json);emit("user",now.msg);emit("busy",true);now.rows.toList().forEach{(t,v)->push(t,v)}}
+   !busy->show(json)
+   attach->{show(json);emit("busy",true)}
+  }}
  }
 }
-fun Main.sessions(){
- val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.sortedByDescending{it.lastModified()}.map{it.nameWithoutExtension}
+fun Core.sessions(){
+ val ids=home.listFiles().orEmpty().filter{it.extension=="jsonl"&&good(it.nameWithoutExtension)}.map{it.nameWithoutExtension to it.lastModified()}.sortedByDescending{it.second}.map{it.first}
  emit("sessions",JSONArray((listOf(sid)+ids).distinct().map{obj("id" to it,"title" to prefs.getString(it,if(it=="pocket")"Hội thoại v0.1" else "Cuộc trò chuyện mới")!!)}))
 }
 
 // Read backwards by block, joining split UTF-8 lines before decoding.
-fun newestLines(f:File, accept:(String)->Boolean){
+fun newestLines(f:File, upTo:Long=f.length(), accept:(String)->Boolean){
  RandomAccessFile(f,"r").use{r->
-  var pos=r.length()
+  var pos=minOf(upTo,r.length())
   val buf=ByteArray(32768)
   val parts=java.util.ArrayDeque<ByteArray>()
   var size=0L

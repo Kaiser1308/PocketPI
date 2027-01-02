@@ -10,8 +10,17 @@ import org.json.*
 
 // Vòng đời tiến trình Pi: chuẩn bị, chạy một lượt, xác nhận, giữ lại, dừng.
 data class Warm(val p:Process,val w:BufferedWriter,val r:BufferedReader,val id:String)
-fun Main.partial()=!root.exists() && File(filesDir,"stage").isDirectory
-fun Main.install(){
+// Process.waitFor(timeout) của Android thăm dò mỗi 100 ms. Hàm này chờ đúng lúc tiến trình thoát.
+fun Process.exits(ms:Long):Boolean{
+ if(!isAlive)return true
+ val gone=java.util.concurrent.CountDownLatch(1)
+ val t=thread(isDaemon=true){try{waitFor();gone.countDown()}catch(_:InterruptedException){}}
+ try{return gone.await(ms,TimeUnit.MILLISECONDS)||!isAlive}finally{t.interrupt()}
+}
+// Sự kiện lớn mà app không dùng: khỏi phân tích JSON.
+private val unused=listOf("tool_execution_update","turn_end","agent_end").map{"{\"type\":\"$it\""}
+fun Core.partial()=!root.exists() && File(filesDir,"stage").isDirectory
+fun Core.install(){
  if(root.isDirectory)return
  try{
   Debian.install(root,{assets.open("base.gz",android.content.res.AssetManager.ACCESS_STREAMING)},{cancel},{state(it)})
@@ -25,80 +34,76 @@ fun Main.install(){
  }
  say("✓ Đã cài và kiểm tra Debian ARM64")
 }
-fun Main.inspectRuntime(){
+fun Core.inspectRuntime(){
  val bad=Debian.missing(root)
  check(bad.isEmpty()){"Thiếu hoặc không chạy được: "+bad.joinToString()+". Hãy xuất tệp quan trọng và khôi phục bản sao tốt. Không xóa dữ liệu ứng dụng."}
 }
-fun Main.job(chat:Boolean=false,fn:()->Unit){
+fun Core.job(chat:Boolean=false,fn:()->Unit){
  if(!chat)retire()
  busy=true;cancel=false;emit("busy",true)
  runCatching{startService(Intent(this,Runner::class.java))}.onFailure{emit("toast","Giữ app mở trong lúc chạy")}
  thread{
-  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
+  var bad=false
+  try{awaitRetired();check(!cancel);fn()}catch(e:Throwable){bad=true;if(!cancel)say("Lỗi · "+e.toString().let{if(key.isBlank())it else it.replace(key,"***")})}
   finally{
    runCatching{proc?.let{kill(it)}};proc=null
    closeLinks();if(chat)grants.clear()
-   runOnUiThread{stopService(Intent(this,Runner::class.java));busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");emit("busy",false);config()}
+   runOnUiThread{busy=false;if(cancel)say(if(partial())"Đã tạm dừng. Mở Cài đặt → Tiếp tục cài Debian." else "Đã dừng");val t=turn;if(chat)turn=null;emit("busy",false);config()
+    if(t!=null&&t.quiet&&!cancel&&!front){cue(if(bad)Cue.FAILED else Cue.DONE);tell(DONE,if(bad)"Pi chưa làm xong" else "Pi làm xong",(if(bad)t.notices().replace(Regex("Lỗi · [A-Za-z.]+: "),"Lỗi · ") else t.answer().replace(Regex("[*`#]+"),"")).ifBlank{t.msg}.take(1500))}
+    rest()}
   }
  }
 }
-fun Main.stopRun(){cancel=true;grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
+fun Core.stopRun(){cancel=true;stopNotes();grants.clear();state("Đang dừng…");retire();proc?.let{thread{kill(it)}}}
 // Phải dùng SIGABRT (6) để PRoot dọn hết tiến trình con. PRoot bỏ qua SIGTERM, SIGQUIT bị máy ảo Java chặn
 // và tiến trình con thừa hưởng, còn SIGKILL thì bỏ lại Node chạy ngầm.
-fun Main.kill(p:Process){
+fun Core.kill(p:Process){
  if(!p.isAlive)return
  try{val pid=Regex("pid=(\\d+)").find(p.toString())?.groupValues?.get(1)?.toInt();if(pid!=null&&p.isAlive)Os.kill(pid,6)}catch(_:Exception){}
- if(!p.waitFor(1500,java.util.concurrent.TimeUnit.MILLISECONDS)){
-  p.destroyForcibly();p.waitFor(1500,TimeUnit.MILLISECONDS)
+ if(!p.exits(1500)){
+  p.destroyForcibly();p.exits(1500)
  }
 }
-// Khóa trên Main, cùng khóa với launch().
-fun Main.retire(){synchronized(this){
+// Khóa trên Core, cùng khóa với launch().
+fun Core.retire(){synchronized(this){
  val old=idle?:return;idle=null;idleTimer.removeCallbacksAndMessages(null)
  retiring=old.p
  thread{
-  try{runCatching{old.w.close()};if(!old.p.waitFor(3,TimeUnit.SECONDS))kill(old.p)}
+  try{runCatching{old.w.close()};if(!old.p.exits(3000))kill(old.p)}
   finally{if(!old.p.isAlive)synchronized(this){if(retiring===old.p)retiring=null}}
  }
 }}
 // Tiến trình cũ phải thoát hẳn rồi mới chạy việc mới, tránh hai Pi cùng ghi một phiên.
-fun Main.awaitRetired(){
+fun Core.awaitRetired(){
  val old=retiring?:return
- if(!old.waitFor(6,TimeUnit.SECONDS))kill(old)
+ if(!old.exits(6000))kill(old)
  check(!old.isAlive){"Tiến trình trước chưa dừng; thử lại sau."}
  synchronized(this){if(retiring===old)retiring=null}
 }
 // scope: "local" cho lệnh trên điện thoại, "ssh<số>" cho từng server.
-fun Main.approve(title:String,text:String,scope:String):Boolean{
+fun Core.approve(title:String,text:String,scope:String):Boolean{
  if(full||"all" in grants||scope in grants)return !cancel
  val r=question(title,text,true)
  if(r==2)grants.add(scope)
  return r!=0
 }
-// 0: từ chối, 1: đồng ý một lần, 2: đồng ý hết lượt.
-fun Main.question(title:String,text:String,turn:Boolean):Int{
- val result=java.util.concurrent.ArrayBlockingQueue<Int>(1)
- var dialog:AlertDialog?=null
+// Trả về như Ask. App không ở trước mặt thì gọi anh bằng thông báo và chờ lâu hơn.
+fun Core.question(title:String,text:String,turn:Boolean):Int{
+ val a=Ask(title,text,turn)
  val owner=proc
- runOnUiThread{
-  if(!isDestroyed&&!isFinishing&&!cancel){
-   val b=AlertDialog.Builder(this).setTitle(title).setMessage(text.take(12000)+if(text.length>12000)"\n… Đã rút gọn" else "")
-     .setNegativeButton("Từ chối"){_,_->result.offer(0)}.setPositiveButton(if(turn)"Một lần" else "Đồng ý"){_,_->result.offer(1)}.setOnCancelListener{result.offer(0)}
-   if(turn)b.setNeutralButton("Hết lượt này"){_,_->result.offer(2)}
-   dialog=b.show()
-  }
- }
+ val seen=front
+ runOnUiThread{if(!cancel){ask=a;ui?.showAsk();if(!front){if(this.turn?.quiet==true)cue(Cue.ASK);tell(ASK,"Pi cần anh duyệt",title+"\n"+text.take(300))}}}
  state("Chờ anh xác nhận…")
  try{
-  val until=android.os.SystemClock.elapsedRealtime()+120000
+  val until=android.os.SystemClock.elapsedRealtime()+if(seen)120000 else 300000
   while(!cancel&&(owner==null||owner.isAlive)&&android.os.SystemClock.elapsedRealtime()<until){
-   val r=result.poll(300,TimeUnit.MILLISECONDS);if(r!=null)return r
+   val r=a.answer.poll(300,TimeUnit.MILLISECONDS);if(r!=null)return r
   }
   return 0
- }finally{runOnUiThread{dialog?.dismiss()};state("Pi đang làm việc…")}
+ }finally{runOnUiThread{if(ask===a)ask=null;ui?.closeAsk();untell(ASK)};state("Pi đang làm việc…")}
 }
 // Chép script khởi động từ APK vào Debian nếu khác bản đang có.
-fun Main.copyBootFiles(){
+fun Core.copyBootFiles(){
  for(name in listOf("start","guard2.cjs","approve.mjs","ssh.mjs","pocket-install")){
   val f=File(root,"opt/pocket/"+if(name=="start")"start2" else name)
   require(f.canonicalFile==f.absoluteFile)
@@ -108,7 +113,7 @@ fun Main.copyBootFiles(){
   }
  }
 }
-fun Main.writeModels(provider:String,selected:String){
+fun Core.writeModels(provider:String,selected:String){
  val agent=File(home,".pocket-v2");agent.mkdirs()
  val settings=File(agent,"models.json")
  require(settings.canonicalFile==settings.absoluteFile)
@@ -119,7 +124,7 @@ fun Main.writeModels(provider:String,selected:String){
  }else if(settings.exists())settings.delete()
 }
 // PRoot không thấy DNS của Android nên phải ghi lại trước mỗi lần chạy.
-fun Main.writeDns(network:JSONObject){
+fun Core.writeDns(network:JSONObject){
  val rows=network.optJSONArray("dns")?:JSONArray()
  val dns=(0 until minOf(rows.length(),3)).map{rows.getString(it).substringBefore('%')}.filter{it.isNotBlank()}
  if(dns.isNotEmpty()){
@@ -129,17 +134,19 @@ fun Main.writeDns(network:JSONObject){
  }
 }
 // action: chat, test hoặc update.
-fun Main.prootCommand(action:String,provider:String,selected:String):ProcessBuilder{
+fun Core.prootCommand(action:String,provider:String,selected:String):ProcessBuilder{
  val lib=applicationInfo.nativeLibraryDir
  val tmp=File(cacheDir,"proot");tmp.mkdirs()
  val args=mutableListOf("$lib/libproot.so","--kill-on-exit","--link2symlink","--sysvipc","-L","-0","--rootfs=$root","--cwd=/work")
  for(v in listOf("/dev","/proc","/sys","/dev/urandom:/dev/random","/proc/self/fd:/dev/fd","$root/var/lib/pocket/shm:/dev/shm","$root/var/lib/pocket/empty:/sys/fs/selinux","/system","/apex")){args.add("-b");args.add(v)}
- args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","SERVERS="+(if(action=="chat")serversForPi().let{if(it.length()==0)"" else it.toString()} else ""),"PROVIDER=$provider","MODEL=$selected","/bin/bash","/opt/pocket/start2",action,sid))
+ args.addAll(listOf("/usr/bin/env","-i","HOME=/root","SHELL=/bin/bash","UV_USE_IO_URING=0","USER=root","LANG=C.UTF-8","TERM=dumb","TMPDIR=/tmp","PI_SKIP_VERSION_CHECK=1","PI_CODING_AGENT_DIR=/root/.pocket-v2","PATH=/opt/node/bin:/opt/python/bin:/usr/local/bin:/usr/bin:/bin","NODE_OPTIONS=--dns-result-order=ipv4first","SMALL="+if(prefs.getBoolean("small",false))"1" else "0","ECONOMY="+if(prefs.getBoolean("eco",true))"1" else "0","REPLY="+(if(reply=="mic")speech else reply),"PROFILE=$profile","UPDATED="+if(engine.isNotEmpty())"1" else "0","SKILLS="+if(prefs.getBoolean("skills",false))"1" else "0","USEGUIDE="+if(prefs.getBoolean("guide",false))"1" else "0","NETWORK_BRIDGE="+if(shareNetwork&&action=="chat")"1" else "0","SERVERS="+(if(action=="chat")serversForPi().let{if(it.length()==0)"" else it.toString()} else ""),"PROVIDER=$provider","MODEL=$selected"))
+ if(notesOn&&action=="chat")args.add("NOTES=1")
+ args.addAll(listOf("/bin/bash","/opt/pocket/start2",action,sid))
  val pb=ProcessBuilder(args).directory(filesDir)
- pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
+ pb.environment().apply{clear();put("LD_LIBRARY_PATH",lib);put("PROOT_LOADER","$lib/libproot-loader.so");put("PROOT_TMP_DIR",tmp.path);put("PROOT_L2S_DIR","$root/root/.l2s");if(!fast)put("PROOT_NO_SECCOMP","1");put("PATH","/system/bin")}
  return pb
 }
-fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
+fun Core.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  install();check(!cancel)
  inspectRuntime()
  val test=msg==null
@@ -148,11 +155,17 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  var changed=false
  var startup=0L
  fun snapshot(){if(before==null)before=runCatching{scan()}.getOrDefault(emptyMap())}
+ val files by lazy{JSONArray().also{list->
+  if(changed&&before!=null)runCatching{val prior=before!!;scan().filter{prior[it.key]!=it.value}.entries.sortedByDescending{it.value.second}.take(12).forEach{
+   list.put(obj("path" to it.key,"size" to it.value.first,"updated" to prior.containsKey(it.key)))
+  }}
+ }}
  var lastAt=0L
  var context:JSONObject?=null
  if(test&&!update)say("Kiểm tra offline · Debian ARM64")
  val selected=if(test)"deepseek-flash" else model
  val provider=if(test||url==endpoint&&selected in listOf("deepseek-flash","deepseek-v4-pro"))"deepseek" else "pocketcustom"
+ val notes=if(test)null else pullNotes()
  copyBootFiles()
  writeModels(provider,selected)
  state(if(update)"Chuẩn bị cập nhật…" else "Đang khởi động Pi…")
@@ -173,7 +186,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
  val err=StringBuffer()
  val gate=java.util.concurrent.CountDownLatch(if(warm==null&&!update)1 else 0)
  if(warm==null)thread{try{p.errorStream.bufferedReader().forEachLine{if(it=="POCKET_GATE_READY")gate.countDown() else if(err.length<3000)err.append(it+"\n")}}catch(_:IOException){}}
- val deadline=thread(isDaemon=true){try{if(!p.waitFor(if(test&&!update)120L else 600L,TimeUnit.SECONDS)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
+ val deadline=thread(isDaemon=true){try{if(!p.exits(if(test&&!update)120000L else 600000L)&&p===proc){say("Hết thời gian chờ.");kill(p)}}catch(_:InterruptedException){}}
  if(update){
   state("Đang tải và kiểm tra Pi…")
   var ver=""
@@ -197,6 +210,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
   while(!cancel){
    val s=reader.readLine()?:break
    if(!s.startsWith("{")){if(test)say(s+"\n");continue}
+   if(unused.any{s.startsWith(it)}){flushText();continue}
    val o=JSONObject(s)
    if(o.optString("type")!="message_update")flushText()
    when(o.optString("type")){
@@ -220,6 +234,7 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
      if(o.optString("id")=="check"){
       require(o.optJSONObject("data")?.optJSONObject("model")?.optString("id")==selected){"Pi chưa nhận đúng model"};if(test){done=true;break}
       check(gate.await(3,TimeUnit.SECONDS)){"Không tải được bước xác nhận. Hãy quay về Pi gốc."}
+      awaitNotes(notes);if(cancel)break
       startup=android.os.SystemClock.elapsedRealtime()-started
       state("Pi đang làm việc…")
       command(JSONObject().put("id","run").put("type","prompt").put("message",msg))
@@ -234,37 +249,37 @@ fun Main.launch(msg:String?,update:Boolean=false)=job(msg!=null){
       val text=buildString{for(i in 0 until a.length())a.optJSONObject(i)?.let{if(it.optString("type")=="text")append(it.optString("text"))}}
       lastAt=m.optLong("timestamp")
       emit("answer",obj("text" to text,"thought" to thinking(a),"usage" to m.optJSONObject("usage")))
-      if(m.optString("stopReason")=="error"){failed=true;say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
+      // Pi tự thử lại khi mạng chập chờn, nên chỉ câu trả lời cuối mới quyết định lượt này hỏng hay không.
+      failed=m.optString("stopReason")=="error"
+      if(failed){say(m.optString("errorMessage","Lỗi model").replace(key,"***"))}
      }
     }
     "agent_settled"->command(obj("type" to "get_session_stats","id" to "final-stats"))
    }
   }
   deadline.interrupt()
-  if(done&&!cancel&&!failed&&keep&&!test&&p.isAlive&&ready&&appInFront&&!isFinishing&&!isDestroyed){
+  if(done&&!cancel&&!failed&&keep&&!test&&p.isAlive&&front){
    val cache=Warm(p,w,reader,sid)
    synchronized(this){
-    if(appInFront&&ready&&!cancel){
+    if(front&&!cancel){
      idle=cache;proc=null
      idleTimer.postDelayed({synchronized(this){if(idle===cache)retire()}},60000L)
     }
    }
-   if(proc===p){w.close();p.waitFor(3,TimeUnit.SECONDS)}
+   if(proc===p){w.close();p.exits(3000)}
   }else{
    w.close()
-   if(!p.waitFor(5,TimeUnit.SECONDS))kill(p)
+   if(done&&!test&&!cancel)files // quét trong lúc chờ Pi thoát
+   if(!p.exits(5000))kill(p)
   }
   check(done){"Pi đã thoát trước khi hoàn tất"}
   if(!test&&!cancel){
-   val files=JSONArray()
-   if(changed&&before!=null)runCatching{val prior=before!!;scan().filter{prior[it.key]!=it.value}.entries.sortedByDescending{it.value.second}.take(12).forEach{
-    files.put(obj("path" to it.key,"size" to it.value.first,"updated" to prior.containsKey(it.key)))
-   }}
    val run=obj("startup" to startup,"warm" to (warm!=null),"files" to files,"ms" to (android.os.SystemClock.elapsedRealtime()-started),"ctx" to context,"custom" to (provider=="pocketcustom"))
    if(lastAt>0)runCatching{recordFile(sid,lastAt).writeText(run.toString())}
    emit("run",run)
+   if(!failed)pushNotes()
   }
   check(!failed){"Kiểm tra mạng, key và hạn mức API"}
   if(test){check(File(work,"PocketPi-demo.xlsx").length()>0);say("✓ Pi RPC · DeepSeek Flash\n✓ Excel sẵn sàng. Mở /work để tải xuống.\n")}
- }finally{deadline.interrupt();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
+ }finally{deadline.interrupt();if(notes?.isAlive==true)stopNotes();if(!done&&!cancel&&err.isNotEmpty())say("\n"+(if(key.isBlank())err.toString() else err.toString().replace(key,"***")))}
 }

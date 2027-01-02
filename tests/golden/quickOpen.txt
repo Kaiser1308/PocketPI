@@ -1,0 +1,29 @@
+>> ready {}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":false,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"ask"}}
+{"type":"history","v":[]}
+{"type":"history","v":[]}
+>> perm {"mode":"turn"}
+{"type":"config","v":{"speech":"vi","reply":"vi","url":"https:\/\/api.deepseek.com","model":"deepseek-flash","has":true,"saved":false,"sid":"pocket","installed":true,"partial":false,"perm":"turn"}}
+TAP FILES
+{"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP FILES
+{"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP FILES
+{"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP FILES
+{"type":"quick","v":"files"}
+TAP CHAT
+{"type":"quick","v":"chat"}
+TAP CHAT
+{"type":"quick","v":"settings"}
+— đang nghe
+TAP CHAT
+{"type":"toast","v":"Mic đang dùng, anh dừng mic trước"}
+— bàn phím
+>> keyboard {}

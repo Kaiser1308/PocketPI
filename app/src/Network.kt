@@ -56,20 +56,20 @@ object PocketNetwork {
     }
 }
 
-val Main.shareNetwork get()=prefs.getBoolean("shareNetwork",false)
-fun Main.snapshotFile()=File(root,"tmp/pocket-network.json")
-fun Main.clearNetworkSnapshot(){
+val Core.shareNetwork get()=prefs.getBoolean("shareNetwork",false)
+fun Core.snapshotFile()=File(root,"tmp/pocket-network.json")
+fun Core.clearNetworkSnapshot(){
  val f=snapshotFile()
  if(f.parentFile!!.canonicalFile==f.parentFile!!.absoluteFile)
   Files.deleteIfExists(f.toPath())
 }
-fun Main.writeNetworkSnapshot(data:JSONObject){
+fun Core.writeNetworkSnapshot(data:JSONObject){
  val f=snapshotFile();require(f.parentFile!!.canonicalFile==f.parentFile!!.absoluteFile)
  val t=File.createTempFile("net-",".json",f.parentFile)
  try{t.writeText(data.toString());check(t.renameTo(f))}finally{t.delete()}
 }
-fun Main.showNetwork()=emit("network",PocketNetwork.snapshot(this).put("shareNetwork",shareNetwork))
-fun Main.networkAccess(enable:Boolean){
+fun Core.showNetwork()=emit("network",PocketNetwork.snapshot(this).put("shareNetwork",shareNetwork))
+fun Core.networkAccess(enable:Boolean){
  val apply={
   retire()
   if(!enable)clearNetworkSnapshot()

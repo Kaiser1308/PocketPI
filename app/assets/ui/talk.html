@@ -1,0 +1,18 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline' file:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Nói với Pi</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="talk.css"></head>
+<body>
+<button id="away" aria-label="Đóng bảng nói"></button>
+<section id="card" hidden>
+<p id="text"></p>
+<p id="line" role="status"></p>
+<button id="google" hidden>Dùng bộ nghe Google<small>Nghe tiếng Việt chuẩn hơn. Âm thanh sẽ gửi tới Google.</small></button>
+<div id="pad">
+<canvas id="wireCanvas" aria-hidden="true"></canvas>
+<svg id="wires" aria-hidden="true"><path id="wire-keep"/><path id="wire-new"/></svg>
+<button id="keep" class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 8-7.500 8 8 0 0 1 0 16H4.500l1.600-2.800A7.500 7.500 0 0 1 4 12z"/></svg><span>Nói tiếp</span></button>
+<button id="new" class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Việc mới</span></button>
+<button id="orb"><canvas></canvas><svg id="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="57"/><circle class="arc" cx="60" cy="60" r="57" pathLength="1"/></svg><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+<button id="undo" class="side" hidden>Hủy</button><button id="again" class="side" hidden>Nói lại</button>
+</div>
+<button id="app" hidden>Mở PocketPi</button>
+</section>
+<script src="asr.js"></script><script src="orb.js"></script><script src="talk.js"></script></body></html>
