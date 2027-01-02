@@ -2,6 +2,9 @@
 
 Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/README-0.7.md).
 
+## 0.11.5 (bản thử)
+- Câu xác nhận tiếng Anh đọc bằng giọng Anh-Anh, máy không có thì dùng giọng Mỹ.
+
 ## 0.11.4 (bản thử)
 - Câu xác nhận tiếng Anh gọi anh là "sir".
 

@@ -40,7 +40,9 @@ private class Utter(private val core:Core,private val cue:Cue,private val englis
  private fun start(){
   if(closed)return
   // Máy chưa có giọng tiếng Việt thì nói câu tiếng Anh; không có cả hai thì im.
-  val en=listOf(english,!english).firstOrNull{engine.setLanguage(if(it)Locale.US else Locale("vi","VN"))>=TextToSpeech.LANG_AVAILABLE}?:return close()
+  // Tiếng Anh ưu tiên giọng Anh-Anh, thiếu thì giọng Mỹ.
+  fun has(l:Locale)=engine.setLanguage(l)>=TextToSpeech.LANG_AVAILABLE
+  val en=listOf(english,!english).firstOrNull{if(it)has(Locale.UK)||has(Locale.US) else has(Locale("vi","VN"))}?:return close()
   engine.setAudioAttributes(style)
   engine.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
    override fun onStart(id:String?){}
