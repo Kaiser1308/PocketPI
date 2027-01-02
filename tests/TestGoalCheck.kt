@@ -30,7 +30,7 @@ private fun evidence(p:Proof,run:String="r1",stale:Boolean=false)=Evidence(p.cri
 private fun no(why:String,f:()->Unit){val e=runCatching(f).exceptionOrNull();check(e is IllegalArgumentException||e is IllegalStateException){"Phải từ chối: $why, nhưng $e"}}
 private fun n(s:String)=Expect.Fixed(s.toBigDecimal())
 
-fun main(){try{all();println("PASS chấm tiêu chí")}finally{dir.deleteRecursively()}}
+fun main(){try{all();review();println("PASS chấm tiêu chí")}finally{dir.deleteRecursively()}}
 private fun all(){
  put("mau.csv","Ngày,Số tiền\n1/10,70\n2/11,50\n")
  val pinned=Expect.Source("/work/mau.csv","Số tiền",judge.pin("/work/mau.csv"))
@@ -137,7 +137,7 @@ private fun all(){
 
  // Trạng thái bên ngoài: app tự đọc, đúng lượt, đúng thời điểm
  val robot=Check.Observed("robot","moving")
- fun see(runs:Int,vararg x:Reading,past:List<Evidence> =emptyList(),k:List<Check> =listOf(robot))=judge.judge(goal,"r$runs",(1..runs).map{attempt(it)},past,Plan(goal.spec,mapOf("c1" to k)),x.toList()).findings[0]
+ fun see(runs:Int,vararg x:Reading,past:List<Evidence> =emptyList(),k:List<Check> =listOf(robot))=judge.judge(goal,"r$runs",(1..runs).map{attempt(it)},past,Plan(goal.spec,mapOf("c1" to k)),Watch(T0+runs*1000+50,x.toList())).findings[0]
  fun reading(run:Int,v:String="moving",byApp:Boolean=true,source:String="robot",at:Long=T0+run*1000+100)=Reading(source,"r$run",at,v,byApp)
  val seen=see(1,reading(1));check(seen.verdict==Verdict.PASS&&seen.judge==Judge.CHECK&&seen.output=="quan sát: robot"&&"r1" in seen.fingerprint!!&&"${T0+1100}" in seen.fingerprint!!){"$seen"}
  check(see(1,reading(1,"stopped")).let{it.verdict==Verdict.FAIL&&"stopped" !in "$it"}){"Giá trị đọc được không được ghi lại"}
@@ -156,4 +156,84 @@ private fun all(){
  // Tệp đổi sau khi chấm, trước khi ghi
  put("bc.xlsx",report(70,50,120));val before=full();check(judge.verify(before)==before);put("bc.xlsx",report(70,50,999));val after=judge.verify(before);check(before.done&&!after.done&&after.findings.take(2).all{it.verdict==Verdict.UNKNOWN})
  val held=run(look,past=listOf(yes));put("bc.xlsx","x");check(judge.verify(held).proofs.any{it.criterion=="c1"&&it.verdict==Verdict.UNKNOWN})
+}
+
+// Các lỗi từ review GM-03. Chạy hết rồi mới báo, để thấy đủ từng lỗi.
+private fun review(){
+ val bad=mutableListOf<String>()
+ fun case(name:String,f:()->Unit){
+  var e:Throwable?=null;val t=Thread{e=runCatching(f).exceptionOrNull()}.apply{isDaemon=true;start()};t.join(15000)
+  if(t.isAlive)bad.add("$name: treo") else e?.let{bad.add("$name: ${it.message}")}
+ }
+ val head=listOf("Kỳ","Số tiền")
+ fun sum(want:String,vararg r:Pair<String?,Number>):Finding{put("r.xlsx",xlsx(listOf(head)+r.map{listOf(it.first,it.second)}));return one(Check.Total("r.xlsx","Số tiền",n(want)))}
+ fun be(v:Verdict,f:Finding){check(f.verdict==v){"cần $v, nhận ${f.verdict}: ${f.note}"}}
+ for(l in listOf("TC","Cả năm",null,"Tổng/Total"))case("1 nhãn $l"){be(Verdict.UNKNOWN,sum("120","10" to 35,"11" to 25,l to 60));be(Verdict.UNKNOWN,sum("120","10" to 70,"11" to 50,l to 120))}
+ case("1 xuống dòng trong nhãn"){be(Verdict.PASS,sum("120","10" to 70,"11" to 50,"Tổng\ncộng" to 120));be(Verdict.FAIL,sum("120","10" to 35,"11" to 25,"Tổng\ncộng" to 60))}
+ case("1 tổng phụ"){be(Verdict.UNKNOWN,sum("120","T1" to 20,"T2" to 10,"Q1" to 30,"T4" to 20,"T5" to 10,"Q2" to 30));be(Verdict.UNKNOWN,sum("170","T1" to 70,"T2" to 50,"Q1" to 120,"T4" to 30,"T5" to 20,"Q2" to 50,"TC" to 170))}
+ case("1 tổng ở trên"){be(Verdict.UNKNOWN,sum("120","TC" to 60,"10" to 35,"11" to 25));be(Verdict.UNKNOWN,sum("120","Q1" to 30,"T1" to 20,"T2" to 10,"Q2" to 30,"T4" to 20,"T5" to 10))}
+ case("1 chỉ một dòng chi tiết"){be(Verdict.UNKNOWN,sum("120","10" to 60,"TC" to 60))}
+ // Không có dấu hiệu đó thì vẫn kết luận được
+ case("1 vẫn đạt và trượt"){be(Verdict.PASS,sum("20","1" to 5,"2" to 5,"3" to 5,"4" to 5));be(Verdict.PASS,sum("130","1" to 70,"2" to 0,"3" to 60));be(Verdict.FAIL,sum("120","1" to 40,"2" to 35,"3" to 25))}
+
+ val open=Check.Opens("v.md");val look=Check.Look(listOf("v.md"))
+ case("2 chê rồi quay lại bản cũ"){
+  put("v.md","bản 1");val no=evidence(one(open).answer(false,"Sai ý"))
+  put("v.md","");val r2=evidence(run(open,2,listOf(no)).proofs.first{it.criterion=="c1"},"r2")
+  put("v.md","bản 1");val r3=run(open,3,listOf(no,r2));be(Verdict.FAIL,r3.findings[0]);check(r3.findings[0].judge==Judge.USER&&r3.proofs.any{it.criterion=="c1"&&it.verdict==Verdict.FAIL}){"Lời chê phải thành bản ghi cuối"}
+  put("v.md","bản 3");be(Verdict.PASS,run(open,3,listOf(no,r2)).findings[0])
+ }
+ val robot=Check.Observed("m","ok")
+ fun see(at:Long,past:List<Evidence> =emptyList(),k:Check=robot,stopped:Long=T0+1050)=judge.judge(goal,"r1",listOf(attempt(1)),past,Plan(goal.spec,mapOf("c1" to listOf(k))),Watch(stopped,listOf(Reading("m","r1",at,"ok",true)))).findings[0]
+ case("2 chê quan sát rồi đọc lại"){
+  val no=evidence(see(T0+1100).answer(false));be(Verdict.FAIL,see(T0+1100,listOf(no)));val again=see(T0+1200,listOf(no));be(Verdict.UNKNOWN,again)
+  be(Verdict.PASS,see(T0+1200,listOf(no,evidence(again.answer(true)))))
+ }
+ case("3 bấm nhầm Chưa đạt"){
+  put("v.md","bản 1");for(k in listOf(open,look)){val no=evidence(one(k).answer(false));val yes=evidence(run(k,past=listOf(no)).findings[0].answer(true));be(Verdict.PASS,run(k,past=listOf(no,yes)).findings[0])}
+  put("v.md","");val f=one(open);val both=run(open,past=listOf(evidence(f.answer(false)))).findings[0];no("lật thứ app thấy sai"){both.answer(true)}
+ }
+ val ns="xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
+ fun book(vararg p:Triple<String,String,List<List<Any?>>>)=zip("xl/workbook.xml" to "<workbook $ns><sheets>"+p.withIndex().joinToString(""){(i,x)->"<sheet name=\"${x.first}\" state=\"${x.second}\" r:id=\"r$i\"/>"}+"</sheets></workbook>","xl/_rels/workbook.xml.rels" to "<R>"+p.indices.joinToString(""){"<Relationship Id=\"r$it\" Target=\"worksheets/s$it.xml\"/>"}+"</R>",*p.mapIndexed{i,x->"xl/worksheets/s$i.xml" to sheet(x.third)}.toTypedArray())
+ case("4 trang ẩn"){
+  val right=listOf(head,listOf("10",120));val t=Check.Total("h.xlsx","Số tiền",n("120"))
+  for(s in listOf("hidden","veryHidden")){put("h.xlsx",book(Triple("Báo cáo","visible",listOf(listOf("Kỳ","Số tiền (VND)"),listOf("10",999))),Triple("Nháp",s,right)));be(Verdict.UNKNOWN,one(t))}
+  one(t.copy(sheet="Nháp")).let{be(Verdict.PASS,it);check("trang: Nháp" in it.output){it.output}}
+  put("h.xlsx",book(Triple("Báo cáo","visible",listOf(head,listOf("10",999))),Triple("Nháp","hidden",right)));be(Verdict.FAIL,one(t))
+  put("h.xlsx",book(Triple("Trống","visible",emptyList()),Triple("Nháp","hidden",right)));be(Verdict.UNKNOWN,one(Check.Opens("h.xlsx")))
+ }
+ case("5 CSV thừa ô"){
+  fun t(s:String,want:String){put("c.csv",s);be(Verdict.UNKNOWN,one(Check.Total("c.csv","Số tiền",n(want))))}
+  t("Tháng,Số tiền\n10,70,9\n11,50,9\n","120");t("Tháng,Số tiền\n10,70\n11,50\nTổng,120,5\n","120.5");t("Tháng,Số tiền,Ghi chú\n10,70,9,\n11,50,9,\n","120")
+  put("c.csv","Tháng,Số tiền\n10,\"70,9\"\n11,\"49,1\"\n");be(Verdict.PASS,one(Check.Total("c.csv","Số tiền",n("120"))))
+ }
+ // Mỗi tệp này chỉ vài KB. Hạn 15 giây của case là chỗ bắt lỗi.
+ case("6 nhiều trang trỏ một phần"){put("d.xlsx",zip("xl/workbook.xml" to "<workbook $ns><sheets>"+(1..200).joinToString(""){"<sheet name=\"a$it\" r:id=\"r1\"/>"}+"</sheets></workbook>","xl/_rels/workbook.xml.rels" to "<R><Relationship Id=\"r1\" Target=\"worksheets/s.xml\"/></R>","xl/worksheets/s.xml" to "<w>"+"<a/>".repeat(1_000_000)+"</w>"));be(Verdict.UNKNOWN,one(Check.Opens("d.xlsx")))}
+ case("6 chuỗi dài dùng chung"){put("d.xlsx",zip("xl/workbook.xml" to "<workbook $ns><sheets><sheet name=\"a\" r:id=\"r1\"/></sheets></workbook>","xl/_rels/workbook.xml.rels" to "<R><Relationship Id=\"r1\" Target=\"worksheets/s.xml\"/></R>","xl/worksheets/s.xml" to "<w>"+"<row><c t=\"s\"><v>0</v></c></row>".repeat(20_000)+"</w>","xl/sharedStrings.xml" to "<sst><si><t>"+"ổ".repeat(300_000)+"</t></si></sst>"));be(Verdict.UNKNOWN,one(Check.Total("d.xlsx","Số tiền",n("1"))))}
+ case("6 quá hạn giờ"){put("v.md","x");one(Check.Opens("v.md"),c=GoalCheck(work,time=0)).let{be(Verdict.UNKNOWN,it);check("quá lâu" in it.note)}}
+ case("7 đọc trước khi Pi dừng"){
+  for(at in listOf(T0+1000,T0+1300,T0+1400))see(at,stopped=T0+1400).let{be(Verdict.UNKNOWN,it);check("trước khi Pi dừng" in it.note)}
+  be(Verdict.PASS,see(T0+1401,stopped=T0+1400));no("dừng trước khi bắt đầu"){see(T0+1100,stopped=T0+900)}
+ }
+ case("8 xác nhận A dùng cho B"){
+  fun ask(s:String,v:String,past:List<Evidence> =emptyList())=run(Check.Observed(s,v),past=past).findings[0]
+  val a=evidence(ask("A","active").answer(true));be(Verdict.PASS,ask("A","active",listOf(a)));be(Verdict.UNKNOWN,ask("B","active",listOf(a)));be(Verdict.UNKNOWN,ask("A","inactive",listOf(a)))
+ }
+ fun deck(slide:String?)=zip("ppt/presentation.xml" to "<p $ns><sldIdLst><sldId id=\"256\" r:id=\"r1\"/></sldIdLst></p>","ppt/_rels/presentation.xml.rels" to "<R><Relationship Id=\"r1\" Target=\"slides/slide1.xml\"/></R>",*listOfNotNull(slide?.let{"ppt/slides/slide1.xml" to it}).toTypedArray())
+ case("9 pptx"){put("t.pptx",deck(null));be(Verdict.FAIL,one(Check.Opens("t.pptx")));put("t.pptx",deck("<s><t>Chào</t></s>"));be(Verdict.PASS,one(Check.Opens("t.pptx")));put("t.pptx",deck("<s><t/></s>"));be(Verdict.UNKNOWN,one(Check.Opens("t.pptx")))}
+ case("9 docx"){put("s.docx",zip("word/document.xml" to "<d><p><instrText>PAGE</instrText><delText>x</delText></p></d>"));be(Verdict.UNKNOWN,one(Check.Opens("s.docx")))}
+ case("10 tệp đặt mật khẩu"){
+  val b=byteArrayOf(0xD0.toByte(),0xCF.toByte(),0x11,0xE0.toByte(),0xA1.toByte(),0xB1.toByte(),0x1A,0xE1.toByte())+ByteArray(2000)
+  for(x in listOf("m.docx","m.xlsx","m.pptx")){put(x,b);be(Verdict.UNKNOWN,one(Check.Opens(x)));val q=one(Check.Look(listOf(x)));be(Verdict.UNKNOWN,q);be(Verdict.PASS,run(Check.Look(listOf(x)),past=listOf(evidence(q.answer(true)))).findings[0])}
+ }
+ // Một luồng đổi qua đổi lại giữa tệp thường và FIFO. Gặp đúng khe thì bản cũ treo mãi.
+ case("12 thành FIFO sau khi xem"){
+  val f=File(work,"doi.md").toPath();val a=File(work,"doi.a").toPath();val p=File(work,"doi.p").toPath();put("doi.a","x");check(ProcessBuilder("mkfifo",p.toString()).start().waitFor()==0);Files.createLink(f,a)
+  var go=true;val tmp=File(work,"doi.t").toPath()
+  val t=Thread{while(go)for(s in listOf(p,a)){Files.deleteIfExists(tmp);Files.createLink(tmp,s);Files.move(tmp,f,java.nio.file.StandardCopyOption.REPLACE_EXISTING,java.nio.file.StandardCopyOption.ATOMIC_MOVE)}}.apply{isDaemon=true;start()}
+  val quick=GoalCheck(work,time=200);val end=System.nanoTime()+8_000_000_000;var hit=0
+  while(System.nanoTime()<end&&hit<1)if("quá lâu" in one(Check.Opens("doi.md"),c=quick).note)hit++
+  go=false;t.join();if(hit==0)println("CHÚ Ý: lần này chưa chạm được khe FIFO")
+ }
+ check(bad.isEmpty()){"${bad.size} lỗi:\n"+bad.joinToString("\n")}
 }

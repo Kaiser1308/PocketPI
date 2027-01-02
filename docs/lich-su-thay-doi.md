@@ -4,7 +4,7 @@ Tóm tắt từ README gốc. Chi tiết và số đo: [README 0.7](luu-tru/READ
 
 ## Chưa phát hành
 - Nền cho chế độ Mục tiêu: app lưu được mục tiêu, tiêu chí, hạn mức, lần thử và bằng chứng theo từng phiên. Chưa có giao diện và chưa nối vào lượt chat, nên app chạy như cũ.
-- Bộ chấm cho mục tiêu: kiểm từng tiêu chí trên tệp hiện tại hoặc quan sát của đúng lượt, chỗ không tự kiểm được thì chờ anh. Pi tự nói đã xong không được tính. Cũng chưa nối vào lượt chat.
+- Bộ chấm cho mục tiêu: kiểm từng tiêu chí trên tệp hiện tại hoặc quan sát đọc sau khi Pi dừng, chỗ không chắc hay không tự kiểm được thì chờ anh. Pi tự nói đã xong không được tính, bản anh đã chê thì không tự đạt lại. Cũng chưa nối vào lượt chat.
 
 ## 0.11.8 (bản thử)
 - Quả cầu nhỏ lại khoảng 16%.

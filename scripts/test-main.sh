@@ -21,7 +21,7 @@ shard(){ java -Xmx1g -Drobolectric.offline=true -Drobolectric.dependency.dir="$r
  -cp "$o/cfg:$o/test.jar:$cp$KOTLIN/lib/kotlin-stdlib.jar:$ANDROID_JAR:$SSH_JAR" vn.pocketpi.lab.Shard "$@" 2>&1; }
 # Mỗi nhóm là một máy ảo Java. Thêm nhóm thứ 8 làm máy 14 GB hết RAM và test quá giờ, nên ghép vào nhóm có sẵn.
 # Mỗi test trong TestMain.kt và TestGoals.kt phải có mặt đúng một lần ở đây.
-groups=("chat customServerWithoutApproval" "network startup quickHome quickOpen talkAlone" "chatErrors folders quickSafe talkSafe googleEars cues" "warmProcess history notes" "settings checkAndUpdate quickBusy viewer" "servers goalReopen goalSessions goalRollback goalEdit goalProposal goalJudge goalAsk goalSecrets goalNoLinux" "workspace backup quickCold talkThenOpen")
+groups=("chat customServerWithoutApproval" "network startup quickHome quickOpen talkAlone" "chatErrors folders quickSafe talkSafe googleEars cues" "warmProcess history notes" "settings checkAndUpdate quickBusy viewer" "servers goalReopen goalSessions goalRollback goalEdit goalProposal goalJudge goalAsk goalReject goalRace goalSecrets goalNoLinux" "workspace backup quickCold talkThenOpen")
 [[ $(printf '%s\n' ${groups[@]} | sort) == $(sed -n 's/^ @Test fun \([A-Za-z]*\).*/\1/p' tests/TestMain.kt tests/TestGoals.kt | sort) ]] || { echo "Danh sách test trong test-main.sh chưa khớp"; exit 1; }
 [[ $# -gt 0 ]] && groups=("$*")
 pids=(); for g in "${groups[@]}"; do shard $g & pids+=($!); done
